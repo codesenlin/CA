@@ -64,7 +64,7 @@ CA/
 │     │  └─ ...
 │     ├─ theme.js
 │     └─ ...
-├─ caaccel/                     ← 新增：Java 加速库源码
+├─ extensions/caaccel/          ← 新增：Kotlin/JVM 加速库源码
 │  ├─ build.gradle              ← 独立模块，产出 caaccel.jar
 │  └─ src/main/java/top/projectxero/ca/accel/
 │     ├─ IntelliSense.java      ← 补全匹配
@@ -155,8 +155,8 @@ O(n²) 去重（遍历整个候选表，3000 个 ID 级别）。搬到 Java 后�
 
 ### 加一个加速点
 
-1. `caaccel/src/top/projectxero/ca/accel/Accel.kt` 的 companion object 加 `@JvmStatic` 方法（保持无状态）
-2. `caaccel/test/` 加用例，跑 `npm run caaccel -- test`
+1. `extensions/caaccel/src/top/projectxero/ca/accel/Accel.kt` 的 companion object 加 `@JvmStatic` 方法（保持无状态）
+2. `extensions/caaccel/test/` 加用例，跑 `npm run caaccel -- test`
 3. `src/core/Accel.kt` 里加 JS 等价实现 + 分发分支
 4. 调用方加 `if (Accel.available()) return Accel.xxx(...)`
 5. **`cadroid/app/proguard-rules.pro` 确认有 keep 规则**（见下）
@@ -338,6 +338,6 @@ desugaring 只是把 `java.util.Objects.requireNonNull` 换成
 
 ## 五、可选加速的契约
 
-见 `caaccel/README.md`。一句话：**每个 `Accel.xxx()` 都有等价的 JS 实现**，
+见 `extensions/caaccel/README.md`。一句话：**每个 `Accel.xxx()` 都有等价的 JS 实现**，
 jar 在不在、方法有没有都不影响功能，只影响速度。业务代码直接调用，不判断 jar 是否存在。
 

@@ -3,13 +3,15 @@
 `config/` 下全部是 **JSON 数据文件**，构建工具直接读，没有逻辑代码。
 这里记录每个字段的含义、谁在用、以及怎么覆盖——JSON 里不能写注释，说明都放这一份。
 
-实际使用的 `config/*.json` **不入库**；仓库只跟踪 `config/templates/`。
+除 `workspace.json` 外，实际使用的 `config/*.json` **不入库**；仓库只跟踪 `config/templates/`。
 首次构建或文件缺失时，`cabuildtools` 会从模板复制一份到本地。
+`workspace.json` 是跨仓库路径清单，需要跟仓库一起走，因此单独跟踪。
 
 改完不需要重新安装什么，下一次构建就会生效。
 
 | 文件 | 内容 |
 | --- | --- |
+| [`workspace.json`](#workspacejson) | CA / cadroid / caclib 等仓库的路径与启用状态 |
 | [`build.json`](#buildjson) | 版本号、versionCode、日期、更新说明 |
 | [`update-sources.json`](#update-sourcesjson) | 客户端检查更新的源、发布端地址 |
 | [`publish.json`](#publishjson) | 发布方式与目标 |
@@ -31,6 +33,27 @@
 ```sh
 node ./cabuildtools/main.mjs checkConfig
 ```
+
+---
+
+## workspace.json
+
+构建工具启动时先读**当前工作目录**下的 `config/workspace.json`，据此定位仓库。这样 CA、cadroid、caclib 可以放在任意位置，只要这份文件指向正确。
+
+```json
+{
+	"ca": { "path": ".", "status": true },
+	"cadroid": { "path": "../cadroid", "status": true },
+	"caclib": { "path": "caclib", "status": true }
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `path` | 相对 `config/workspace.json` 所在工作区根的路径 |
+| `status` | `true` 使用；`false` 存在但不使用；`null` 不存在或不可用 |
+
+没有对应条目等价于 `null`。`ca` 可用时，构建工具会先切换到该目录，再执行任务；`cadroid` / `caclib` 会写入环境变量供任务使用。`cadroid` 缺失、`null` 或 `false` 时，shell 任务不会再自动猜测同级目录。
 
 ---
 

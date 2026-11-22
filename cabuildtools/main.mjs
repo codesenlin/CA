@@ -5,6 +5,7 @@ import fs from "node:fs";
 import pathUtils from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ensureConfigs } from "./lib/config-template.mjs";
+import workspace from "./lib/workspace.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = pathUtils.dirname(__filename);
@@ -113,8 +114,11 @@ function executeTask(task, args) {
 	return result instanceof Promise ? result : Promise.resolve(result);
 }
 await initTasks(pathUtils.resolve(__dirname, "./tasks"));
+// 先应用全局路径配置：允许 CA/cadroid/caclib 放在任意位置。
+workspace.apply();
+
 // 构建工具启动时先检查 config/：模板缺失警告，实际配置缺失从模板补全。
-ensureConfigs();
+ensureConfigs({ root: process.cwd() });
 if (pathUtils.resolve(process.argv[1] || "") === pathUtils.resolve(__filename)) {
 	procArgs();
 } else {

@@ -38,7 +38,7 @@ tasks/
   shell/              Android APK、签名、对齐、Gradle 与热更新
   publish/            SFTP / 发布流水线
   clib/               内置命令库
-  caaccel/            CA 加速库构建 / 测试 / 基准
+  tasks/caaccel/       CA 加速库构建 / 测试 / 基准
   config/             构建配置、目录初始化、import 索引
   help.mjs            帮助
 cli/                  CLI 入口（deps / gradlew / libtool / js2localib）
@@ -47,6 +47,25 @@ tests/                Loader AST / async 转换测试
 ```
 
 任务按 `tasks/` 下的文件名注册，目录可递归；新增任务放进对应分类即可，改文件名等于改任务名。
+
+## 全局路径
+
+启动时先读当前目录的 [`config/workspace.json`](../config/README.md#workspacejson)：
+
+```json
+{
+	"ca": { "path": ".", "status": true },
+	"cadroid": { "path": "../cadroid", "status": true },
+	"caclib": { "path": "caclib", "status": true }
+}
+```
+
+- `ca` 可用时，先切到该目录，再执行任务
+- `cadroid` 写入 `CA_CADROID`
+- `caclib` 写入 `CA_CACLIB`
+- 没有条目、`null`、`false` 都按不可用处理
+
+所以 `node /path/to/cabuildtools/main.mjs ...` 可以在任意工作区执行，只要当前目录的 `config/workspace.json` 写对了。
 
 ## 注意
 

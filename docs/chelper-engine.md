@@ -167,12 +167,12 @@ Core 在 `? ` 之后仍可能给出 `?` 候选。直接应用会得到：
 - Android 构建使用 NDK（当前为 r30）和 arm64-v8a
 - 第三方依赖：fmt、utfcpp、xxHash、unordered_dense、glaze、spdlog
 
-CA 当前使用 GPL-3.0 的 CHelper-Core 源码；不要只替换 `.so` 而不记录对应的 Core/JNI 改动。
+CA 当前使用 GPL-3.0 的 CHelper-Core 源码（位于 `extensions/chelper/core`）；不要只替换 `.so` 而不记录对应的 Core/JNI 改动。
 
 ### 6.2 编译 Android 内核
 
 ```sh
-cmake -S CHelper-Core -B build/android \
+cmake -S extensions/chelper/core -B build/android \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a \
   -DANDROID_PLATFORM=android-24 \

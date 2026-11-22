@@ -9,6 +9,13 @@ export default function (context, args) {
 	var isKts = /\.kts$/.test(gradle);
 	var s = fs.readFileSync(gradle, "utf-8");
 	gradleConfig.versionCode = Math.floor(Date.parse(context.buildConfig.date) / 86400000);
+	// 手动提升过的 versionCode 不能被日期算出的旧值覆盖。
+	try {
+		var previous = JSON.parse(fs.readFileSync(versionFile, "utf-8"));
+		if (previous.versionCode > gradleConfig.versionCode) gradleConfig.versionCode = previous.versionCode;
+	} catch (e) {
+		// 第一次构建或文件损坏：直接用日期值
+	}
 	gradleConfig.versionName = context.buildConfig.version;
 	gradleConfig.minSdkVersion = parseInt((s.match(/minSdk(?:Version)?\s*=?\s*(\d+)/) || [undefined, 1])[1]);
 	gradleConfig.shellVersion = parseInt((s.match(/SHELL_VERSION[^\d]*(\d+)/) || [undefined, 0])[1]);

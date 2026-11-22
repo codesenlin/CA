@@ -105,6 +105,10 @@ function studioJbrPaths() {
 }
 
 function findCadroid(root, configured) {
+	// workspace.json 存在时，cadroid 必须由它给出；缺失/null/false 都视为不可用，
+	// 不再回退到同级目录猜测。
+	if (process.env.CA_WORKSPACE_CONFIGURED === "1" && !process.env.CA_CADROID) return null;
+	if (process.env.CA_CADROID_DISABLED === "1") return null;
 	return firstExisting([
 		configured,
 		process.env.CA_CADROID,
@@ -196,7 +200,7 @@ function shell(root) {
 
 	var cadroid = findCadroid(root, raw.shellPath);
 	if (!cadroid) {
-		throw new Error("找不到 cadroid 项目：把它放在 CA 同级目录（cadroid/ 或 ca/），或设环境变量 CA_CADROID");
+		throw new Error("找不到 cadroid 项目：检查当前目录 config/workspace.json 的 cadroid.path，或把它放在 CA 同级目录（cadroid/ 或 ca/），或设环境变量 CA_CADROID");
 	}
 
 	var sdk = findSdk(cadroid, raw.androidSdk);

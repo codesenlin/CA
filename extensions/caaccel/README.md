@@ -19,7 +19,7 @@ src/ca/CAAssistModule.kt       业务逻辑：决定"要过滤"
 src/core/Accel.kt           决策层：jar 在不在？方法有没有？
         │                  有 → 调 Kotlin/JVM；没有 → 跑自己的 JS 实现
         ▼
-caaccel/src/top/projectxero/ca/accel/Accel.kt         加速层：可选。下载代码的人想快就在这里实现
+extensions/caaccel/src/top/projectxero/ca/accel/Accel.kt         加速层：可选。下载代码的人想快就在这里实现
 ```
 
 **想让某个操作变快**：在 `Accel.kt` 里实现对应方法，重新 `npm run caaccel`，把 jar 放进
@@ -81,7 +81,7 @@ node ./cabuildtools/main.mjs caaccel build|test|bench
 ## 新增加速点
 
 1. `Accel.kt` 的 companion object 加 `@JvmStatic` 方法（无状态）
-2. `caaccel/test/` 加用例，跑 `npm run caaccel -- test`
+2. `extensions/caaccel/test/` 加用例，跑 `npm run caaccel -- test`
 3. `src/core/Accel.kt` 加同名包装 + **JS 等价实现**（关键：没人实现加速层时靠它）
 4. 业务代码直接 `Accel.xxx(...)`，不需要判断 jar 在不在
 5. `app/proguard-rules.pro` 的 keep 规则已覆盖整个包，不用改

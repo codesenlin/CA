@@ -6,7 +6,7 @@ export default function (context, args) {
 	return context.execute("execProcess", {
 		command: zipalignPath,
 		args: [
-			"-f", "4",
+			"-f", "4", "-P", "16",
 			unalignedPath,
 			outPath
 		],

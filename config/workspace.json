@@ -1,0 +1,14 @@
+{
+	"ca": {
+		"path": ".",
+		"status": true
+	},
+	"cadroid": {
+		"path": "../cadroid",
+		"status": true
+	},
+	"caclib": {
+		"path": "caclib",
+		"status": true
+	}
+}
