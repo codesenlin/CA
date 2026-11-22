@@ -1434,6 +1434,7 @@ private fun cSettingsBooleanBinder(self: dynamic, holder: dynamic, e: dynamic): 
     holder.busy = true
     holder.box.setChecked(e.get())
     holder.busy = false
+    holder.box.setEnabled(!cTruthy(e.disabled))
     holder.name.setText(cString(e.name))
     if (cTruthy(e.description)) {
         holder.description.setText(cString(e.description))

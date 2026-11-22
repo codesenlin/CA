@@ -65,7 +65,18 @@ private fun wssIsBindException(e: dynamic): Boolean = wssIsBindExceptionJs(e)
 private fun wssDp(n: Int): dynamic = wssDpJs(n)
 private fun wssToInt(v: dynamic): Int = wssToIntJs(v)
 
-private fun wssIsAvailable(): Boolean = wssApi.server != null && wssTruthy(wssApi.running)
+private fun wssIntegrationAvailable(): Boolean {
+    try {
+        return wssTruthy(js("ScriptInterface").isPewsAvailable()) &&
+            !wssLooseEq(js("CA").settings.enablePewsSupport, false) &&
+            wssTruthy(js("BuildConfig").myagentEnabled)
+    } catch (e: dynamic) {
+        return false
+    }
+}
+
+private fun wssIsAvailable(): Boolean =
+    wssIntegrationAvailable() && wssApi.server != null && wssTruthy(wssApi.running)
 
 private fun wssIsConnected(): Boolean = wssTruthy(wssApi.server) && wssTruthy(wssApi.server.isConnected())
 
@@ -146,6 +157,10 @@ private fun wssBuild(port: dynamic) {
 }
 
 private fun wssStart(silent: dynamic) {
+    if (!wssIntegrationAvailable()) {
+        js("Common").toast("WebSocket服务器需要 PEWS-API 支持")
+        return
+    }
     if (!wssTruthy(wssApi.port)) wssApi.port = wssApi.startPort
     wssApi.connected = false
     wssApi.remoteAddress = null
@@ -482,7 +497,8 @@ fun installWSServer() {
         wssUnload()
         js("undefined")
     }
-    wssApi.isAvailable = { wssIsAvailable() }
+    wssApi.isSupported = { wssIntegrationAvailable() }
+  wssApi.isAvailable = { wssIsAvailable() }
     wssApi.isConnected = { wssIsConnected() }
     wssApi.build = { port: dynamic ->
         wssBuild(port)

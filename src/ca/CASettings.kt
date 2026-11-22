@@ -308,7 +308,7 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
     })
     access.hidden = { -> !casLooseEq(js("MapScript").host, "Android") }
     root.push(access)
-      val performance = casNavItem("性能与兼容性", "加速、缓存、侧载、广告与统计", { _fset: dynamic ->
+      val performance = casNavItem("性能与兼容性", "加速、缓存、侧载、扩展、广告与统计", { _fset: dynamic ->
         js("Common").showSettings("性能与兼容性", self.performance)
         js("undefined")
       })
@@ -470,6 +470,67 @@ private fun casAnalyticsSupported(): Boolean = try {
 private fun casPerformanceStatus(available: Boolean, reason: String): String =
     if (available) "状态：可用" else "不可用：" + reason
 
+private fun casExtensionSupported(name: String): Boolean = try {
+    casTruthy(js("ScriptInterface")[name]())
+} catch (e: dynamic) {
+    false
+}
+private fun casPrimaryAbi(): String = try {
+    casString(js("ScriptInterface").getPrimaryAbi())
+} catch (e: dynamic) {
+    ""
+}
+
+private fun casJavaClassAvailable(name: String): Boolean = try {
+    casTruthy(js("ScriptInterface").isJavaClassAvailable(name))
+} catch (e: dynamic) {
+    false
+}
+
+private fun casCHelperAbiSupported(): Boolean {
+    val abi = casPrimaryAbi()
+    val sdk = casAndroidSdk()
+    return when {
+        abi.startsWith("riscv") -> sdk >= 37
+        abi.contains("arm") || abi.contains("x86") -> sdk >= 23
+        else -> false
+    }
+}
+
+private fun casCHelperRuntimeAvailable(): Boolean =
+    casCHelperAbiSupported() && try {
+        casTruthy(js("ScriptInterface").isCHelperAvailable()) &&
+            casTruthy(js("ScriptInterface").isCHelperNativeAvailable())
+    } catch (e: dynamic) {
+        false
+    }
+
+
+private fun casSupportItem(
+    api: dynamic,
+    id: String,
+    name: String,
+    available: Boolean,
+    availableDesc: String,
+    unavailableDesc: String,
+    onChange: dynamic
+): dynamic {
+    val o = casObj()
+    o.name = name + (if (available) "" else " ✗")
+    o.type = "boolean"
+    o.disabled = !available
+    o.description = if (available) availableDesc else unavailableDesc
+    o.get = { -> available && !casLooseEq(api.settings[id], false) }
+    o.set = { v: dynamic ->
+        if (available) {
+            api.settings[id] = casBool(v)
+            if (casTruthy(onChange)) onChange(casBool(v))
+        }
+        js("undefined")
+    }
+    return o
+}
+
 private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     val page = casArray()
     page.push(casTagItem("设备信息"))
@@ -486,11 +547,31 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     val integration = casObj()
     integration.type = "text"
     integration.get = { ->
-        val quick = if (casAccelQuickNative()) "原生库可用" else "原生库不可用"
+        val abi = casPrimaryAbi()
+        val sdk = casAndroidSdk()
+
+        val quickText = when {
+            sdk < 23 -> "需要 SDK 23"
+            !casAccelQuickNative() -> "已达到 SDK 23\n原生库未加载 " + abi
+            else -> "已达到 SDK 23\n原生库已加载 " + abi
+        }
+
+        val chelperRequired = if (abi.startsWith("riscv")) 37 else 23
+        val chelperText = when {
+            !casExtensionSupported("isCHelperAvailable") -> "未集成"
+            sdk < chelperRequired -> "需要 SDK " + chelperRequired
+            !casCHelperRuntimeAvailable() -> "已达到 SDK " + chelperRequired + "\n原生库未加载 " + abi
+            else -> "已达到 SDK " + chelperRequired + "\n原生库已加载 " + abi
+        }
+
+        val javaText = if (casAccelJavaAvailable()) "CAAccel 已集成" else "CAAccel 未集成"
+        val pewsText = if (casExtensionSupported("isPewsAvailable")) "PEWS-API 已装配" else "PEWS-API 未装配"
+
         "ID 缓存：\n内置\n\n" +
-            "Java 加速：\n" +
-            "caaccel.jar " + (if (casAccelJavaAvailable()) "已加载" else "未加载") + "\n\n" +
-            "QuickJS 侧载：\n" + quick + "\n需要 Android 7.0 及以上\n\n" +
+            "Java 加速：\n" + javaText + "\n\n" +
+            "QuickJS 侧载：\n" + quickText + "\n\n" +
+            "CHelper 解析内核：\n" + chelperText + "\n\n" +
+            "PEWS-API：\n" + pewsText + "\n\n" +
             "开屏广告：\n优量汇 SDK " + (if (casAdSupported()) "已装配" else "未装配") + "\n\n" +
             "匿名统计：\nTalkingDataSDK " + (if (casAnalyticsSupported()) "已集成" else "未集成")
     }
@@ -518,9 +599,9 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
 
     val sdk = casAndroidSdk()
     val quickNative = casAccelQuickNative()
-    val quickAvailable = sdk > 23 && quickNative
+    val quickAvailable = sdk >= 23 && quickNative
     val quickReason = when {
-        sdk <= 23 -> "需要 Android 7.0（SDK 24）及以上"
+        sdk < 23 -> "需要 Android 6.0（SDK 23）及以上"
         !quickNative -> "QuickJS 原生库未加载"
         else -> ""
     }
@@ -536,6 +617,38 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
         quickItem.description = quickDescription + "\n需要重启命令助手后生效"
     }
     page.push(quickItem)
+    page.push(casTagItem("扩展支持"))
+
+    val chelperIntegrated = casCHelperRuntimeAvailable()
+    page.push(casSupportItem(
+        api, "enableCHelperSupport", "启用 CHelper 解析内核",
+        chelperIntegrated,
+        "状态：可用\n关闭后将强制使用内置解析器。",
+        "状态：不可用\n需要 CHelper AAR 及当前 ABI 对应的 so。"
+    ) { enabled: Boolean ->
+        if (!enabled && casLooseEq(api.settings.commandEngine, "chelper")) {
+            api.settings.commandEngine = "builtin"
+        }
+        casRefreshSettingsPage()
+    })
+
+    val pewsIntegrated = casExtensionSupported("isPewsAvailable")
+    page.push(casSupportItem(
+        api, "enablePewsSupport", "启用 PEWS-API 支持",
+        pewsIntegrated,
+        "状态：可用\n关闭后 WebSocket 服务器不可用。",
+        "状态：不可用\n需要 pews-api.jar 及其依赖。"
+    ) { enabled: Boolean ->
+        if (!enabled) {
+            try {
+                js("WSServer").unload()
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
+        }
+        casRefreshSettingsPage()
+    })
+
     page.push(casTagItem("广告与信息收集"))
 
     val adsSupported = casAdSupported()
@@ -1199,6 +1312,11 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
 
     intellisense.push(casTagItem("解析器"))
 
+    if (casLooseEq(api.settings.commandEngine, "chelper") &&
+        (!casExtensionSupported("isCHelperAvailable") || casLooseEq(api.settings.enableCHelperSupport, false))) {
+        api.settings.commandEngine = "builtin"
+    }
+
     val iiEngine = casObj()
     iiEngine.name = "命令引擎"
     iiEngine.description = "选择命令解析与补全使用的引擎。"
@@ -1213,12 +1331,14 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
         ), { i: dynamic ->
             if (casLooseEq(i, 1)) {
                 try {
-                    if (!casTruthy(js("ScriptInterface").isCHelperAvailable())) {
-                        js("Common").toast("CHelper 内核资源缺失（.so 或 cpack）")
-                    } else {
-                        api.settings.commandEngine = "chelper"
-                        js("Common").toast("已切换为 CHelper（Alpha）")
-                    }
+                      if (!casCHelperRuntimeAvailable()) {
+                          js("Common").toast("CHelper 内核资源缺失或当前 ABI/SDK 不支持")
+                      } else if (casLooseEq(api.settings.enableCHelperSupport, false)) {
+                          js("Common").toast("请先在性能与兼容性中启用 CHelper 支持")
+                      } else {
+                          api.settings.commandEngine = "chelper"
+                          js("Common").toast("已切换为 CHelper（Alpha）")
+                      }
                 } catch (e: dynamic) {
                     js("erp")(e)
                     js("Common").toast("切换失败：" + e)

@@ -430,7 +430,7 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
     self.pointerChanged = { _p: dynamic ->
         // 光标移动/点击不会触发 textUpdate；CHelper 模式下需要主动重算一次候选。
         try {
-            if (caLooseEq(api.settings.commandEngine, "chelper") &&
+            if (caChelperEnabled(api) &&
                 !caTruthy(api._chelperApplying)
             ) {
                 caGenCHelperSuggest(
@@ -693,7 +693,7 @@ private fun caGenCmdClick(self: dynamic, api: dynamic) {
         self.activate(true)
     }
     // 点击输入框但光标位置没变时不会触发 spanWatcher，这里主动刷新一次 CHelper 候选。
-    if (caLooseEq(api.settings.commandEngine, "chelper") && !caTruthy(api._chelperApplying)) {
+    if (caChelperEnabled(api) && !caTruthy(api._chelperApplying)) {
         try {
             caGenCHelperSuggest(api, caString(api.cmd.getText()), api.cmd.getSelectionStart() as Int)
         } catch (e: dynamic) {
@@ -1084,7 +1084,7 @@ private fun caGenCHelperSuggest(api: dynamic, cmd: String, cursor: Int) {
                     // 指在旧位置，@initiator 之类会被解析成“字符多余”。
                     api.cmd.post(caNewRunnable({
                         try {
-                            if (caLooseEq(api.settings.commandEngine, "chelper") &&
+                            if (caChelperEnabled(api) &&
                                 !caTruthy(api._chelperApplying)
                             ) {
                                 // 点击候选后 TextView 可能把光标重置到旧位置；
@@ -1148,7 +1148,7 @@ private fun caGenCHelperChrome(self: dynamic, api: dynamic, s: dynamic) {
 private fun caGenTextUpdate(self: dynamic, api: dynamic, st: CaGenTextState, s: dynamic): dynamic {
     s.setSpan(self.spanWatcher, 0, s.length(), js("G.Spanned.SPAN_INCLUSIVE_EXCLUSIVE"))
     api.cmdstr = caString(s)
-    if (caLooseEq(api.settings.commandEngine, "chelper")) {
+    if (caChelperEnabled(api)) {
         caGenCHelperChrome(self, api, s)
         // 应用候选触发的 setText 也要拦住：否则会掉进下面的内置解析器分支，
         // 用旧的 CA 语法表把 @initiator 渲染成“字符多余”，覆盖掉 CHelper 的结果。
@@ -1160,7 +1160,7 @@ private fun caGenTextUpdate(self: dynamic, api: dynamic, st: CaGenTextState, s: 
         // post 到下一轮 UI 消息，等光标落位后再查询。
         api.cmd.post(caNewRunnable({
             try {
-                if (caLooseEq(api.settings.commandEngine, "chelper") &&
+                if (caChelperEnabled(api) &&
                     !caTruthy(api._chelperApplying)
                 ) {
                     caGenCHelperSuggest(
@@ -2109,6 +2109,10 @@ private fun caHideHistoryUi(api: dynamic) {
 }
 
 // ---------------- 安装 ----------------
+
+private fun caChelperEnabled(api: dynamic): Boolean =
+    caLooseEq(api.settings.commandEngine, "chelper") &&
+        !caLooseEq(api.settings.enableCHelperSupport, false)
 
 fun installCaMain(api: dynamic) {
     api.showMain = { noAnimation: dynamic ->
