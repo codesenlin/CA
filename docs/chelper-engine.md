@@ -13,14 +13,14 @@ CHelper-Core                  C++23 内核
   ├─ 补全建议、语法高亮、错误定位
   └─ .cpack 资源包
 
-CHelper-Android               CHelper 官方 Android 工程
+CHelper Android AAR           extensions/chelper/compose
   ├─ yancey.chelper.core     JNI 包装类（CHelperCore / CommandContext）
-  └─ app/src/main/libs/...   libCHelperAndroid.so
+  ├─ CHelperBridge.kt        query / probe / applySuggestion
+  └─ jni/<abi>/*.so          arm64-v8a / armeabi-v7a / x86 / x86_64 / riscv64
 
 cadroid                       CA 的 Android 壳
   ├─ ScriptInterface         暴露给 CA 脚本层的 Java 入口
-  ├─ CHelperBridge.kt        query / probe / applySuggestion
-  ├─ jniLibs/arm64-v8a/      编译后的 libCHelperAndroid.so
+  ├─ app/libs/chelper-core.aar  可选本地 AAR
   └─ assets/cpack/           release-vanilla-*.cpack
 
 CA                            Kotlin/JS 命令核心
@@ -164,7 +164,9 @@ Core 在 `? ` 之后仍可能给出 `?` 候选。直接应用会得到：
 
 - CMake 3.31+
 - 支持 C++23 `std::expected` 的编译器
-- Android 构建使用 NDK（当前为 r30）和 arm64-v8a
+- Android 构建使用 NDK r30 和 CMake 3.31+（本机 CMake 4.1.2）
+- 支持 arm64-v8a、armeabi-v7a、x86、x86_64；riscv64 需要 API 37
+- 所有 ABI 显式使用 `-Wl,-z,max-page-size=16384`
 - 第三方依赖：fmt、utfcpp、xxHash、unordered_dense、glaze、spdlog
 
 CA 当前使用 GPL-3.0 的 CHelper-Core 源码（位于 `extensions/chelper/core`）；不要只替换 `.so` 而不记录对应的 Core/JNI 改动。
@@ -175,7 +177,7 @@ CA 当前使用 GPL-3.0 的 CHelper-Core 源码（位于 `extensions/chelper/cor
 cmake -S extensions/chelper/core -B build/android \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a \
-  -DANDROID_PLATFORM=android-24 \
+  -DANDROID_PLATFORM=android-21 \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_TESTING=OFF
 
@@ -188,13 +190,35 @@ cmake --build build/android --target CHelperAndroid -j4
 build/android/libCHelperAndroid.so
 ```
 
-复制到：
+所有 ABI 的产物统一收集到：
 
 ```text
-cadroid/app/src/main/jniLibs/arm64-v8a/libCHelperAndroid.so
+CA/build/extensions/chelper/<abi>/libCHelperAndroid.so
 ```
 
-### 6.3 cpack
+### 6.3 AAR 构建
+
+```bash
+cd extensions/chelper/compose
+ANDROID_HOME=/home/forest/Android/Sdk ./gradlew assembleRelease
+```
+
+产物：
+
+```text
+extensions/chelper/compose/build/outputs/aar/chelper-aar-release.aar
+```
+
+手动放到 cadroid：
+
+```text
+cadroid/app/libs/chelper-core.aar
+```
+
+cadroid 检测该文件，存在则集成；缺失时使用 `app/src/stub/chelper`，
+`BuildConfig.CHELPER_ENABLED=false`。
+
+### 6.4 cpack
 
 至少放入一个资源包：
 
@@ -204,7 +228,7 @@ cadroid/app/src/main/assets/cpack/release-vanilla-<version>.cpack
 
 CA 设置页会扫描 `assets/cpack` 生成「内核版本」列表；找不到资源包时，CHelper 引擎不可用。
 
-### 6.4 CA 构建
+### 6.5 CA 构建
 
 ```sh
 cd CA
@@ -252,7 +276,7 @@ build/outputs/debugApk/app-debug.apk
 - `initContent` 是 **UI 初始化顺序**问题。
 
 
-## 9. 设置页：静态快照与动态区
+## 8. 设置页：静态快照与动态区
 
 设置页不是普通的响应式界面。`Common.showSettings` 在进入页面时会把整个数组做一次 `hidden()` 过滤，生成快照；之后：
 
@@ -262,7 +286,7 @@ build/outputs/debugApk/app-debug.apk
 
 所以会出现“设置已经写进 `api.settings`，但当前页面还显示旧值，返回再进才更新”的现象。
 
-### 9.1 动态项
+### 8.1 动态项
 
 `Common` 的设置框架现在支持：
 
@@ -275,7 +299,7 @@ build/outputs/debugApk/app-debug.apk
 
 `dynamic` 项只渲染 `provider()` 返回的子项。`Common.showSettings.refreshText()` 会重新执行当前页的 `notifyChange()`，动态区重新构建子项，而外层的输入框、拓展包不参与重建。
 
-### 9.2 智能补全的布局
+### 8.2 智能补全的布局
 
 ```text
 智能补全
@@ -311,7 +335,7 @@ Common.refreshSettings()
 TypeError: 无法读取 undefined 的属性 “showing”
 ```
 
-### 9.3 判定方法
+### 8.3 判定方法
 
 如果切换后：
 
@@ -321,7 +345,7 @@ TypeError: 无法读取 undefined 的属性 “showing”
 说明设置本身没问题，是当前设置页的快照没有重新计算；优先检查动态区 `provider` 和 `refreshText()` 调用。
 
 
-## 8. 验证
+## 9. 验证
 
 - 本机可用 CHelper-Core 的 host probe 直接调用 `createContext` / `getSuggestions` / `applySuggestion`，确认是 Core 行为还是 CA 层问题。
 - Android 侧可在 `CHelperBridge.query` 加临时日志，对比 JNI 返回的 `error` / `structure` 与 UI 显示是否一致。
