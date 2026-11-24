@@ -197,6 +197,14 @@ private fun abInitialize() {
         bridge.onNewIntent = { intent: dynamic ->
             abBridgeOnNewIntent(intent)
         }
+        bridge.onExitRequested = {
+            js("CA").performExit()
+            js("undefined")
+        }
+        bridge.onOverlayBack = {
+            js("CA").onOverlayBack()
+            js("undefined")
+        }
         bridge.onRemoteEnabled = {
             try {
                 js("Common").toast("正在连接至Minecraft适配器……/\n等待游戏数据传输……")
@@ -219,7 +227,13 @@ private fun abInitialize() {
             abApi.startAccessibilitySvcByRootAsync(null, true)
         }
         if (abTruthy(js("CA").settings.startWSSOnStart)) js("WSServer").start(true)
-        if (abTruthy(js("G").shouldFloat)) abApi.showActivityContent(js("G").supportFloat)
+        if (abTruthy(js("G").shouldFloat)) {
+            // 首次加载完成后直接进入独立的模式页；返回销毁后再次点图标会重新渲染。
+            js("G").ui({
+                js("ScriptInterface").showLanding()
+                js("undefined")
+            })
+        }
         if (!abTruthy(js("CA").settings.permissionChecked)) {
             abApi.checkNecessaryPermissionsSync()
             js("CA").settings.permissionChecked = true
@@ -444,7 +458,16 @@ private fun abOnNewIntent(intent: dynamic, startByIntent: dynamic) {
             val t = abLaunchIntentJs(js("CA").settings.chainLaunch)
             if (abTruthy(t)) abApi.startActivity(t)
         }
-        if (!abTruthy(startByIntent)) js("CA").showIcon()
+        if (!abTruthy(startByIntent)) {
+            // 桌面图标再次进入时显示“当前模式/悬浮窗权限”落地页；
+            // 不能直接开主界面，否则没悬浮窗权限时看起来就是打不开。
+            if (abLooseEq(action, "android.intent.action.MAIN")) {
+                js("CA").hideGen()
+                js("ScriptInterface").showLanding()
+            } else {
+                js("CA").showIcon()
+            }
+        }
     }
 }
 
@@ -1089,6 +1112,7 @@ private fun abRequestPermissions(permissions: dynamic, explanation: dynamic, cal
 private fun abOnBeginPermissionRequest(activity: dynamic): dynamic {
     var lastData: dynamic = null
     var code = 0
+      var pending = true
     abApi.permissionRequest = activity
     lastData = abApi.permissionRequestData[abApi.permissionRequestData.start]
     if (abApi.permissionRequestData.start >= abApi.permissionRequestData.end) return activity.finish()
@@ -1116,11 +1140,13 @@ private fun abOnBeginPermissionRequest(activity: dynamic): dynamic {
                     abApi.permissionRequestData.start = start + 1
                     if (abTruthy(lastData.callback)) {
                         lastData.callback(abLength(failed) == 0, succeed, failed, false)
+                          pending = false
                     }
                 }
             }
             lastData = abApi.permissionRequestData[abApi.permissionRequestData.start]
             if (abApi.permissionRequestData.start < abApi.permissionRequestData.end) {
+                  pending = true
                 code++
                 abApi.doPermissionRequest(activity2, lastData, code)
             } else {
@@ -1132,6 +1158,15 @@ private fun abOnBeginPermissionRequest(activity: dynamic): dynamic {
         js("undefined")
     }
     callback.onEndPermissionRequest = { activity2: dynamic ->
+          if (pending && abTruthy(lastData)) {
+              if (abTruthy(lastData.callback)) {
+                  lastData.callback(false, abEmptyArray(), lastData.permissions, true)
+              }
+              val start = abApi.permissionRequestData.start
+              abDelete(abApi.permissionRequestData, start)
+              abApi.permissionRequestData.start = start + 1
+              pending = false
+          }
         abApi.permissionRequest = null
         js("undefined")
     }
@@ -1292,6 +1327,15 @@ private fun abSelectFileResult(callback: dynamic, resultCode: dynamic, data: dyn
 
 private fun abSelectImage(callback: dynamic) {
     try {
+        // Android 13+ 的系统照片选择器由 cadroid 的 NativeCapabilities 统一构造。
+        val picker = js("ScriptInterface").createPhotoPickerIntent()
+        if (abTruthy(picker)) {
+            abApi.startActivityForResult(picker, { resultCode: dynamic, data: dynamic ->
+                abSelectFileResult(callback, resultCode, data)
+                js("undefined")
+            })
+            return
+        }
         abApi.selectFile("image/*", { path: dynamic ->
             callback(path)
             js("undefined")
@@ -1299,6 +1343,14 @@ private fun abSelectImage(callback: dynamic) {
         return
     } catch (e: dynamic) {
         js("erp")(e, true)
+        try {
+            abApi.selectFile("image/*", { path: dynamic ->
+                callback(path)
+                js("undefined")
+            })
+        } catch (e2: dynamic) {
+            js("erp")(e2, true)
+        }
     }
 }
 

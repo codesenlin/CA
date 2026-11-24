@@ -247,6 +247,7 @@ private fun casShowSettings(api: dynamic, self: dynamic) {
     js("G").ui({
         try {
             if (!casTruthy(self.root)) casBuildSettingsRoot(api, self)
+            js("Common").settingsRoot = self.root
             self.refreshed = false
             js("Common").showSettings("设置", self.root, { ->
                 api.trySave()
@@ -556,7 +557,7 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
             else -> "已达到 SDK 23\n原生库已加载 " + abi
         }
 
-        val chelperRequired = if (abi.startsWith("riscv")) 37 else 23
+        val chelperRequired = if (abi.startsWith("riscv")) 37 else 21
         val chelperText = when {
             !casExtensionSupported("isCHelperAvailable") -> "未集成"
             sdk < chelperRequired -> "需要 SDK " + chelperRequired
@@ -1087,21 +1088,76 @@ private fun casBoolSettingsItem(id: dynamic, name: dynamic, description: dynamic
     return o
 }
 
+private fun casSystemDarkTheme(): String = try {
+    if (casTruthy(js("ScriptInterface").isSystemDarkMode())) "dark" else "light"
+} catch (e: dynamic) {
+    "light"
+}
+
+private fun casReopenAppearance(api: dynamic, self: dynamic) {
+    // 每次主题/跟随切换都真正重建，不能依赖只重置一次的 self.refresh。
+    api.resetGUI()
+    api.showMain(true)
+    api.showIcon()
+    js("Common").showSettingsAfterReset(self.root, self.appearance)
+}
+
 private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     val appearance = casArray()
+
+    appearance.push(casTagItem("主题和动画"))
 
     val theme = casObj()
     theme.name = "界面主题"
     theme.type = "custom"
-    theme.get = { -> js("Common").theme.name }
+    theme.get = { ->
+        if (casLooseEq(api.settings.followSystemTheme, false)) {
+            js("Common").theme.name
+        } else if (!casLooseEq(api.settings.themeAuto, false)) {
+            js("Common").theme.name
+        } else {
+            "跟随系统（" + js("Common").theme.name + "）"
+        }
+    }
     theme.onclick = { ->
         js("Common").showChangeTheme({ ->
-            self.refresh(true)
+            val picked = casString(js("Common").theme.id)
+            val auto = casLooseEq(picked, "auto")
+            api.settings.followSystemTheme = auto
+            api.settings.themeAuto = auto
+            if (!auto) api.settings.theme = picked
+            casReopenAppearance(api, self)
             js("undefined")
         })
         js("undefined")
     }
     appearance.push(theme)
+
+    val follow = casObj()
+    follow.name = "跟随系统深色模式"
+    follow.type = "boolean"
+    follow.description = "按 Android 系统的深色模式自动切换浅色/深色主题。"
+    follow.get = { -> !casLooseEq(api.settings.followSystemTheme, false) }
+    follow.set = { v: dynamic ->
+        val enabled = casBool(v)
+        api.settings.followSystemTheme = enabled
+        if (enabled) {
+            api.settings.themeAuto = true
+            js("Common").loadTheme("auto")
+        } else {
+            api.settings.themeAuto = false
+            val base = try {
+                casString(js("Common").theme.baseId)
+            } catch (e: dynamic) {
+                api.settings.theme
+            }
+            api.settings.theme = base
+            js("Common").loadTheme(base)
+        }
+        casReopenAppearance(api, self)
+        js("undefined")
+    }
+    appearance.push(follow)
 
     appearance.push(casBoolSettingsItem("noAnimation", "关闭动画", "关闭部分动画以减轻卡顿。", self))
     appearance.push(casTagItem("悬浮图标"))

@@ -483,6 +483,12 @@ private fun cConvertThemeColor(v: dynamic, d: dynamic): dynamic {
     return commonApi.argbInt(0xff, cChannel(n, 16), cChannel(n, 8), cChannel(n, 0))
 }
 
+private fun cSystemDarkTheme(): Boolean = try {
+    cTruthy(js("ScriptInterface").isSystemDarkMode())
+} catch (e: dynamic) {
+    false
+}
+
 private fun cLoadTheme(self: dynamic, id: dynamic): dynamic {
     val light = cBuildLightTheme()
     val flavorData = js("BuildConfig").flavorData
@@ -492,14 +498,27 @@ private fun cLoadTheme(self: dynamic, id: dynamic): dynamic {
     } else {
         "light"
     }
+    val requested = cString(id)
+    val auto = cStrictEq(requested, "auto")
+    val resolved = if (auto) {
+        if (cSystemDarkTheme()) "dark" else "light"
+    } else {
+        requested
+    }
     val r = js("({})")
-    r.id = if (cIn(id, self.themelist)) cString(id) else defaultTheme
-    val k = if (cIn(r.id, self.themelist)) self.themelist[r.id] else light
+    r.id = if (auto) "auto" else if (cIn(resolved, self.themelist)) resolved else defaultTheme
+    val baseId = if (auto) resolved else r.id
+    val k = if (cIn(baseId, self.themelist)) self.themelist[baseId] else light
     cForIn(light, { key: dynamic ->
         r[key] = cConvertThemeColor(k[key], light[key])
         js("undefined")
     })
-    r.name = cString(if (cStrictEq(k, light)) self.themelist.light.name else k.name)
+    r.baseId = baseId
+    r.name = if (auto) {
+        "自动模式（" + cString(k.name) + "）"
+    } else {
+        cString(if (cStrictEq(k, light)) self.themelist.light.name else k.name)
+    }
 
     var i = js("Math").floor(cMul(js("CA").settings.alpha, 255))
     if (i >= 0 && i < 255) {
@@ -747,6 +766,7 @@ private fun cShowChangeThemeImpl(self: dynamic, update: dynamic, dismiss: dynami
                         cLooseNe(js("CA").settings.textSize, self.lasttsz)
                     ) {
                         self.modified = true
+                        self.popup.exit()
                         if (cTruthy(self.update)) self.update()
                     } else {
                         self.popup.exit()
@@ -1673,6 +1693,11 @@ private fun cSettingsOnBackItem(self: dynamic, e: dynamic, i: dynamic): dynamic 
 }
 
 private fun cSettingsOnBack(self: dynamic): dynamic {
+    if (cLength(self.stack) == 0 && cLooseEq(self.current.title, "外观") &&
+        cTruthy(self.settingsRoot)) {
+        cShowSettingsImpl(self, "设置", self.settingsRoot, js("undefined"), true)
+        return js("undefined")
+    }
     self.current.data.forEach({ e: dynamic, i: dynamic ->
         cSettingsOnBackItem(self, e, i)
         js("undefined")
@@ -1834,6 +1859,14 @@ private fun cSettingsInit(self: dynamic): dynamic {
     self.stack = js("[]")
     self.current = js("null")
     js("PWM").registerResetFlag(self, "linear")
+    return js("undefined")
+}
+
+private fun cShowSettingsAfterReset(self: dynamic, root: dynamic, appearance: dynamic): dynamic {
+    self.stack = js("[]")
+    self.current = js("null")
+    cShowSettingsImpl(self, "设置", root, js("undefined"), true)
+    cShowSettingsImpl(self, "外观", appearance, js("undefined"), false)
     return js("undefined")
 }
 
@@ -3056,6 +3089,7 @@ private fun cStringComparatorIgnoreCase(a: dynamic, b: dynamic): Int {
 fun installCommon() {
     commonApi.themelist = js("({})")
     commonApi.theme = js("null")
+    commonApi.settingsRoot = js("null")
 
     commonApi.onCreate = cThisArgsJs { self: dynamic, _args: dynamic -> cOnCreate(self) }
 
@@ -3103,6 +3137,9 @@ fun installCommon() {
     }
     commonApi.showSettings = cMakeSelfJs { self: dynamic, args: dynamic ->
         cShowSettings(self, args[0], args[1], args[2], args[3])
+    }
+    commonApi.showSettingsAfterReset = cMakeSelfJs { self: dynamic, args: dynamic ->
+        cShowSettingsAfterReset(self, args[0], args[1])
     }
     commonApi.reloadSettings = cMakeSelfJs { self: dynamic, _args: dynamic ->
         try {

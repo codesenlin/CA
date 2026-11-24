@@ -278,6 +278,12 @@ private fun caBitmapCreate(width: dynamic, height: dynamic, config: dynamic): dy
 // ---------------- showMain / showGen ----------------
 
 private fun caShowMain(api: dynamic, noAnimation: dynamic): dynamic {
+    // 主界面出现后不再需要落地页，避免返回时落回模式页。
+    try {
+        js("ScriptInterface").finishLanding()
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
     api.showGen(noAnimation)
     return js("undefined")
 }
@@ -1236,7 +1242,7 @@ private fun caGenExitHandler(api: dynamic) {
 private fun caHideGen(api: dynamic) {
     js("G").ui({
         try {
-            if (caTruthy(api.gen.showing)) api.gen.exit()
+            if (caTruthy(api.gen) && caTruthy(api.gen.showing)) api.gen.exit()
         } catch (e: dynamic) {
             js("erp")(e)
         }
@@ -2115,6 +2121,15 @@ private fun caChelperEnabled(api: dynamic): Boolean =
         !caLooseEq(api.settings.enableCHelperSupport, false)
 
 fun installCaMain(api: dynamic) {
+    api.onOverlayBack = {
+        try {
+            js("PopupPage").back(js("PopupPage").defaultContainer)
+            if (caTruthy(api.gen) && caTruthy(api.gen.showing)) api.hideGen()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+        js("undefined")
+    }
     api.showMain = { noAnimation: dynamic ->
         caShowMain(api, noAnimation)
     }

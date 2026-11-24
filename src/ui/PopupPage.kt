@@ -645,6 +645,11 @@ private fun ppNotFlags(a: dynamic): dynamic = ppNotFlagsJs(a)
 private fun ppShowView(self: dynamic, view: dynamic, x: dynamic, y: dynamic, width: dynamic, height: dynamic): dynamic {
     try {
         js("PWM").wm.addView(view, self.buildLayoutParams(view, x, y, width, height))
+        try {
+            js("ScriptInterface").registerBackInvoked(view)
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
         return true
     } catch (e: dynamic) {
         js("erp")(e, true)

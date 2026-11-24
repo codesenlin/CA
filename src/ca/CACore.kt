@@ -270,6 +270,23 @@ private fun caScreenChangeHook(self: dynamic, thisObj: dynamic, screenNameIn: dy
     return js("undefined")
 }
 
+private fun caSystemDark(): Boolean = try {
+    caTruthy(js("ScriptInterface").isSystemDarkMode())
+} catch (e: dynamic) {
+    false
+}
+
+private fun caApplyTheme(api: dynamic): dynamic {
+    val settings = api.settings
+    if (caTruthy(settings) && !caLooseEq(settings.followSystemTheme, false)) {
+        val auto = !caLooseEq(settings.themeAuto, false)
+        js("Common").loadTheme(if (auto) "auto" else (if (caSystemDark()) "dark" else "light"))
+    } else {
+        js("Common").loadTheme(if (caTruthy(settings)) settings.theme else js("undefined"))
+    }
+    return js("undefined")
+}
+
 private fun caLoad(api: dynamic) {
     val pf = caNewFile1(api.profilePath)
     var f = js("SafeFileUtils").readJSON(pf, null)
@@ -296,9 +313,10 @@ private fun caLoad(api: dynamic) {
         api.settings = settings
         if (caTruthy(f.theme)) {
             settings.alpha = if (caTruthy(settings.alpha)) 0.75 else 1
+            settings.followSystemTheme = false
             js("Common").loadTheme(f.theme)
         } else {
-            js("Common").loadTheme(settings.theme)
+            caApplyTheme(api)
         }
         if (!caTruthy(settings.enabledLibrarys)) settings.enabledLibrarys = api.Library.recommended
         if (!caTruthy(settings.coreLibrarys)) settings.coreLibrarys = js("[]")
@@ -406,7 +424,7 @@ private fun caLoad(api: dynamic) {
         api.cmdstr = ""
         api.settings = caDefaultSettings(api)
         api.tips = api.defalutTips
-        js("Common").loadTheme()
+        caApplyTheme(api)
         api.checkFeatures()
         api.Library.initLibrary()
     }
@@ -414,6 +432,8 @@ private fun caLoad(api: dynamic) {
 
 private fun caDefaultSettings(api: dynamic): dynamic {
     val settings = js("({})")
+    settings.followSystemTheme = true
+    settings.theme = "light"
     settings.firstUse = caNow()
     settings.nextAskSupport = caAdd(caNow(), CA_THIRTY_DAYS_MS)
     settings.autoHideIcon = false
@@ -450,7 +470,10 @@ private fun caDefaultSettings(api: dynamic): dynamic {
 }
 
 private fun caSave(api: dynamic) {
-    if (caTruthy(js("Common").theme)) api.settings.theme = js("Common").theme.id
+    if (caTruthy(js("Common").theme) &&
+        caLooseEq(api.settings.followSystemTheme, false)) {
+        api.settings.theme = js("Common").theme.id
+    }
     js("SafeFileUtils").writeJSON(
         caNewFile1(api.profilePath),
         caSaveDataJs(api.his, api.fav, api.cmdstr, api.settings, api.publishDate)
@@ -591,4 +614,22 @@ fun installCaCore(api: dynamic) {
     api.removeFavorite = { data: dynamic, folder: dynamic -> caRemoveFavorite(api, data, folder) }
     api.migrateSecurityLevel = { settings: dynamic -> caMigrateSecurityLevel(api, settings) }
     api.trySave = { caTrySave(api) }
+
+    js("globalThis").onSystemUiModeChanged = {
+        try {
+            if (caTruthy(api.settings) &&
+                !caLooseEq(api.settings.followSystemTheme, false)) {
+                val auto = !caLooseEq(api.settings.themeAuto, false)
+                js("Common").loadTheme(
+                    if (auto) "auto" else (if (caSystemDark()) "dark" else "light")
+                )
+                api.resetGUI()
+                api.showMain(true)
+                api.showIcon()
+            }
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+        js("undefined")
+    }
 }
