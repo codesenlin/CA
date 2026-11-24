@@ -9,7 +9,7 @@
 	},
 	"myagent": {
 		"path": "extensions/myagent",
-		"status": true
+		"status": false
 	},
 	"pews-api": {
 		"path": "extensions/pews-api",
