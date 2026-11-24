@@ -1,6 +1,7 @@
 {
 	"shellPath": null,
 	"androidSdk": null,
+	"androidNdk": null,
 	"javaHome": null,
 	"buildToolVersion": "34.0.0",
 	"dexPath": "./app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex",

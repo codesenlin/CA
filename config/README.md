@@ -181,8 +181,8 @@ README 的版本徽标也直接读取这个文件。
 ## shell.json
 
 壳子（cadroid）打包用。这里**只写和机器无关的默认值**，具体路径由
-`cabuildtools/lib/shellconfig.js` 自动探测：cadroid 项目位置、Android SDK、
-Build Tools、JDK。
+`cabuildtools/lib/shellconfig.mjs` 自动探测：cadroid 项目位置、Android SDK、
+NDK、Build Tools、JDK。
 
 想覆盖不用改这个文件，用环境变量：
 
@@ -191,10 +191,11 @@ Build Tools、JDK。
 | `CA_CADROID` | cadroid 项目路径（默认找 CA 旁边的 `cadroid/` 或 `ca/`） |
 | `ANDROID_HOME` / `ANDROID_SDK_ROOT` | Android SDK 路径（默认还会读 cadroid 的 `local.properties` 的 `sdk.dir`） |
 | `JAVA_HOME` | JDK 路径（默认找 Android Studio 自带的 JBR 或 `~/.jdks` 下的 17） |
+| `ANDROID_NDK_HOME` / `ANDROID_NDK_ROOT` | NDK 路径（默认取 Android SDK 下 `ndk/` 的最高版本） |
 
 | 字段 | 说明 |
 | --- | --- |
-| `shellPath` / `androidSdk` / `javaHome` | 留 `null` = 自动探测；填了就用填的 |
+| `shellPath` / `androidSdk` / `androidNdk` / `javaHome` | 留 `null` = 自动探测；填了就用填的 |
 | `buildToolVersion` | 优先用的 Build Tools 版本（没装则取已安装的最高版本） |
 | `dexPath` | Gradle 产出的 `classes.dex`（CRC32 会写进脚本，运行时校验）。AGP 8 在 `minifyReleaseWithR8` 下，AGP 7.3 及更早是 `mergeDexRelease/out` |
 | `releaseSignPath` | 正式版证书 DER（异或密钥），相对 cadroid 项目 |
@@ -208,6 +209,7 @@ Build Tools、JDK。
 | 要找到的东西 | 探测顺序 |
 | --- | --- |
 | cadroid 项目 | 环境变量 `CA_CADROID` → CA 旁边的 `cadroid/` 或 `ca/` |
+| NDK | `androidNdk` → `ANDROID_NDK_HOME` → `ANDROID_NDK_ROOT` → `$ANDROID_SDK/ndk/` 下最高版本 |
 | Android SDK | `ANDROID_HOME` / `ANDROID_SDK_ROOT` → cadroid 的 `local.properties`（`sdk.dir`）→ 常见安装位置 |
 | Build Tools | `buildToolVersion`（默认 34.0.0），否则已安装的最高版本 |
 | JDK | `JAVA_HOME` → `~/.jdks`（优先 17）→ Studio 自带 JBR → `/usr/lib/jvm` |

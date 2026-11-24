@@ -50,6 +50,11 @@ function looksLikeSdk(dir) {
 	return hasFile(path.join(dir, "build-tools")) && hasFile(path.join(dir, "platforms"));
 }
 
+function looksLikeNdk(dir) {
+	return hasFile(path.join(dir, "source.properties")) &&
+		hasFile(path.join(dir, "build", "cmake", "android.toolchain.cmake"));
+}
+
 function looksLikeCadroid(dir) {
 	return (hasFile(path.join(dir, "app", "build.gradle.kts")) || hasFile(path.join(dir, "app", "build.gradle"))) && hasFile(path.join(dir, "app", "src", "main"));
 }
@@ -116,6 +121,21 @@ function findCadroid(root, configured) {
 		path.resolve(root, "..", "ca"),
 		path.resolve(root, "..", "CADroid")
 	], looksLikeCadroid);
+}
+
+function findNdk(sdk, configured) {
+	var candidates = [configured, process.env.ANDROID_NDK_HOME, process.env.ANDROID_NDK_ROOT];
+	if (sdk) {
+		var ndkDir = path.join(sdk, "ndk");
+		if (hasFile(ndkDir)) {
+			var versions = fs.readdirSync(ndkDir)
+				.filter(function (v) { return looksLikeNdk(path.join(ndkDir, v)); })
+				.sort(compareVersion)
+				.reverse();
+			candidates = candidates.concat(versions.map(function (v) { return path.join(ndkDir, v); }));
+		}
+	}
+	return firstExisting(candidates, looksLikeNdk);
 }
 
 function findSdk(cadroid, configured) {
@@ -208,9 +228,13 @@ function shell(root) {
 		throw new Error("找不到 Android SDK：设 ANDROID_HOME，或在 cadroid/local.properties 里写 sdk.dir");
 	}
 
+	var ndk = findNdk(sdk, raw.androidNdk);
 	var buildToolPath = findBuildTools(sdk, raw.buildToolVersion);
 	var javaHome = findJavaHome(raw.javaHome);
 
+	if (!ndk) {
+		console.log("提示：没找到 NDK；编译 CHelper 原生库时请在 config/shell.json 写 androidNdk 或设 ANDROID_NDK_HOME");
+	}
 	if (!buildToolPath) {
 		console.log("提示：没找到可用的 Build Tools（zipalign / apksigner 需要），发布流程会失败：" + sdk);
 	}
@@ -221,6 +245,7 @@ function shell(root) {
 	var config = Object.assign({}, raw);
 	config.shellPath = cadroid;
 	config.androidSdk = sdk;
+	config.androidNdk = ndk;
 	config.buildToolPath = buildToolPath;
 	config.javaHome = javaHome;
 	config.lineagePath = raw.lineagePath || null;
