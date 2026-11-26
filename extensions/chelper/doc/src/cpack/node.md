@@ -44,7 +44,7 @@
 
 ## BLOCK 方块
 
-```mcfunction
+```text
 含义：方块ID + 方块状态 / 方块ID
 例子：minecraft:lever["open_bit"=true]
 ```
@@ -68,7 +68,7 @@
 
 ## BOOLEAN 布尔值
 
-```mcfunction
+```text
 含义：布尔值，只能是true或false
 例子：true
 ```
@@ -94,7 +94,7 @@
 
 ## COMMAND 命令
 
-```mcfunction
+```text
 含义：用于命令中嵌套任意命令
 例子：give @s minecraft:stone
 ```
@@ -116,7 +116,7 @@
 
 ## COMMAND_NAME 命令名
 
-```mcfunction
+```text
 含义：命令名
 例子：setblock
 ```
@@ -139,7 +139,7 @@
 
 ## FLOAT 小数
 
-```mcfunction
+```text
 含义：小数
 例子：1.5
 ```
@@ -166,7 +166,7 @@
 
 ## INTEGER 整数
 
-```mcfunction
+```text
 含义：整数
 例子：2
 ```
@@ -191,7 +191,7 @@
 
 ## INTEGER_WITH_UNIT 带单位的整数
 
-```mcfunction
+```text
 含义：带单位的整数
 例子：2L
 ```
@@ -228,7 +228,7 @@
 
 ## ITEM 物品
 
-```mcfunction
+```text
 含义：物品
 例子：minecraft:fire_charge 1 12
 ```
@@ -252,7 +252,7 @@
 
 ## NAMESPACE_ID 带命名空间的 ID
 
-```mcfunction
+```text
 含义：带命名空间的ID
 例子：minecraft:stone
 ```
@@ -288,7 +288,7 @@ contents 每个 ID：
 
 ## NORMAL_ID 普通的 ID
 
-```mcfunction
+```text
 含义：普通的ID
 例子：creative
 ```
@@ -323,7 +323,7 @@ contents 每个 ID：
 
 ## POSITION 位置
 
-```mcfunction
+```text
 含义：位置
 例子：~1~0.2~-5
 ```
@@ -346,7 +346,7 @@ contents 每个 ID：
 
 ## RELATIVE_FLOAT 相对坐标
 
-```mcfunction
+```text
 含义：相对坐标
 例子：~1.5
 ```
@@ -371,7 +371,7 @@ contents 每个 ID：
 
 ## REPEAT 重复的参数
 
-```mcfunction
+```text
 含义：重复的参数
 例子：-
 ```
@@ -395,7 +395,7 @@ contents 每个 ID：
 
 ## STRING 字符串
 
-```mcfunction
+```text
 含义：字符串
 例子："a a"
 ```
@@ -422,7 +422,7 @@ contents 每个 ID：
 
 ## TARGET_SELECTOR 目标选择器
 
-```mcfunction
+```text
 含义：目标选择器
 例子：@e[r=5]
 ```
@@ -452,7 +452,7 @@ contents 每个 ID：
 
 ## TEXT 文字
 
-```mcfunction
+```text
 含义：文字
 例子：score
 ```
@@ -486,7 +486,7 @@ data：
 
 ## RANGE 范围
 
-```mcfunction
+```text
 含义：范围
 例子：1..2
 ```
@@ -508,7 +508,7 @@ data：
 
 ## JSON Json 文本
 
-```mcfunction
+```text
 含义：Json文本
 例子：{"rawtext":[{"text":"Hello"}]}
 ```
@@ -533,7 +533,7 @@ data：
 
 ## JSON_BOOLEAN Json 布尔值
 
-```mcfunction
+```text
 含义：Json布尔值
 例子：true
 ```
@@ -559,7 +559,7 @@ data：
 
 ## JSON_FLOAT Json 小数
 
-```mcfunction
+```text
 含义：Json小数
 例子：1.5
 ```
@@ -583,7 +583,7 @@ data：
 
 ## JSON_INTEGER Json 整数
 
-```mcfunction
+```text
 含义：Json整数
 例子：12
 ```
@@ -607,7 +607,7 @@ data：
 
 ## JSON_LIST Json 列表
 
-```mcfunction
+```text
 含义：Json列表
 例子：[..., ...]
 ```
@@ -631,7 +631,7 @@ data：
 
 ## JSON_NULL Json 空值
 
-```mcfunction
+```text
 含义：Json空值
 例子：null
 ```
@@ -653,7 +653,7 @@ data：
 
 ## JSON_OBJECT Json 对象
 
-```mcfunction
+```text
 含义：Json对象
 例子：{"...": ..., "...": ...}
 ```
@@ -691,7 +691,7 @@ data 中的每个键值对：
 
 ## JSON_STRING Json 字符串
 
-```mcfunction
+```text
 含义：Json字符串
 例子："..."
 ```

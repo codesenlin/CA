@@ -50,26 +50,26 @@ const rendered = computed(() => (content.value ? md.render(content.value) : ""))
   align-items: center;
   gap: 12px;
   padding: 16px;
-  color: var(--vp-c-text-2);
+  color: var(--vp-c-text-2, #666);
   font-size: 14px;
 }
 
 .remote-markdown-error {
-  color: var(--vp-c-danger-1);
+  color: var(--vp-c-danger-1, #d5393e);
 }
 
 .remote-markdown-retry {
   padding: 2px 12px;
-  border: 1px solid var(--vp-c-divider);
+  border: 1px solid var(--vp-c-divider, #e2e2e3);
   border-radius: 6px;
-  background: var(--vp-c-bg-alt);
-  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg-alt, #f6f6f7);
+  color: var(--vp-c-text-1, #213547);
   font-size: 13px;
   cursor: pointer;
 }
 
 .remote-markdown-retry:hover {
-  border-color: var(--vp-c-brand-1);
-  color: var(--vp-c-brand-1);
+  border-color: var(--vp-c-brand-1, #3451b2);
+  color: var(--vp-c-brand-1, #3451b2);
 }
 </style>
