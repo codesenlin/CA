@@ -1,4 +1,4 @@
-var MapScript = {
+const MapScript = {
 	//可访问钩子
 	hooks: ["attackHook", "chatHook", "continueDestroyBlock", "destroyBlock", "projectileHitEntityHook", "eatHook", "entityAddedHook", "entityHurtHook", "entityRemovedHook", "explodeHook", "serverMessageReceiveHook", "deathHook", "playerAddExpHook", "playerExpLevelChangeHook", "redstoneUpdateHook", "screenChangeHook", "newLevel", "startDestroyBlock", "projectileHitBlockHook", "modTick", "leaveGame", "useItem", "initialize", "unload"],
 
@@ -8,7 +8,7 @@ var MapScript = {
 	//重置函数代码
 	clearCode: function (func) {
 		if (!(func in this) || typeof this[func] != "function") return null;
-		var q = this[func].toString();
+		let q = this[func].toString();
 		q = q.slice(q.indexOf("function"), q.indexOf("{"));
 		return this[func] = eval("(" + q + "{})");
 	},
@@ -16,7 +16,7 @@ var MapScript = {
 	//补充函数代码
 	addCode: function (func, code) {
 		if (!(func in this) || typeof this[func] != "function") return null;
-		var q = this[func].toString();
+		let q = this[func].toString();
 		q = q.slice(q.indexOf("function"), q.lastIndexOf("}"));
 		return this[func] = eval("(" + q + code + "})");
 	},
@@ -25,7 +25,9 @@ var MapScript = {
 	readJSON: function (path, defaultValue, gzipped) {
 		try {
 			if (!(new java.io.File(path)).isFile()) return defaultValue;
-			var rd, s = [], q;
+			let rd;
+			const s = [];
+			let q;
 			if (gzipped) {
 				rd = new java.io.BufferedReader(new java.io.InputStreamReader(new java.util.zip.GZIPInputStream(new java.io.FileInputStream(path))));
 			} else {
@@ -41,8 +43,8 @@ var MapScript = {
 
 	//保存JSON-EX
 	saveJSON: function (path, object, gzipped) {
-		var wr;
-		var f = new java.io.File(path).getParentFile();
+		let wr;
+		const f = new java.io.File(path).getParentFile();
 		if (f) f.mkdirs();
 		if (gzipped) {
 			wr = new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream(path));
@@ -55,7 +57,8 @@ var MapScript = {
 
 	//加载模块
 	loadModule: function (name, obj, ignoreHook) {
-		var i, sn, dx = this.modules.indexOf(name);
+		let i, sn;
+		const dx = this.modules.indexOf(name);
 		if (obj === undefined && dx >= 0) {
 			delete this.global[name];
 		} else if (!(name in this.global) || dx >= 0) {
@@ -74,9 +77,9 @@ var MapScript = {
 
 	//返回对象源代码
 	toSource: function (obj) {
-		var strtok = ["\\\\", "\\n", "\\t", /*"\\b",*/ "\\r", "\\f", "\\\"", "\\\'"];
-		var _toJSON = function toJSON(x, lev) {
-			var p = "", r, i;
+		const strtok = ["\\\\", "\\n", "\\t", /*"\\b",*/ "\\r", "\\f", "\\\"", "\\\'"];
+		const _toJSON = function toJSON(x, lev) {
+			let p = "", r, i;
 			if (lev < 0) return toJSON(String(x), 0);
 			if (typeof x == "string") {
 				for (i = 0; i < strtok.length; i++) x = x.replace(new RegExp(strtok[i], "g"), strtok[i]);
@@ -103,7 +106,7 @@ var MapScript = {
 				p = String(x);
 			}
 			return p;
-		}
+		};
 		return _toJSON(obj, 32);
 	},
 
@@ -125,5 +128,5 @@ var MapScript = {
 	initialize: function () {
 		this.global.initialize();
 	}
-}
+};
 MapScript.init(this);

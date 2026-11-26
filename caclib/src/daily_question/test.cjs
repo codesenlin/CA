@@ -2,12 +2,13 @@ function random(seed) {
 	return (seed[0] = (seed[0] * 9301 + 49297) % 233280) / 233280;
 }
 function hash(s) {
-	var i, result = 0;
+	let i, result = 0;
 	for (i = s.length - 1; i >= 0; i--) result = (result + s.charCodeAt(i)) % 233280;
 	return result;
 }
 function wind(str, p) {
-	var seed = [str.length * p], randoms = [], seq = [], j, t;
+	const seed = [str.length * p], randoms = [], seq = [];
+	let j, t;
 	for (i = 0; i < str.length; i++) {
 		randoms[str.length - i - 1] = random(seed);
 		seq[i] = str.charAt(i);
@@ -23,7 +24,9 @@ function wind(str, p) {
 	return seq.join("");
 }
 function unwind(str, p) {
-	var seed = [str.length * p], seq = [], j, t; p
+	const seed = [str.length * p], seq = [];
+	let j, t;
+	p
 	for (i = 0; i < str.length; i++) seq[i] = str.charAt(i);
 	while (i > 0) {
 		j = Math.floor(random(seed) * i--);
@@ -35,14 +38,15 @@ function unwind(str, p) {
 	return seq.join("");
 }
 function randomstr(base, length) {
-	var i, r = [];
+	let i;
+	const r = [];
 	for (i = 0; i < length; i++) {
 		r.push(base.charAt(Math.floor(Math.random() * base.length)));
 	}
 	return r.join("");
 }
 function main() {
-	var i, j, a, b, c, seed;
+	let i, j, a, b, c, seed;
 	for (i = 1; i < 600; i++) {
 		for (j = 0; j < 1000; j++) {
 			a = randomstr("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ`~!@#$%^&*()_+-=|\\[{]};:'\",<.>/?", i);

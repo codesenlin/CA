@@ -1,14 +1,16 @@
 MapScript.loadModule("Log", (function () {
-	var proto = {
-		nullFunc: function (v) { return v },
+	const proto = {
+		nullFunc: function (v) {
+			return v
+		},
 		start: function (target) {
-			var i;
+			let i;
 			for (i in this) if (i.length < 3) delete this[i];
 			this.setTarget(target);
 			return this;
 		},
 		stop: function () {
-			var i;
+			let i;
 			for (i in this) if (i.length < 3) this[i] = proto.nullFunc;
 			this.setTarget("null");
 			return this;
@@ -44,7 +46,7 @@ MapScript.loadModule("Log", (function () {
 			return v;
 		},
 		e: function (e) { //打印错误
-			var s = [e, e.stack];
+			const s = [e, e.stack];
 			this.println("Error", s.join("\n"));
 		},
 		f: function (name, args) { //记录函数
@@ -52,7 +54,7 @@ MapScript.loadModule("Log", (function () {
 			this.println("Verbose", name + "(" + s.join(", ") + ")");
 		},
 		r: function captureStack() { //查看堆栈
-			var k = {};
+			const k = {};
 			Error.captureStackTrace(k, captureStack);
 			return this.println("Debug", k.stack);
 		},
@@ -66,11 +68,13 @@ MapScript.loadModule("Log", (function () {
 			});
 		},
 		e: function (e) { //打印警告
-			var s = [e, e.stack];
+			const s = [e, e.stack];
 			this.println("Warning", s.join("\n"));
 		},
 		debug: function self(name, o, depth, objs) {
-			var i, r = [], circular;
+			let i;
+			const r = [];
+			let circular;
 			if (!objs) objs = [];
 			if (depth > 8) return [name + ": " + o];
 			if (o instanceof java.lang.String) o = String(o);
@@ -91,7 +95,7 @@ MapScript.loadModule("Log", (function () {
 			return r;
 		},
 		captureStack: function self(srcFunc) {
-			var k = {};
+			const k = {};
 			Error.captureStackTrace(k, srcFunc || self);
 			return k.stack;
 		}
@@ -110,7 +114,7 @@ MapScript.loadModule("erp", function self(error, silent, extra) {
 			}
 		};
 	}
-	var tech = [
+	let tech = [
 		error,
 		"\n版本: {DATE}",
 		"\n来源:", error.fileName,
@@ -121,14 +125,14 @@ MapScript.loadModule("erp", function self(error, silent, extra) {
 	].join("");
 	if (MapScript.host == "BlockLauncher") tech += "\nMinecraft版本: " + ModPE.getMinecraftVersion();
 	if (error.javaException) {
-		var strw = new java.io.StringWriter(), strp = new java.io.PrintWriter(strw);
+		const strw = new java.io.StringWriter(), strp = new java.io.PrintWriter(strw);
 		error.javaException.printStackTrace(strp);
 		tech += "\nJavaException: " + strw.toString();
 	}
 	if (extra) tech += "\n" + Log.debug("额外数据", extra, 0).join("\n");
 	android.util.Log.e("CA", tech);
 	try {
-		var fs = new java.io.PrintWriter(new java.io.FileOutputStream(MapScript.baseDir + "com.xero.ca.error.log", true));
+		const fs = new java.io.PrintWriter(new java.io.FileOutputStream(MapScript.baseDir + "com.xero.ca.error.log", true));
 		fs.println("* " + (silent ? "Warning" : "Error") + ": " + new Date().toLocaleString());
 		fs.println(tech);
 		fs.close();
@@ -150,15 +154,15 @@ MapScript.loadModule("erp", function self(error, silent, extra) {
 	if (!self.notReport) {
 		new java.lang.Thread(function () {
 			try {
-				var url = new java.net.URL("https://ca.projectxero.top/bugreport");
-				var conn = url.openConnection();
+				const url = new java.net.URL("https://ca.projectxero.top/bugreport");
+				const conn = url.openConnection();
 				conn.setConnectTimeout(5000);
 				conn.setUseCaches(false);
 				conn.setRequestMethod("POST");
 				conn.setDoInput(true);
 				conn.setDoOutput(true);
-				var rd, s, ln;
-				var wr = conn.getOutputStream();
+				let rd, s, ln;
+				const wr = conn.getOutputStream();
 				wr.write(new java.lang.String(tech).getBytes());
 				wr.flush();
 				conn.getInputStream().close();
@@ -175,7 +179,7 @@ MapScript.loadModule("erp", function self(error, silent, extra) {
 		run: function () {
 			try {
 				android.widget.Toast.makeText(ctx, error.fileName + "出现了一个错误：" + error + "\n查看对话框获得更多信息。", 0).show();
-				var dialog = new android.app.AlertDialog.Builder(ctx);
+				const dialog = new android.app.AlertDialog.Builder(ctx);
 				dialog.setTitle("错误");
 				dialog.setCancelable(false);
 				dialog.setMessage("您好，" + error.fileName + "出现了一个错误。您可以将这个错误反馈给我们，来推动这个Mod的更新。您也可以选择忽略。您可以直接在设置-关于-意见与反馈里进行反馈，也可直接联系作者：QQ-2687587184；Email-projectxero@163.com\n\n错误信息：\n" + tech);

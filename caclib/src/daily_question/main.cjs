@@ -15,8 +15,10 @@ Plugins.inject(function (host) {
 			}
 		});
 	}
-	var Verify = Loader.fromFile("./verify.cjs");
-	var contentView = {}, popup, ans, curq;
+	const Verify = Loader.fromFile("./verify.cjs");
+	const contentView = {};
+	let popup, ans, curq;
+
 	function initView() {
 		contentView.main = L.ScrollView({
 			fillViewport: true,
@@ -109,7 +111,7 @@ Plugins.inject(function (host) {
 		contentView.about.setText("下次更换问题于" + toChineseDateTime(Verify.getNextUpdateTime()) + "\n题库:" + Verify.getCount() + "题 | " + Verify.getLastUpdateAt() + "\n\n命令助手讨论区 @ ProjectXero");
 	}
 	function checkAnswer(answer) {
-		var code;
+		let code;
 		try {
 			code = Verify.checkAnswer(answer);
 			if (code) {

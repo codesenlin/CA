@@ -88,12 +88,13 @@
     <div id="log">
     </div>
     <script>
-        var socket;
+        let socket;
+
         function get(id) {
             return document.getElementById(id);
         }
         function connect() {
-            var add = get("address").value;
+            const add = get("address").value;
             logText("尝试连接" + add);
             socket = new WebSocket("ws://" + add);
             socket.addEventListener("open", function (event) {
@@ -104,7 +105,7 @@
             });
             socket.addEventListener("message", function (event) {
                 try {
-                    var o = JSON.parse(event.data);
+                    const o = JSON.parse(event.data);
                     switch (o.type) {
                         case "version":
                             logText("版本：" + o.version.join(".") + "\n发布日期：" + o.publishDate);
@@ -125,7 +126,7 @@
             });
         }
         function exec() {
-            var cmd = get("command").value;
+            const cmd = get("command").value;
             if (cmd.toLowerCase() == "cls") {
                 get("log").innerHTML = "";
                 return;
@@ -145,8 +146,8 @@
         }
         function logText(text) {
             console.log(text);
-            var container = get("log");
-            var node = document.createElement("pre");
+            const container = get("log");
+            const node = document.createElement("pre");
             node.innerText = text;
             container.appendChild(node);
             setTimeout(function () {

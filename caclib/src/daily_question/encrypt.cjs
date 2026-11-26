@@ -2,12 +2,13 @@ function random(seed) {
 	return (seed[0] = (seed[0] * 9301 + 49297) % 233280) / 233280;
 }
 function hash(s) {
-	var i, result = 0;
+	let i, result = 0;
 	for (i = s.length - 1; i >= 0; i--) result = (result + s.charCodeAt(i)) % 233280;
 	return result;
 }
 function wind(str, p) {
-	var seed = [str.length * p], randoms = [], seq = [], j, t;
+	const seed = [str.length * p], randoms = [], seq = [];
+	let j, t;
 	for (i = 0; i < str.length; i++) {
 		randoms[str.length - i - 1] = random(seed);
 		seq[i] = str.charAt(i);
@@ -23,7 +24,9 @@ function wind(str, p) {
 	return seq.join("");
 }
 function tokenize(s) {
-	var i = 0, r = [], ch, ch2, fl, token;
+	let i = 0;
+	const r = [];
+	let ch, ch2, fl, token;
 	while (i < s.length) {
 		switch (ch = s.charAt(i)) {
 			case "\"":
@@ -84,11 +87,11 @@ function tokenize(s) {
 }
 function encryptString(str) {
 	if (str.length < 3) return JSON.stringify(str);
-	var seed = Math.ceil(random([hash(str)]) * 233280 / str.length);
+	const seed = Math.ceil(random([hash(str)]) * 233280 / str.length);
 	return "unwind(" + JSON.stringify(wind(str, seed)) + ", " + seed + ")";
 }
 function encrypt(source) {
-	var tokens = tokenize(source).filter((e) => e.kind == "string"), i, e, result = [], lastEnd = 0;
+	let tokens = tokenize(source).filter((e) => e.kind == "string"), i, e, result = [], lastEnd = 0;
 	if (!tokens.length) return source;
 	for (i = 0; i < tokens.length; i++) {
 		e = tokens[i];

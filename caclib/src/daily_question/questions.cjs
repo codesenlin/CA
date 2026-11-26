@@ -25,9 +25,10 @@
 }, {
     question: "如何给予以(5,31,2)为中心，半径50格范围内的所有玩家“雷罚”一次？",
     answer: function (str, unwind) {
-        var a = new RegExp("^execute\\s+@a\\[(.+?)\\]\\s+~\\s+~\\s+~\\s+summon\\s+minecraft:lightning_bolt(\\s+~\\s+~\\s+~)?$", "").exec(str);
+        const a = new RegExp("^execute\\s+@a\\[(.+?)\\]\\s+~\\s+~\\s+~\\s+summon\\s+minecraft:lightning_bolt(\\s+~\\s+~\\s+~)?$", "").exec(str);
         if (!a) return false;
-        var i, p = parseSelector(a[1], [
+        let i;
+        const p = parseSelector(a[1], [
             {
                 type: "equalsPositiveKeys",
                 keys: ["x", "y", "z", "r"]
@@ -39,7 +40,7 @@
             }
         ]);
         if (!p) return false;
-        var pos = p.positive;
+        const pos = p.positive;
         return pos.x == 5 && pos.y == 31 && pos.z == 2 && pos.r == 50;
     }
 }, {
@@ -54,9 +55,10 @@
 }, {
     question: "如何把以(4,5,6)为中心，边长为4的正方体内的所有玩家变成生存模式？",
     answer: function (str, unwind) {
-        var a = new RegExp("^gamemode\\s+(0|s|survival)\\s+@a\\[(.+?)\\]$", "").exec(str);
+        const a = new RegExp("^gamemode\\s+(0|s|survival)\\s+@a\\[(.+?)\\]$", "").exec(str);
         if (!a) return false;
-        var i, p = parseSelector(a[2], [
+        let i;
+        const p = parseSelector(a[2], [
             {
                 type: "equalsPositiveKeys",
                 keys: ["x", "y", "z", "dx", "dy", "dz"]
@@ -68,7 +70,7 @@
             }
         ]);
         if (!p) return false;
-        var pos = p.positive;
+        const pos = p.positive;
         normalizeSelectorBox(pos);
         return pos.x == 2 && pos.y == 3 && pos.z == 4 && pos.dx == 4 && pos.dy == 4 && pos.dz == 4;
     }
@@ -78,8 +80,8 @@
 }, {
     question: "如何给予最近玩家一把在冒险模式下只能挖黑曜石的钻石镐？",
     answer: function (str, unwind) {
-        var a = new RegExp("^give\\s+@p\\s+diamond_pickaxe\\s+1\\s+(\\d+)\\s+(.+)$", "").exec(str);
-        var p = JSON.parse(a[2]);
+        const a = new RegExp("^give\\s+@p\\s+diamond_pickaxe\\s+1\\s+(\\d+)\\s+(.+)$", "").exec(str);
+        let p = JSON.parse(a[2]);
         p = p["minecraft:can_destroy"].blocks;
         return Array.isArray(p) && p.length == 1 && p[0] == "obsidian";
     }
@@ -98,8 +100,8 @@
 }, {
     question: "如何替换最近玩家的快捷栏第一格为一块在冒险模式下只能放在草方块上的玻璃？",
     answer: function (str, unwind) {
-        var a = new RegExp("^replaceitem\\s+entity\\s+@p\\s+slot.hotbar\\s+0\\s+glass\\s+1\\s+0\\s+(.+)$").exec(str);
-        var p = JSON.parse(a[1]);
+        const a = new RegExp("^replaceitem\\s+entity\\s+@p\\s+slot.hotbar\\s+0\\s+glass\\s+1\\s+0\\s+(.+)$").exec(str);
+        let p = JSON.parse(a[1]);
         p = p["minecraft:can_place_on"].blocks;
         return Array.isArray(p) && p.length == 1 && p[0] == "grass";
     }
@@ -115,9 +117,10 @@
 }, {
     question: "如何让所有名称为A的盔甲架不断原地旋转？",
     answer: function (str, unwind) {
-        var a = new RegExp("^execute\\s+@e\\[(.+)\\]\\s+~\\s+~\\s+~\\s+tp\\s+(@s\\s+)?~\\s+~\\s+~\\s+~(-?\\d+)(\\s+~)?$", "").exec(str);
+        const a = new RegExp("^execute\\s+@e\\[(.+)\\]\\s+~\\s+~\\s+~\\s+tp\\s+(@s\\s+)?~\\s+~\\s+~\\s+~(-?\\d+)(\\s+~)?$", "").exec(str);
         if (!a) return false;
-        var i, p = parseSelector(a[1], [
+        let i;
+        const p = parseSelector(a[1], [
             {
                 type: "equalsPositiveKeys",
                 keys: ["type", "name"]
@@ -126,15 +129,16 @@
             }
         ]);
         if (!p) return false;
-        var pos = p.positive;
+        const pos = p.positive;
         return pos.type == "minecraft:armor_stand" && pos.name == "A";
     }
 }, {
     question: "如何把以(7,8,9)为顶点，第五卦限方向里边长为6的正方体里的所有生物传送到(0,4,0)？（不懂什么叫卦限的自己百度）",
     answer: function (str, unwind) {
-        var a = new RegExp("^tp\\s+@e\\[(.+?)\\]\\s+0\\s+4\\s+0$", "").exec(str);
+        const a = new RegExp("^tp\\s+@e\\[(.+?)\\]\\s+0\\s+4\\s+0$", "").exec(str);
         if (!a) return false;
-        var i, p = parseSelector(a[1], [
+        let i;
+        const p = parseSelector(a[1], [
             {
                 type: "equalsPositiveKeys",
                 keys: ["x", "y", "z", "dx", "dy", "dz"]
@@ -146,34 +150,41 @@
             }
         ]);
         if (!p) return false;
-        var pos = p.positive;
+        const pos = p.positive;
         normalizeSelectorBox(pos);
         return pos.x == 7 && pos.y == 8 && pos.z == 3 && pos.dx == 6 && pos.dy == 6 && pos.dz == 6;
     }
 }, (function () {
-    var op = [{
+    const op = [{
         id: "+=",
-        op: (a, b) => { a[0] = a[0] + b[0] }
+        op: (a, b) => {
+            a[0] = a[0] + b[0]
+        }
     }, {
         id: "-=",
-        op: (a, b) => { a[0] = a[0] - b[0] }
+        op: (a, b) => {
+            a[0] = a[0] - b[0]
+        }
     }, {
         id: "*=",
-        op: (a, b) => { a[0] = a[0] * b[0] }
+        op: (a, b) => {
+            a[0] = a[0] * b[0]
+        }
     }, {
         id: "><",
         op: (a, b) => {
-            var t = a[0];
-            a[0] = b[0]; b[0] = t;
+            const t = a[0];
+            a[0] = b[0];
+            b[0] = t;
         }
     }];
-    var a = [Math.floor(Math.random() * 10 + 1)],
+    let a = [Math.floor(Math.random() * 10 + 1)],
         b = [Math.floor(Math.random() * 10 + 1)],
         c = [Math.floor(Math.random() * 10 + 1)],
         m1 = Math.floor(Math.random() * op.length),
         m2 = Math.floor(Math.random() * op.length),
         m3 = Math.floor(Math.random() * op.length);
-    var question = [
+    const question = [
         "请填写当我的世界执行完以下命令后玩家Mark的记分项a的分数",
         "/scoreboard objectives add a dummy",
         "/scoreboard objectives add b dummy",
@@ -204,9 +215,10 @@
 }, {
     question: "如何检测所有记分项mark大于等于30，但time小于等于20的玩家？（使用testfor命令）",
     answer: function (str, unwind) {
-        var a = new RegExp("testfor\\s+@a\\[(.+)\\]", "").exec(str);
+        const a = new RegExp("testfor\\s+@a\\[(.+)\\]", "").exec(str);
         if (!a) return false;
-        var i, p = parseSelector(a[1], [
+        let i;
+        const p = parseSelector(a[1], [
             {
                 type: "equalsPositiveKeys",
                 keys: ["scores"]
@@ -218,7 +230,7 @@
             }
         ]);
         if (!p) return false;
-        var sk = p.positive.scores;
+        const sk = p.positive.scores;
         return sk.mark.type == "geq" && sk.mark.score == 30 && sk.time.type == "leq" && sk.time.score == 20;
     }
 }, {

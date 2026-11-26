@@ -63,7 +63,7 @@
 	<script type="module" src="./js/danmaku.mjs"></script>
 	<script>
 		function resize() {
-			var logo_node = document.getElementById("logo");
+			const logo_node = document.getElementById("logo");
 			logo_node.style.width = Math.min(window.innerHeight, window.innerWidth) * 0.25 + "px";
 			$("header").css("height", window.innerHeight - 50 + "px");
 		}

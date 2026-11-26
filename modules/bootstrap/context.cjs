@@ -1,5 +1,5 @@
 MapScript.loadModule("ctx", (function (global) {
-	var cx;
+	let cx;
 	if ("ModPE" in global) { //以ModPE脚本加载(BlockLauncher及衍生App)
 		MapScript.host = "BlockLauncher";
 		MapScript.baseDir = android.os.Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/com.mojang/ca/";

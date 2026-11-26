@@ -1,8 +1,8 @@
 "ui";
 
+let globalThis = this;
 // Kotlin/JS bundle 的 UMD 包装使用 globalThis；Rhino 没有该全局时补一个。
 if (typeof globalThis === "undefined") {
-	var globalThis = this;
 }
 /*
 	Command Assistant (命令助手)

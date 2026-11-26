@@ -4,8 +4,11 @@ import fs from "node:fs";
 import url from "node:url";
 import process from "node:process";
 
-var server = http.createServer((request, response) => {
-	var path = url.parse(request.url);
+let pages = {
+	'/': buildIndexPage()
+};
+const server = http.createServer((request, response) => {
+	const path = url.parse(request.url);
 	if (path.pathname in pages) {
 		if (typeof pages[path.pathname] == "function") {
 			response.writeHead(200);
@@ -33,7 +36,8 @@ function buildFilePage(path) {
 }
 
 function addFilePath(pages, path, target) {
-	var e, files = fs.readdirSync(path);
+	let e;
+	const files = fs.readdirSync(path);
 	for (e of files) {
 		if (fs.statSync(path + '/' + e).isDirectory()) {
 			addFilePath(pages, path + '/' + e, target + e + '/');
@@ -46,7 +50,7 @@ function addFilePath(pages, path, target) {
 function buildEditableFilePage(path) {
 	return (url, request, response) => {
 		if (request.method == 'POST') {
-			var body = "";
+			let body = "";
 			request.on('data', (chunk) => {
 				body += chunk;
 			});
@@ -64,7 +68,7 @@ function buildEditableFilePage(path) {
 }
 function buildIndexPage() {
 	return (url, request, response) => {
-		var i;
+		let i;
 		response.write('<!doctype html><html><body><ul>');
 		for (i in pages) {
 			response.write('<li><a href="' + i + '">' + i + '</a></li>');
@@ -74,16 +78,13 @@ function buildIndexPage() {
 	}
 }
 
-var pages = {
-	'/': buildIndexPage()
-};
 
 addFilePath(pages, process.cwd(), '/');
 
 server.listen({
 	port: 8888
 }, function () {
-	var addr = server.address();
+	const addr = server.address();
 	console.log('Server Running on ' + os.hostname() + ':' + addr.port);
 });
 

@@ -131,10 +131,12 @@
         别以为看到这儿就可以作弊了，这里的答案可都是正则表达式
         如果你有能力看懂正则表达式，区区命令又有何难？
         */
-        var Verify = Loader.fromFile("./verify.cjs");
+        const Verify = Loader.fromFile("./verify.cjs");
+
         function getQueryString() {
-            var url = location.search;
-            var r = {}, i, strs, t;
+            const url = location.search;
+            const r = {};
+            let i, strs, t;
             if ((t = url.indexOf("?")) >= 0) {
                 strs = url.slice(t + 1).split("&");
                 for (i in strs) {
@@ -148,26 +150,28 @@
             }
             return r;
         }
-        var query = getQueryString();
-        var date;
+
+        const query = getQueryString();
+        let date;
         if (query.date) date = Date.parse(query.date);
         if (isNaN(date)) date = Date.now();
-        var cur;
-        var isSuccessed;
+        let cur;
+        let isSuccessed;
+
         function reload() {
-            var body_node = document.getElementById("question_body");
-            var about_node = document.getElementById("about");
-            var answer_node = document.getElementById("question_answer");
-            var usage_node = document.getElementById("question_usage");
-            var input_node = document.getElementById("answer_box");
-            var success_node = document.getElementById("question_success");
-            var failure_node = document.getElementById("question_failure");
-            var setter_node = document.getElementById("day_box");
+            const body_node = document.getElementById("question_body");
+            const about_node = document.getElementById("about");
+            const answer_node = document.getElementById("question_answer");
+            const usage_node = document.getElementById("question_usage");
+            const input_node = document.getElementById("answer_box");
+            const success_node = document.getElementById("question_success");
+            const failure_node = document.getElementById("question_failure");
+            const setter_node = document.getElementById("day_box");
             if (self != top) {
                 body_node.innerHTML = "检测到可能存在代码注入";
                 return;
             }
-            var siteName, hostName;
+            let siteName, hostName;
             if (location.protocol == "file:") {
                 siteName = "本地文件系统";
             } else {
@@ -212,7 +216,7 @@
             }
         }
         window.onresize = function () {
-            var about_node = document.getElementById("about");
+            const about_node = document.getElementById("about");
             if (window.innerHeight < document.body.offsetHeight + about_node.offsetHeight) {
                 about_node.style.position = "static";
             } else {
@@ -229,7 +233,7 @@
             reload();
         }
         window.dayControl = function () {
-            var control_node = document.getElementById("day_control");
+            let control_node = document.getElementById("day_control");
             if (!control_node) {
                 control_node = document.createElement("div");
                 control_node.id = "day_control";
@@ -249,22 +253,22 @@
             return n > s.length ? fixZero("0" + s, n) : s;
         }
         function succeed_action(code) {
-            var answer_node = document.getElementById("question_answer");
-            var success_node = document.getElementById("question_success");
+            const answer_node = document.getElementById("question_answer");
+            const success_node = document.getElementById("question_success");
             success_node.innerHTML = "祝贺你！你答对了！<br />代码为：" + fixZero(code, 6) + '<br /><br />如果你希望你的题目出现在题库里，您可以加群<a target="_blank" href="https://jq.qq.com/?_wv=1027&k=46Yl84D">MCBE命令助手讨论区</a>';
             success_node.style = "";
             answer_node.style = "display: none";
             isSuccessed = true;
         }
         function failed_action() {
-            var failure_node = document.getElementById("question_failure");
+            const failure_node = document.getElementById("question_failure");
             failure_node.className = "";
             setTimeout(function () {
                 failure_node.className = "toast";
             }, 100);
         }
         window.checkAnswer = function (answer, fromButton) {
-            var code;
+            let code;
             if (answer != null) {
                 if (window.localStorage) {
                     window.localStorage.lastInput = answer.value;

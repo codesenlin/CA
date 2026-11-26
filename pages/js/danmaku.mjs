@@ -1,4 +1,4 @@
-var commands = [
+const commands = [
 	"/clone <起点> <终点> <目标点> [遮罩模式] [复制模式]",
 	"/clone <起点> <终点> <目标点> filtered <复制模式> <方块ID> [数据值]",
 	"/execute <目标> <坐标> <命令>",
@@ -76,16 +76,16 @@ var commands = [
 	"/mixer stop",
 	"/mixer scene <场景名>"
 ];
-var Danmaku = {
+const Danmaku = {
 	from: function (node) { // static
-		var o = Object.create(this);
+		const o = Object.create(this);
 		o.node = node;
 		o.tick = 0;
 		o.danmaku = [];
 		return o;
 	},
 	run: function (interval) {
-		var self = this;
+		const self = this;
 		this.loopFunc = setInterval(function () {
 			self.update();
 		}, this.interval = interval);
@@ -93,7 +93,8 @@ var Danmaku = {
 	},
 	update: function () {
 		this.tick++;
-		var i, a = this.danmaku;
+		let i;
+		const a = this.danmaku;
 		for (i = a.length - 1; i >= 0; i--) {
 			if (!a[i].started) {
 				a[i].started = false;
@@ -106,7 +107,7 @@ var Danmaku = {
 		}
 	},
 	add: function (str, tick, speed, y, size, color, f) {
-		var node = document.createElement("span");
+		const node = document.createElement("span");
 		node.innerHTML = str;
 		node.style.transitionProperty = "transform";
 		node.style.transitionDuration = (this.node.clientWidth / speed) + "ms";
@@ -134,7 +135,7 @@ var Danmaku = {
 		return this;
 	}
 };
-var dan, node;
+let dan, node;
 window.addEventListener("load", function () {
 	node = document.getElementById("danmaku_area");
 	dan = Danmaku.from(node).run(50);

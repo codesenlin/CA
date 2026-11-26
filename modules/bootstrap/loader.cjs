@@ -2,7 +2,7 @@ MapScript.loadModule("Loader", {
 	loading: false,
 	modules: {},
 	load: function (f) {
-		var lto, lm, lmb;
+		let lto, lm, lmb;
 		if (MapScript.host == "Android") {
 			lm = MapScript.loadModule;
 			lmb = lm.bind(MapScript);
@@ -16,14 +16,14 @@ MapScript.loadModule("Loader", {
 		if (MapScript.host != "Android") {
 			gHandler.post(function () {
 				try {
-					var startupText = (BuildConfig.flavorData && BuildConfig.flavorData.startupText) || "命令助手 by ProjectXero";
+					const startupText = (BuildConfig.flavorData && BuildConfig.flavorData.startupText) || "命令助手 by ProjectXero";
 					lto = android.widget.Toast.makeText(ctx, startupText + "\n基于Rhino (" + MapScript.host + ")\n加载中……", 1);
 					lto.setGravity(android.view.Gravity.CENTER, 0, 0);
 					lto.show();
 				} catch (e) { erp(e) }
 			});
 		}
-		var th = new java.lang.Thread(new java.lang.Runnable({
+		const th = new java.lang.Thread(new java.lang.Runnable({
 			run: function () {
 				try { //Async Loading
 					f();
@@ -31,13 +31,17 @@ MapScript.loadModule("Loader", {
 						try {
 							if (lto) lto.cancel();
 							if (lm) ScriptInterface.setLoadingTitle("初始化模块");
-						} catch (e) { erp(e) }
+						} catch (e) {
+							erp(e)
+						}
 					});
 					if (lm) MapScript.loadModule = lm;
 					Loader.loading = false;
 					Loader.disableCache();
 					MapScript.initialize();
-				} catch (e) { erp(e) }
+				} catch (e) {
+					erp(e)
+				}
 			}
 		}));
 		th.start();
@@ -50,14 +54,14 @@ MapScript.loadModule("Loader", {
 	},
 	open: function (path) {
 		if (MapScript.host == "Android") {
-			var manager = ScriptInterface.getScriptManager();
+			const manager = ScriptInterface.getScriptManager();
 			return manager.open(path);
 		} else if (MapScript.global.modulePath) {
 			return new java.io.FileInputStream(new java.io.File(MapScript.global.modulePath, path));
 		} else Log.throwError(new Error("不支持的平台"));
 	},
 	getCanonicalFile: function (path) {
-		var pathFile, rd, s, parentDir, t;
+		let pathFile, rd, s, parentDir, t;
 		pathFile = new java.io.File(path.replace(/\\/g, "/")).getCanonicalFile();
 		return {
 			path: String(pathFile.getPath()),
@@ -66,7 +70,7 @@ MapScript.loadModule("Loader", {
 		};
 	},
 	readFile: function (path) {
-		var rd, s, t;
+		let rd, s, t;
 		rd = new java.io.BufferedReader(new java.io.InputStreamReader(this.open(path)));
 		s = [];
 		while (t = rd.readLine()) s.push(t);
@@ -74,7 +78,8 @@ MapScript.loadModule("Loader", {
 		return s.join("\n");
 	},
 	fromFile: function (path) { //这是一个占位符函数，它只会在调试过程中起作用
-		var file = this.getCanonicalFile(path), s, t;
+		const file = this.getCanonicalFile(path);
+		let s, t;
 		path = file.path;
 		if (this.cache && path in this.cache) return this.cache[path];
 		s = this.readFile(path).replace(/Loader.fromFile\("(.+)"\)/g, function (match, mpath) {
@@ -86,7 +91,8 @@ MapScript.loadModule("Loader", {
 		return t;
 	},
 	require: function (path, module) { //这是一个调试用函数
-		var file = this.getCanonicalFile(path), s, t;
+		const file = this.getCanonicalFile(path);
+		let s, t;
 		path = file.path;
 		if (path in this.modules) return this.modules[path].exports;
 		if (arguments.length == 2) {
@@ -112,8 +118,8 @@ MapScript.loadModule("Loader", {
 		return t.exports;
 	},
 	evalSpecial: function (source, sourceName, lineNumber, scope, thisArg) {
-		var cx = org.mozilla.javascript.Context.getCurrentContext();
-		var ret = org.mozilla.javascript.ScriptRuntime.evalSpecial(cx, scope, thisArg, [new java.lang.String(source)], sourceName, lineNumber);
+		const cx = org.mozilla.javascript.Context.getCurrentContext();
+		const ret = org.mozilla.javascript.ScriptRuntime.evalSpecial(cx, scope, thisArg, [new java.lang.String(source)], sourceName, lineNumber);
 		if (ret instanceof java.lang.String) {
 			return String(ret);
 		} else if (ret instanceof java.lang.Boolean) {
@@ -133,19 +139,22 @@ MapScript.loadModule("Loader", {
 		});
 	},
 	lockMethods: function (obj, methods) {
-		var i, a = methods || Object.getOwnPropertyNames(obj);
+		let i;
+		const a = methods || Object.getOwnPropertyNames(obj);
 		for (i = 0; i < a.length; i++) {
 			if (typeof obj[a[i]] == "function") this.lockProperty(obj, a[i]);
 		}
 	},
 	lockFields: function (obj, fields) {
-		var i, a = fields || Object.getOwnPropertyNames(obj);
+		let i;
+		const a = fields || Object.getOwnPropertyNames(obj);
 		for (i = 0; i < a.length; i++) {
 			if (typeof obj[a[i]] != "function") this.lockProperty(obj, a[i]);
 		}
 	},
 	freezeObject: function (obj) {
-		var i, a = Object.getOwnPropertyNames(obj);
+		let i;
+		const a = Object.getOwnPropertyNames(obj);
 		for (i = 0; i < a.length; i++) {
 			if (typeof obj[a[i]] == "object") this.freezeObject(obj[a[i]]);
 		}
@@ -156,20 +165,24 @@ MapScript.loadModule("Loader", {
 		this.lockProperty(obj, propertyName);
 	},
 	freezeFields: function (obj, fields) {
-		var i, a = fields || Object.getOwnPropertyNames(obj);
+		let i;
+		const a = fields || Object.getOwnPropertyNames(obj);
 		for (i = 0; i < a.length; i++) {
 			if (typeof obj[a[i]] != "function") this.freezeProperty(obj, a[i]);
 		}
 	},
 	ProtectedMethodWrapper: function (realFunc) {
-		var i, args = new Array(arguments.length - 1);
+		let i;
+		const args = new Array(arguments.length - 1);
 		for (i = 0; i < args.length; i++) {
 			args[i] = arguments[i + 1];
 		}
 		return realFunc.apply(this, args);
 	},
 	protectMethods: function (parent, objName, publicProp) {
-		var i, obj = parent[objName], target = {}, propName, propData;
+		let i;
+		const obj = parent[objName], target = {};
+		let propName, propData;
 		for (i = 0; i < publicProp.length; i++) {
 			propName = publicProp[i];
 			propData = obj[propName];

@@ -22,14 +22,15 @@ Plugins.inject(function (o) {
 		return s;
 	}
 	function readAsset(zf, path) {
-		var entry = zf.getEntry(path);
+		const entry = zf.getEntry(path);
 		if (entry == null) return null;
 		return new java.io.BufferedReader(new java.io.InputStreamReader(zf.getInputStream(entry)));
 	}
 	function readAssetJSON(zf, path, defaultValue) {
 		try {
-			var rd = readAsset(zf, path);
-			var s = [], q;
+			const rd = readAsset(zf, path);
+			const s = [];
+			let q;
 			while (q = rd.readLine()) s.push(q);
 			rd.close();
 			return JSON.parse(s.join("\n"));
@@ -39,7 +40,7 @@ Plugins.inject(function (o) {
 	}
 	MapScript.loadModule("MCIcon", {
 		preload: function () {
-			var pkg = NeteaseAdapter.mcPackage;
+			const pkg = NeteaseAdapter.mcPackage;
 			if (!pkg) throw "未找到Minecraft应用";
 			this.zipFile = new java.util.zip.ZipFile(ctx.getPackageManager().getApplicationInfo(pkg, 128).publicSourceDir);
 			this.emoticons = readAssetJSON(this.zipFile, "assets/resource_packs/vanilla/font/emoticons.json", []);
@@ -51,10 +52,10 @@ Plugins.inject(function (o) {
 			this.preload();
 		},
 		getGlyphSheet: function (index) {
-			var entry = this.zipFile.getEntry("assets/resource_packs/vanilla/font/glyph_" + fixZero(index.toString(16).toUpperCase(), 2) + ".png");
+			const entry = this.zipFile.getEntry("assets/resource_packs/vanilla/font/glyph_" + fixZero(index.toString(16).toUpperCase(), 2) + ".png");
 			if (!entry) Log.throwError(new Error("GlyphSheet not exist. index=" + index));
-			var stream = this.zipFile.getInputStream(entry);
-			var bmp = G.BitmapFactory.decodeStream(stream);
+			const stream = this.zipFile.getInputStream(entry);
+			const bmp = G.BitmapFactory.decodeStream(stream);
 			stream.close();
 			return bmp;
 		},
@@ -66,9 +67,9 @@ Plugins.inject(function (o) {
 			}
 		},
 		getGlyphBitmap: function (code) {
-			var sheet = this.getGlyphSheetCached(code >> 8);
-			var width = sheet.getWidth() >> 4, height = sheet.getHeight() >> 4;
-			var cn = code & 0xf, rn = (code >> 4) & 0xf;
+			const sheet = this.getGlyphSheetCached(code >> 8);
+			const width = sheet.getWidth() >> 4, height = sheet.getHeight() >> 4;
+			const cn = code & 0xf, rn = (code >> 4) & 0xf;
 			return G.Bitmap.createBitmap(sheet, cn * width, rn * height, width, height);
 		},
 		getGlyphBitmapCached: function (code) {
@@ -83,7 +84,7 @@ Plugins.inject(function (o) {
 			this.glyphSheet = new Array(256);
 		},
 		releaseCache: function () {
-			var i;
+			let i;
 			for (i in this.glyph) {
 				if (this.glyph[i]) {
 					this.glyph[i].recycle();
@@ -97,31 +98,31 @@ Plugins.inject(function (o) {
 			this.initCache();
 		},
 		getGlyphDrawable: function (code, heightPixels) {
-			var bmp = this.getGlyphBitmapCached(code);
-			var drawable = new G.BitmapDrawable(ctx.getResources(), bmp);
+			const bmp = this.getGlyphBitmapCached(code);
+			const drawable = new G.BitmapDrawable(ctx.getResources(), bmp);
 			drawable.setFilterBitmap(false);
-			var scaleFactor = heightPixels / bmp.getHeight();
+			const scaleFactor = heightPixels / bmp.getHeight();
 			drawable.setBounds(0, 0, bmp.getWidth() * scaleFactor, bmp.getHeight() * scaleFactor);
 			return drawable;
 		},
 		getGlyphSpannable: function (code, heightPixels) {
-			var span = new G.ImageSpan(this.getGlyphDrawable(code, heightPixels));
-			var spannableStr = new G.SpannableString(String.fromCharCode(code));
+			const span = new G.ImageSpan(this.getGlyphDrawable(code, heightPixels));
+			const spannableStr = new G.SpannableString(String.fromCharCode(code));
 			spannableStr.setSpan(span, 0, spannableStr.length(), G.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 			return spannableStr;
 		},
 		getFontHeightPixel: function (textSize, typeface) {
-			var pt = new G.Paint();
+			const pt = new G.Paint();
 			textSize *= G.sp;
 			pt.setTextSize(textSize);
 			if (typeface) pt.setTypeface(typeface);
-			var fm = pt.getFontMetrics();
+			const fm = pt.getFontMetrics();
 			return fm.descent - fm.ascent;
 		},
 		show: function self(callback) {
 			if (!self.linear) {
 				self.vmaker = function (holder) {
-					var view = new G.ImageView(ctx);
+					const view = new G.ImageView(ctx);
 					view.setLayoutParams(new G.AbsListView.LayoutParams(64 * G.dp, 64 * G.dp));
 					view.setPadding(5 * G.dp, 5 * G.dp, 5 * G.dp, 5 * G.dp);
 					view.setScaleType(G.ImageView.ScaleType.FIT_CENTER);

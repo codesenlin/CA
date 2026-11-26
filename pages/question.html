@@ -131,12 +131,15 @@
         别以为看到这儿就可以作弊了，这里的答案可都是正则表达式
         如果你有能力看懂正则表达式，区区命令又有何难？
         */
-        var Verify = (function () {
+        const Verify = (function () {
             function random(seed) {
                 return (seed[0] = (seed[0] * 9301 + 49297) % 233280) / 233280;
             }
+
             function unwind(str, p) {
-                var seed = [str.length * p], seq = [], j, t; p
+                const seed = [str.length * p], seq = [];
+                let j, t;
+                p
                 for (i = 0; i < str.length; i++) seq[i] = str.charAt(i);
                 while (i > 0) {
                     j = Math.floor(random(seed) * i--);
@@ -146,14 +149,15 @@
                 }
                 return seq.join("");
             }
-            var Filter = {
+
+            const Filter = {
                 allOf: function (r, param) {
                     param.filters.forEach(function (e) {
                         if (!Filter[e.type](r, e)) throw unwind("D yi enebd", 19105) + e.type;
                     });
                 },
                 someOf: function (r, param) {
-                    var count = 0;
+                    let count = 0;
                     param.filters.forEach(function (e) {
                         if (Filter[e.type](r, e)) count++;
                     });
@@ -168,17 +172,20 @@
                     return Object.keys(r.positive).length == 0;
                 },
                 containsPositiveKeys: function (r, param) {
-                    var a = Object.keys(r.positive), i;
+                    const a = Object.keys(r.positive);
+                    let i;
                     for (i in param.keys) if (a.indexOf(param.keys[i]) < 0) return false;
                     return true;
                 },
                 allOfPositiveKeys: function (r, param) {
-                    var a = Object.keys(r.positive), i;
+                    const a = Object.keys(r.positive);
+                    let i;
                     for (i in a) if (param.keys.indexOf(a[i]) < 0) return false;
                     return true;
                 },
                 equalsPositiveKeys: function (r, param) {
-                    var a = Object.keys(r.positive), i;
+                    const a = Object.keys(r.positive);
+                    let i;
                     for (i in a) if (param.keys.indexOf(a[i]) < 0) return false;
                     return a.length == param.keys.length;
                 },
@@ -186,7 +193,9 @@
                     return r.negative.length == 0;
                 },
                 containsNegativeKeys: function (r, param) {
-                    var a = r.negative, i, keys = {};
+                    const a = r.negative;
+                    let i;
+                    const keys = {};
                     for (i in a) {
                         if (param.keys.indexOf(a[i].key) >= 0) {
                             keys[a[i].key] = 1;
@@ -195,12 +204,15 @@
                     return param.keys.length == Object.keys(keys).length;
                 },
                 allOfNegativeKeys: function (r, param) {
-                    var a = r.negative, i;
+                    const a = r.negative;
+                    let i;
                     for (i in a) if (param.keys.indexOf(a[i].key) < 0) return false;
                     return true;
                 },
                 equalsNegativeKeys: function (r, param) {
-                    var a = r.negative, i, keys = {};
+                    const a = r.negative;
+                    let i;
+                    const keys = {};
                     for (i in a) {
                         if (param.keys.indexOf(a[i].key) >= 0) {
                             keys[a[i].key] = 1;
@@ -211,7 +223,8 @@
                     return param.keys.length == Object.keys(keys).length;
                 },
                 numbericPositiveKeys: function (r, param) {
-                    var a = Object.keys(r.positive), i;
+                    const a = Object.keys(r.positive);
+                    let i;
                     for (i in a) {
                         if (param.keys.indexOf(a[i]) >= 0) {
                             r.positive[a[i]] = Number(r.positive[a[i]]);
@@ -221,7 +234,8 @@
                     return true;
                 },
                 numbericNegativeKeys: function (r, param) {
-                    var a = r.negative, i;
+                    const a = r.negative;
+                    let i;
                     for (i in a) {
                         if (param.keys.indexOf(a[i].key) >= 0) {
                             a[i].value = Number(a[i].value);
@@ -231,13 +245,15 @@
                     return true;
                 },
                 scoresKey: function (ks, param) {
-                    var a = ks.positive[param.key], r = {};
+                    let a = ks.positive[param.key];
+                    const r = {};
                     if (!a.startsWith("{") || !a.endsWith("}")) return false;
                     a = a.slice(1, -1).split(",");
                     a.forEach(function (e) {
-                        var i = e.indexOf("=");
+                        let i = e.indexOf("=");
                         if (i < 0) throw unwind("ilC sgone itun snfqdnaa", 2490);
-                        var a = e.slice(0, i), b = e.slice(i + 1), c;
+                        const a = e.slice(0, i);
+                        let b = e.slice(i + 1), c;
                         if (b.startsWith("!")) {
                             r[a] = {
                                 type: unwind("nqe", 10061),
@@ -280,42 +296,48 @@
                     return true;
                 }
             };
-            var parseSelector = function (s, filters) {
-                var positive = {}, negative = [], r;
+            const parseSelector = function (s, filters) {
+                const positive = {}, negative = [];
+                let r;
                 try {
                     splitSelector(s).forEach(function (e) {
-                        var i = e.indexOf("=");
+                        const i = e.indexOf("=");
                         if (i < 0) throw unwind("ilC sgone itun snfqdnaa", 2490);
-                        var a = e.slice(0, i), b = e.slice(i + 1);
+                        const a = e.slice(0, i), b = e.slice(i + 1);
                         if (b.startsWith("!")) {
-                            negative.push({ key: a, value: b.slice(1) });
+                            negative.push({key: a, value: b.slice(1)});
                         } else {
                             positive[a] = b;
                         }
                     });
-                    r = { positive: positive, negative: negative };
+                    r = {positive: positive, negative: negative};
                     if (filters) {
                         Filter.allOf(r, {
                             filters: filters
                         });
                     }
                     return r;
-                } catch (e) { }
+                } catch (e) {
+                }
                 return null;
-            }
-            var normalizeSelectorBox = function (pos) {
+            };
+            const normalizeSelectorBox = function (pos) {
                 if (pos.dx < 0) {
-                    pos.dx = -pos.dx; pos.x -= pos.dx;
+                    pos.dx = -pos.dx;
+                    pos.x -= pos.dx;
                 }
                 if (pos.dy < 0) {
-                    pos.dy = -pos.dy; pos.y -= pos.dy;
+                    pos.dy = -pos.dy;
+                    pos.y -= pos.dy;
                 }
                 if (pos.dz < 0) {
-                    pos.dz = -pos.dz; pos.z -= pos.dz;
+                    pos.dz = -pos.dz;
+                    pos.z -= pos.dz;
                 }
-            }
+            };
             var splitSelector = function (s) {
-                var arr = [], i, j, k;
+                const arr = [];
+                let i, j, k;
                 i = 0;
                 while (i < s.length) {
                     j = s.indexOf(",", i);
@@ -333,7 +355,7 @@
                 arr.push(s.slice(i));
                 return arr;
             }
-            var questions = [{
+            const questions = [{
                 question: unwind("近方否检块了带是测家令如携命玩何最？", 8746),
                 answer: unwind("\\l+m1-dkecs+c_\\+\\sn\\0salpmbao+srco@", 2656)
             }, {
@@ -360,9 +382,10 @@
             }, {
                 question: unwind("给玩半(何5如范“？家有所2,)围中,的3格5”心一内雷次以罚为0，径1予", 1793),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("+?+b@ss(i\\)use\\n\\+)se+~o\\set~~+~+.l\\tnsg\\u~c+~m^lxasso\\h?\\[i+(\\_s\\t+g+m]sn\\$", 2181), "").exec(str);
+                    const a = new RegExp(unwind("+?+b@ss(i\\)use\\n\\+)se+~o\\set~~+~+.l\\tnsg\\u~c+~m^lxasso\\h?\\[i+(\\_s\\t+g+m]sn\\$", 2181), "").exec(str);
                     if (!a) return false;
-                    var i, p = parseSelector(a[1], [
+                    let i;
+                    const p = parseSelector(a[1], [
                         {
                             type: unwind("tvuessyiKPqioesael", 6786),
                             keys: ["x", "y", "z", "r"]
@@ -374,7 +397,7 @@
                         }
                     ]);
                     if (!p) return false;
-                    var pos = p.positive;
+                    const pos = p.positive;
                     return pos.x == 5 && pos.y == 31 && pos.z == 2 && pos.r == 50;
                 }
             }, {
@@ -389,9 +412,10 @@
             }, {
                 question: unwind("的)把模家5(心式？边如,为内中正存4以成6方生4为变，长何有所玩,体的", 3154),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("a\\iasm)|\\e\\(e0dv)$?@|[]g+vso^+\\lmau+.(rss", 139), "").exec(str);
+                    const a = new RegExp(unwind("a\\iasm)|\\e\\(e0dv)$?@|[]g+vso^+\\lmau+.(rss", 139), "").exec(str);
                     if (!a) return false;
-                    var i, p = parseSelector(a[2], [
+                    let i;
+                    const p = parseSelector(a[2], [
                         {
                             type: unwind("tvuessyiKPqioesael", 6786),
                             keys: ["x", "y", "z", "dx", "dy", "dz"]
@@ -403,7 +427,7 @@
                         }
                     ]);
                     if (!p) return false;
-                    var pos = p.positive;
+                    const pos = p.positive;
                     normalizeSelectorBox(pos);
                     return pos.x == 2 && pos.y == 3 && pos.z == 4 && pos.dx == 4 && pos.dy == 4 && pos.dz == 4;
                 }
@@ -413,8 +437,8 @@
             }, {
                 question: unwind("石一的如只石把何挖式冒镐曜给下最？黑模家近能钻予玩险在", 5639),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("+n+kped+x+ss+)ss\\d+\\g@\\si)m\\ia(vico(e\\.+_a1$\\dp^", 595), "").exec(str);
-                    var p = JSON.parse(a[2]);
+                    const a = new RegExp(unwind("+n+kped+x+ss+)ss\\d+\\g@\\si)m\\ia(vico(e\\.+_a1$\\dp^", 595), "").exec(str);
+                    let p = JSON.parse(a[2]);
                     p = p[unwind("yetrc:arcn_astdfinmoe", 5864)].blocks;
                     return Array.isArray(p) && p.length == 1 && p[0] == unwind("iaboidns", 21650);
                 }
@@ -433,8 +457,8 @@
             }, {
                 question: unwind("方的玻捷在只？上一一模家如放最险式草近在玩换下替块的第璃块快栏能格何为冒", 1284),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("+aess+leisctr..a\\myt(\\l@r+s+o)+t\\n\\\\+o\\t0ea$t0bsil+ess\\s^phssg1s\\p++", 1709)).exec(str);
-                    var p = JSON.parse(a[1]);
+                    const a = new RegExp(unwind("+aess+leisctr..a\\myt(\\l@r+s+o)+t\\n\\\\+o\\t0ea$t0bsil+ess\\s^phssg1s\\p++", 1709)).exec(str);
+                    let p = JSON.parse(a[1]);
                     p = p[unwind("c_eoaal:ncercnpmna_fit", 7642)].blocks;
                     return Array.isArray(p) && p.length == 1 && p[0] == unwind("rgssa", 42033);
                 }
@@ -450,9 +474,10 @@
             }, {
                 question: unwind("旋所转如称有甲不A为断架的原？盔让地名何", 733),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("ss+c\\~t+\\\\\\\\@+~\\\\t(\\+~-?eses\\\\s?+e)?~)(~++d\\u+(\\s+s+[)e~+s(~x^+ss+s\\\\@~.$)]sp", 2952), "").exec(str);
+                    const a = new RegExp(unwind("ss+c\\~t+\\\\\\\\@+~\\\\t(\\+~-?eses\\\\s?+e)?~)(~++d\\u+(\\s+s+[)e~+s(~x^+ss+s\\\\@~.$)]sp", 2952), "").exec(str);
                     if (!a) return false;
-                    var i, p = parseSelector(a[1], [
+                    let i;
+                    const p = parseSelector(a[1], [
                         {
                             type: unwind("tvuessyiKPqioesael", 6786),
                             keys: [unwind("ypte", 8927), unwind("nema", 48834)]
@@ -461,15 +486,16 @@
                         }
                     ]);
                     if (!p) return false;
-                    var pos = p.positive;
+                    const pos = p.positive;
                     return pos.type == unwind("_tmnaorsdar", 3793) && pos.name == "A";
                 }
             }, {
                 question: unwind("五,传体百何64的长顶(自？8向生有0到为为送卦,）里卦边么如方把，9第以限限什的度里点己叫正0),)（懂7物不所,(的方", 2000),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("(+0++e+s@\\+\\4]t)\\^sp\\\\?0s\\s[$.", 6199), "").exec(str);
+                    const a = new RegExp(unwind("(+0++e+s@\\+\\4]t)\\^sp\\\\?0s\\s[$.", 6199), "").exec(str);
                     if (!a) return false;
-                    var i, p = parseSelector(a[1], [
+                    let i;
+                    const p = parseSelector(a[1], [
                         {
                             type: unwind("tvuessyiKPqioesael", 6786),
                             keys: ["x", "y", "z", "dx", "dy", "dz"]
@@ -481,25 +507,32 @@
                         }
                     ]);
                     if (!p) return false;
-                    var pos = p.positive;
+                    const pos = p.positive;
                     normalizeSelectorBox(pos);
                     return pos.x == 7 && pos.y == 8 && pos.z == 3 && pos.dx == 6 && pos.dy == 6 && pos.dz == 6;
                 }
             }, (function () {
-                var op = [{
+                const op = [{
                     id: "+=",
-                    op: (a, b) => { a[0] = a[0] + b[0] }
+                    op: (a, b) => {
+                        a[0] = a[0] + b[0]
+                    }
                 }, {
                     id: "-=",
-                    op: (a, b) => { a[0] = a[0] - b[0] }
+                    op: (a, b) => {
+                        a[0] = a[0] - b[0]
+                    }
                 }, {
                     id: "*=",
-                    op: (a, b) => { a[0] = a[0] * b[0] }
+                    op: (a, b) => {
+                        a[0] = a[0] * b[0]
+                    }
                 }, {
                     id: "><",
                     op: (a, b) => {
-                        var t = a[0];
-                        a[0] = b[0]; b[0] = t;
+                        const t = a[0];
+                        a[0] = b[0];
+                        b[0] = t;
                     }
                 }];
                 var a = [Math.floor(Math.random() * 10 + 1)],
@@ -508,7 +541,7 @@
                     m1 = Math.floor(Math.random() * op.length),
                     m2 = Math.floor(Math.random() * op.length),
                     m3 = Math.floor(Math.random() * op.length);
-                var question = [
+                const question = [
                     unwind("的M分项分界当行执写的以r我的令后命填家数记完a请玩下世ka", 4974),
                     unwind("jdmiotdoru  dccdm /e eobvryassaeba", 6793),
                     unwind("ed yed tbr/vmiudjbodaecsoo b acrms", 205),
@@ -539,9 +572,10 @@
             }, {
                 question: unwind("t2玩小f记家如0大？t3等项使的于r（re）于令mm于于，i但等用命测所se检oatk0有何分", 55),
                 answer: function (str, unwind) {
-                    var a = new RegExp(unwind("t\\.[+sf\\ra)]s+@oe\\(t", 11060), "").exec(str);
+                    const a = new RegExp(unwind("t\\.[+sf\\ra)]s+@oe\\(t", 11060), "").exec(str);
                     if (!a) return false;
-                    var i, p = parseSelector(a[1], [
+                    let i;
+                    const p = parseSelector(a[1], [
                         {
                             type: unwind("tvuessyiKPqioesael", 6786),
                             keys: [unwind("cosres", 12696)]
@@ -553,7 +587,7 @@
                         }
                     ]);
                     if (!p) return false;
-                    var sk = p.positive.scores;
+                    const sk = p.positive.scores;
                     return sk.mark.type == unwind("geq", 66118) && sk.mark.score == 30 && sk.time.type == unwind("leq", 3860) && sk.time.score == 20;
                 }
             }, {
@@ -570,10 +604,10 @@
                 questions[j] = questions[i];
                 questions[i] = t;
             }
-            var current = {};
+            const current = {};
             return {
                 setDate: function (date) {
-                    var i, seed;
+                    let i, seed;
                     current.date = date;
                     seed = [Math.floor(Math.abs((current.date + 39600000) / 86400000))];
                     for (i = questions.length - 1; i >= 0; i--) random(seed);
@@ -585,7 +619,7 @@
                     return current.question = questions[Math.floor((current.date + 39600000) / 86400000) % questions.length];
                 },
                 requestVerification: function () {
-                    var rnd = random([current.base]);
+                    const rnd = random([current.base]);
                     current.random = 207.913610;
                     return current.question = {
                         question: unwind("天请今？的码问代是", 959),
@@ -597,7 +631,8 @@
                     };
                 },
                 checkAnswer: function (answer) {
-                    var cur = current.question, t;
+                    const cur = current.question;
+                    let t;
                     if (answer.startsWith("/")) answer = answer.slice(1);
                     if (cur.answer instanceof Function) {
                         if (cur.answer(answer, unwind)) return Math.floor(current.random * 1000000);
@@ -618,9 +653,11 @@
                 }
             };
         })();
+
         function getQueryString() {
-            var url = location.search;
-            var r = {}, i, strs, t;
+            const url = location.search;
+            const r = {};
+            let i, strs, t;
             if ((t = url.indexOf("?")) >= 0) {
                 strs = url.slice(t + 1).split("&");
                 for (i in strs) {
@@ -634,26 +671,28 @@
             }
             return r;
         }
-        var query = getQueryString();
+
+        const query = getQueryString();
         var date;
         if (query.date) date = Date.parse(query.date);
         if (isNaN(date)) date = Date.now();
         var cur;
-        var isSuccessed;
+        let isSuccessed;
+
         function reload() {
-            var body_node = document.getElementById("question_body");
-            var about_node = document.getElementById("about");
-            var answer_node = document.getElementById("question_answer");
-            var usage_node = document.getElementById("question_usage");
-            var input_node = document.getElementById("answer_box");
-            var success_node = document.getElementById("question_success");
-            var failure_node = document.getElementById("question_failure");
-            var setter_node = document.getElementById("day_box");
+            const body_node = document.getElementById("question_body");
+            const about_node = document.getElementById("about");
+            const answer_node = document.getElementById("question_answer");
+            const usage_node = document.getElementById("question_usage");
+            const input_node = document.getElementById("answer_box");
+            const success_node = document.getElementById("question_success");
+            const failure_node = document.getElementById("question_failure");
+            const setter_node = document.getElementById("day_box");
             if (self != top) {
                 body_node.innerHTML = "检测到可能存在代码注入";
                 return;
             }
-            var siteName, hostName;
+            let siteName, hostName;
             if (location.protocol == "file:") {
                 siteName = "本地文件系统";
             } else {
@@ -698,7 +737,7 @@
             }
         }
         window.onresize = function () {
-            var about_node = document.getElementById("about");
+            const about_node = document.getElementById("about");
             if (window.innerHeight < document.body.offsetHeight + about_node.offsetHeight) {
                 about_node.style.position = "static";
             } else {
@@ -715,7 +754,7 @@
             reload();
         }
         window.dayControl = function () {
-            var control_node = document.getElementById("day_control");
+            let control_node = document.getElementById("day_control");
             if (!control_node) {
                 control_node = document.createElement("div");
                 control_node.id = "day_control";
@@ -735,22 +774,22 @@
             return n > s.length ? fixZero("0" + s, n) : s;
         }
         function succeed_action(code) {
-            var answer_node = document.getElementById("question_answer");
-            var success_node = document.getElementById("question_success");
+            const answer_node = document.getElementById("question_answer");
+            const success_node = document.getElementById("question_success");
             success_node.innerHTML = "祝贺你！你答对了！<br />代码为：" + fixZero(code, 6) + '<br /><br />如果你希望你的题目出现在题库里，您可以加群<a target="_blank" href="https://jq.qq.com/?_wv=1027&k=46Yl84D">MCBE命令助手讨论区</a>';
             success_node.style = "";
             answer_node.style = "display: none";
             isSuccessed = true;
         }
         function failed_action() {
-            var failure_node = document.getElementById("question_failure");
+            const failure_node = document.getElementById("question_failure");
             failure_node.className = "";
             setTimeout(function () {
                 failure_node.className = "toast";
             }, 100);
         }
         window.checkAnswer = function (answer, fromButton) {
-            var code;
+            let code;
             if (answer != null) {
                 if (window.localStorage) {
                     window.localStorage.lastInput = answer.value;
