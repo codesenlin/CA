@@ -180,16 +180,6 @@ private fun caIdDrawableDecorator(drawable: dynamic): dynamic = caIdDrawableDeco
 private val caIdNewFile1Js: dynamic = js("function (p) { return new java.io.File(p); }")
 private fun caIdNewFile1(p: dynamic): dynamic = caIdNewFile1Js(p)
 
-private val caIdNewFile2Js: dynamic = js(
-    "function (parent, child) { return new java.io.File(parent, child); }"
-)
-private fun caIdNewFile2(parent: dynamic, child: dynamic): dynamic = caIdNewFile2Js(parent, child)
-
-private val caIdNewFileOutputStreamJs: dynamic = js(
-    "function (f) { return new java.io.FileOutputStream(f); }"
-)
-private fun caIdNewFileOutputStream(f: dynamic): dynamic = caIdNewFileOutputStreamJs(f)
-
 private val caIdNewJavaStringJs: dynamic = js(
     "function (s) { return new java.lang.String(s); }"
 )
@@ -530,16 +520,9 @@ private fun caIdShowDonateDialog(self: dynamic, api: dynamic, donateMethods: dyn
             img.setOnClickListener(caIdNewClickListener({ _v: dynamic ->
                 try {
                     try {
-                        val f = caIdNewFile2(
-                            android.os.Environment.getExternalStorageDirectory(),
-                            "Pictures/ca_donate.png"
-                        )
-                        f.getParentFile().mkdirs()
-                        val out = caIdNewFileOutputStream(f)
-                        bmp.compress(js("G.Bitmap.CompressFormat.PNG"), 0, out)
-                        out.close()
-                        js("Common").toast("图片已保存至" + f.getPath())
-                        js("AndroidBridge").scanMedia(f)
+                        val saved = js("ScriptInterface").saveImageToPictures(bmp, "ca_donate.png")
+                        if (!caIdTruthy(saved)) throw js("java.lang.IllegalStateException")("save failed")
+                        js("Common").toast("图片已保存至" + saved)
                         imgSaved = true
                     } catch (e: dynamic) {
                         js("Common").toast(caIdAdd("图片保存失败\n", e))

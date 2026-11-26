@@ -1752,7 +1752,7 @@ private fun caHistTutor(self: dynamic, api: dynamic) {
     favFolder.key = "收藏夹"
     val favChild = caObject()
     favChild.key = "设置title"
-    favChild.value = "/title @a times \${渐入时间:param} \${显示时间:param} \${渐出时间:param}"
+    favChild.value = $$"/title @a times ${渐入时间:param} ${显示时间:param} ${渐出时间:param}"
     favFolder.children = caArray(favChild)
     val fav1 = caObject()
     fav1.key = "获得命令方块"

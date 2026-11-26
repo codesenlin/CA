@@ -252,8 +252,8 @@ private fun jsxResolvePointer(root: dynamic, pointer: dynamic): dynamic = jsxRes
 internal fun jsxResolveSchemaRef(schema: dynamic, rootSchema: dynamic): dynamic {
     var current = schema
     var guard = 0
-    while (jsxIsObject(current) && jsxTruthy(current["\$ref"])) {
-        val ref = current["\$ref"]
+    while (jsxIsObject(current) && jsxTruthy(current[$$"$ref"])) {
+        val ref = current[$$"$ref"]
         if (!jsxIsString(ref)) break
         val value = ref as String
         if (!value.startsWith("#")) break
@@ -319,7 +319,7 @@ internal class JsonSchemaRegistry {
             val property = properties[index]
             val keyNode = property.keyNode
             val valueNode = property.valueNode
-            if (jsxTruthy(keyNode) && jsxStrictEq(keyNode.value, "\$schema") &&
+            if (jsxTruthy(keyNode) && jsxStrictEq(keyNode.value, $$"$schema") &&
                 jsxTruthy(valueNode) && jsxStrictEq(valueNode.type, "string")
             ) {
                 return valueNode.value

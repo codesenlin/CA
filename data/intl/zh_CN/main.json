@@ -10,6 +10,14 @@
 		"empty": "空空如也",
 		"noneOption": "没有可选的选项",
 		"settings": "设置",
+		"language": {
+			"title": "语言",
+			"system": "跟随系统",
+			"zh": "简体中文",
+			"en": "English",
+			"restart": "语言已切换，重启命令助手后生效",
+			"failed": "切换语言失败"
+		},
 		"webviewUnavailable": "您的设备无法加载Android System WebView%n%n%s",
 		"theme": {
 			"light": "浅色风格",
@@ -18,7 +26,8 @@
 			"dark": "夜间风格",
 			"pink": "晨星粉",
 			"blue": "晨雾蓝",
-			"purple": "略略紫"
+			"purple": "略略紫",
+			"dynamic": "动态配色"
 		},
 		"ChangeTheme": {
 			"title": "主题选择",

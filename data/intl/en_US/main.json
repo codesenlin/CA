@@ -18,7 +18,8 @@
 			"dark": "Night",
 			"pink": "Pink",
 			"blue": "Blue",
-			"purple": "Purple"
+			"purple": "Purple",
+			"dynamic": "Dynamic color"
 		},
 		"ChangeTheme": {
 			"title": "Choose Theme",

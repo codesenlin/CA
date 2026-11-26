@@ -1,4 +1,18 @@
 {
+	"dynamic": {
+		"nameKey": "common.theme.dynamic",
+		"bgcolor": "#FAFAFA",
+		"float_bgcolor": "#F5F5F5",
+		"message_bgcolor": "#FAFAFA",
+		"textcolor": "#212121",
+		"promptcolor": "#5F6368",
+		"highlightcolor": "#4A7CB5",
+		"criticalcolor": "#D95353",
+		"go_bgcolor": "#4A7CB5",
+		"go_textcolor": "#FFFFFF",
+		"go_touchbgcolor": "#4A7CB5",
+		"go_touchtextcolor": "#FFFFFF"
+	},
 	"auto": {
 		"nameKey": "common.theme.auto",
 		"bgcolor": "#FAFAFA",

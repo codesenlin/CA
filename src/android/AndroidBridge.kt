@@ -97,8 +97,6 @@ private val abApplicationIconJs: dynamic = js("function (pkg) { return ctx.getPa
 private val abResourcesForApplicationJs: dynamic =
     js("function (appi) { return ctx.getPackageManager().getResourcesForApplication(appi); }")
 private val abInstalledPackagesJs: dynamic = js("function (flags) { return ctx.getPackageManager().getInstalledPackages(flags); }")
-private val abQueryIntentActivitiesJs: dynamic =
-    js("function (intent) { return ctx.getPackageManager().queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY); }")
 private val abRevokeUriPermissionJs: dynamic = js("function (uri, flags) { ctx.revokeUriPermission(uri, flags); }")
 private val abGetContentResolverJs: dynamic = js("function () { return ctx.getContentResolver(); }")
 private val abResolveQueryJs: dynamic = js(
@@ -227,8 +225,9 @@ private fun abInitialize() {
             abApi.startAccessibilitySvcByRootAsync(null, true)
         }
         if (abTruthy(js("CA").settings.startWSSOnStart)) js("WSServer").start(true)
-        if (abTruthy(js("G").shouldFloat)) {
-            // 首次加载完成后直接进入独立的模式页；返回销毁后再次点图标会重新渲染。
+        if (abTruthy(js("G").shouldFloat) && !abTruthy(js("ScriptInterface").canDrawOverlays())) {
+            // 只有缺少悬浮窗权限时才停在模式页说明原因。
+            // 有权限时冷启动完成后直接收起加载页，回到桌面/原应用，只保留悬浮窗。
             js("G").ui({
                 js("ScriptInterface").showLanding()
                 js("undefined")
@@ -462,8 +461,12 @@ private fun abOnNewIntent(intent: dynamic, startByIntent: dynamic) {
             // 桌面图标再次进入时显示“当前模式/悬浮窗权限”落地页；
             // 不能直接开主界面，否则没悬浮窗权限时看起来就是打不开。
             if (abLooseEq(action, "android.intent.action.MAIN")) {
-                js("CA").hideGen()
-                js("ScriptInterface").showLanding()
+                if (abTruthy(js("ScriptInterface").canDrawOverlays())) {
+                    js("CA").showMain(false)
+                } else {
+                    js("CA").hideGen()
+                    js("ScriptInterface").showLanding()
+                }
             } else {
                 js("CA").showIcon()
             }
@@ -574,7 +577,7 @@ private fun abVerifyContext() {
 private fun abVerifyDex() {
     val zf = abNewZipFileJs(js("ctx").getPackageCodePath())
     val e = zf.getEntry("classes.dex")
-    if (!abLooseEq(js("java.lang.Long").toHexString(e.getCrc()), "\$dexCrc\$")) {
+    if (!abLooseEq(js("java.lang.Long").toHexString(e.getCrc()), $$"$dexCrc$")) {
         abThrowSecurityException("103")
     }
 }
@@ -700,6 +703,21 @@ private fun abShowSettings(title: dynamic) {
             js("undefined")
         }
         root.push(accessibility)
+
+        val notification = abEmptyObject()
+        notification.name = "通知设置"
+        notification.description = "管理命令助手的通知和前台服务提示"
+        notification.type = "custom"
+        notification.get = {
+            if (abTruthy(js("ScriptInterface").areNotificationsEnabled())) "已开启" else "已关闭"
+        }
+        notification.onclick = { _fset: dynamic ->
+            if (!abTruthy(js("ScriptInterface").openNotificationSettings())) {
+                js("Common").toast("无法打开通知设置")
+            }
+            js("undefined")
+        }
+        root.push(notification)
 
         val adapter = abEmptyObject()
         adapter.name = "加载适配器……"
@@ -989,11 +1007,9 @@ private fun abListApp(callback: dynamic) {
 
 private fun abStartActivity(intent: dynamic): dynamic {
     try {
-        if (abQueryIntentActivitiesJs(intent).size() > 0) {
-            intent.addFlags(js("android.content.Intent").FLAG_ACTIVITY_NEW_TASK)
-            js("ctx").startActivity(intent)
-            return true
-        }
+        intent.addFlags(js("android.content.Intent").FLAG_ACTIVITY_NEW_TASK)
+        js("ctx").startActivity(intent)
+        return true
     } catch (e: dynamic) {
         js("Log").e(e)
         js("Common").toast(
@@ -1312,7 +1328,14 @@ private fun abFileToUri(file0: dynamic): dynamic {
 }
 
 private fun abSelectFile(mimeType: dynamic, callback: dynamic) {
-    val intent = abNewIntent1Js(js("android.content.Intent").ACTION_GET_CONTENT)
+    val intent = abNewIntent1Js(js("android.content.Intent").ACTION_OPEN_DOCUMENT)
+    intent.addCategory(js("android.content.Intent").CATEGORY_OPENABLE)
+    intent.addFlags(
+        abOr(
+            js("android.content.Intent").FLAG_GRANT_READ_URI_PERMISSION,
+            js("android.content.Intent").FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        )
+    )
     intent.setType(mimeType)
     abApi.startActivityForResult(intent, { resultCode: dynamic, data: dynamic ->
         abSelectFileResult(callback, resultCode, data)

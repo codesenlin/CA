@@ -520,6 +520,25 @@ private fun cLoadTheme(self: dynamic, id: dynamic): dynamic {
         cString(if (cStrictEq(k, light)) self.themelist.light.name else k.name)
     }
 
+    if (cStrictEq(baseId, "dynamic")) {
+        // 中性色仍按系统深浅切换，强调色取系统 accent；所有颜色先转成 int 再写回。
+        val dark = cSystemDarkTheme()
+        r.bgcolor = cConvertThemeColor(if (dark) "#121212" else "#FFFBFE", r.bgcolor)
+        r.float_bgcolor = cConvertThemeColor(if (dark) "#2A2A2A" else "#F3EDF7", r.float_bgcolor)
+        r.message_bgcolor = r.bgcolor
+        r.textcolor = cConvertThemeColor(if (dark) "#FFFFFF" else "#1C1B1F", r.textcolor)
+        r.promptcolor = cConvertThemeColor(if (dark) "#BDBDBD" else "#49454F", r.promptcolor)
+        r.criticalcolor = cConvertThemeColor(if (dark) "#FFB4AB" else "#D95353", r.criticalcolor)
+        val accent = js("ScriptInterface").getSystemAccentColor()
+        if (cTruthy(accent)) {
+            r.highlightcolor = accent
+            r.go_bgcolor = accent
+            r.go_touchbgcolor = accent
+            r.go_textcolor = cConvertThemeColor("#FFFFFF", r.go_textcolor)
+            r.go_touchtextcolor = r.go_textcolor
+        }
+    }
+
     var i = js("Math").floor(cMul(js("CA").settings.alpha, 255))
     if (i >= 0 && i < 255) {
         r.bgcolor = self.setAlpha(r.bgcolor, i)
@@ -623,15 +642,20 @@ private fun cApplyPopup(popup: dynamic): dynamic {
 private fun cChangeThemeAdapter(self: dynamic, e: dynamic): dynamic {
     val view = cNewTextView()
     commonApi.loadTheme(e)
+    val theme = commonApi.theme
+    val fallbackBg = commonApi.argbInt(0xff, 0xfa, 0xfa, 0xfa)
+    val fallbackText = commonApi.argbInt(0xff, 0x21, 0x21, 0x21)
     view.setPadding(cDp(15), cDp(15), cDp(15), cDp(15))
     view.setLayoutParams(cNewAbsParams(-1, -2))
-    view.setBackgroundColor(commonApi.theme.bgcolor)
+    view.setBackgroundColor(if (cTruthy(theme) && cTruthy(theme.bgcolor)) theme.bgcolor else fallbackBg)
+    val name = if (cTruthy(theme) && cTruthy(theme.name)) theme.name else cString(e)
     view.setText(
-        if (cLooseEq(self.current, e)) self.intl.resolve("currentTheme", commonApi.theme.name)
-        else commonApi.theme.name
+        if (cLooseEq(self.current, e)) self.intl.resolve("currentTheme", name) else name
     )
-    view.setTextSize(commonApi.theme.textsize[3])
-    view.setTextColor(commonApi.theme.textcolor)
+    view.setTextSize(
+        if (cTruthy(theme) && cTruthy(theme.textsize)) theme.textsize[3] else 14
+    )
+    view.setTextColor(if (cTruthy(theme) && cTruthy(theme.textcolor)) theme.textcolor else fallbackText)
     commonApi.loadTheme(self.current)
     view.setGravity(js("G.Gravity.CENTER"))
     return view

@@ -13,11 +13,9 @@ private val settingsApi: dynamic = js("({})")
 
 private fun startSafely(intent: dynamic): Boolean {
     try {
-        if (js("ctx").getPackageManager().queryIntentActivities(intent, js("android.content.pm.PackageManager").MATCH_DEFAULT_ONLY).size() > 0) {
-            intent.addFlags(js("android.content.Intent").FLAG_ACTIVITY_NEW_TASK)
-            js("ctx").startActivity(intent)
-            return true
-        }
+        intent.addFlags(js("android.content.Intent").FLAG_ACTIVITY_NEW_TASK)
+        js("ctx").startActivity(intent)
+        return true
     } catch (e: dynamic) { js("Log").e(e) }
     return false
 }
@@ -136,7 +134,7 @@ private fun showFlyme(): Boolean {
 
 private fun show360(): Boolean {
     val intent = js("new android.content.Intent()")
-    intent.setClassName("com.android.settings", "com.android.settings.Settings\$OverlaySettingsActivity")
+    intent.setClassName("com.android.settings", $$"com.android.settings.Settings$OverlaySettingsActivity")
     if (startSafely(intent)) return true
     intent.setClassName("com.qihoo360.mobilesafe", "com.qihoo360.mobilesafe.ui.index.AppEnterActivity")
     return startSafely(intent)

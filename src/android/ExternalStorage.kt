@@ -152,6 +152,21 @@ private fun esGetAppSpecificCacheDirectory(): dynamic {
     return if (external != null) external else js("ctx").getCacheDir()
 }
 
+private fun esHasFullStorageAccess(): Boolean = try {
+    when {
+        esTruthy(js("ScriptInterface").isManageExternalStorageSupported()) ->
+            esTruthy(js("android.os.Environment").isExternalStorageManager())
+        esTruthy(js("ScriptInterface").isScopedStorageSupported()) ->
+            esTruthy(js("android.os.Environment").isExternalStorageLegacy()) &&
+                esStrictEq(js("ScriptInterface").checkSelfPermission(
+                    "android.permission.READ_EXTERNAL_STORAGE"), 0)
+        else -> esStrictEq(js("ScriptInterface").checkSelfPermission(
+            "android.permission.READ_EXTERNAL_STORAGE"), 0)
+    }
+} catch (e: dynamic) {
+    false
+}
+
 private fun esGetAccessibleRoot(): dynamic {
     val accessLevel = esApi.getStorageAccessLevel()
     if (accessLevel == "storage" && esTruthy(esApi.StorageRoot)) {
@@ -818,10 +833,11 @@ private fun esSelectContentResult(callback: dynamic, resultCode: dynamic, data: 
 }
 
 private fun esSelectContent(mimeType: dynamic, callback: dynamic) {
-    var intent = js("new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT)")
+    val intent = js("new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)")
     intent.setType(mimeType)
     intent.addCategory(js("android.content.Intent.CATEGORY_OPENABLE"))
-    intent = js("android.content.Intent").createChooser(intent, "选择")
+    intent.addFlags(js("android.content.Intent").FLAG_GRANT_READ_URI_PERMISSION)
+    intent.addFlags(js("android.content.Intent").FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
     js("AndroidBridge").startActivityForResult(intent, { resultCode: dynamic, data: dynamic ->
         esSelectContentResult(callback, resultCode, data)
     })
@@ -995,66 +1011,33 @@ private fun esRequestAdditionalPermissions(type: dynamic, callback: dynamic) {
     }
 }
 
-private fun esFilterAppPackages(packages: dynamic, prefix: dynamic): dynamic {
-    val filtered = esEmptyArray()
-    var i = 0
-    val n = esLength(packages)
-    while (i < n) {
-        val entry = packages[i]
-        val directory = esNewFile2Js(esApi.StorageRoot, prefix + "/" + entry.packageName)
-        entry.description = esString(directory.getCanonicalPath())
-        if (esTruthy(directory.exists())) {
-            filtered.push(entry)
-        }
-        i++
-    }
-    return filtered
-}
-
 private fun esListAppExternalPath(prefix: dynamic, callback: dynamic) {
     js("Common").showProgressDialog({ dialog: dynamic ->
         dialog.setText("正在加载列表……")
         val pm = js("ctx").getPackageManager()
-        var packages = esEmptyArray()
-        val applications = pm.getInstalledApplications(0)
-        val applicationCount = esToInt(applications.size())
+        val packages = esEmptyArray()
+        val directory = esNewFile2Js(esApi.StorageRoot, prefix)
+        val children: dynamic = directory.listFiles()
+        val count = if (children == null) 0 else esLength(children)
         var i = 0
-        while (i < applicationCount) {
-            dialog.setText("正在加载列表……\n应用: " + (i + 1) + " / " + applicationCount)
-            val info = applications.get(i)
-            val entry = esEmptyObject()
-            entry.packageName = info.packageName
-            entry.text = info.loadLabel(pm)
-            packages.push(entry)
-            i++
-        }
-        val mainIntent = js("new android.content.Intent(android.content.Intent.ACTION_MAIN)")
-        mainIntent.addCategory(js("android.content.Intent.CATEGORY_LAUNCHER"))
-        val launchables = pm.queryIntentActivities(mainIntent, 0)
-        val launchableCount = esToInt(launchables.size())
-        i = 0
-        while (i < launchableCount) {
-            dialog.setText("正在加载列表……\n主 Activity: " + (i + 1) + " / " + launchableCount)
-            val info = launchables.get(i)
-            val packageName = info.activityInfo.packageName
-            var found = false
-            var j = 0
-            while (j < esLength(packages)) {
-                if (packages[j].packageName == packageName) {
-                    found = true
-                    break
-                }
-                j++
-            }
-            if (!found) {
+        while (i < count) {
+            dialog.setText("正在加载列表……\n应用: " + (i + 1) + " / " + count)
+            val child = children[i]
+            if (esTruthy(child.isDirectory())) {
+                val packageName = esString(child.getName())
                 val entry = esEmptyObject()
                 entry.packageName = packageName
-                entry.text = info.activityInfo.loadLabel(pm)
+                entry.text = try {
+                    val info = pm.getApplicationInfo(packageName, 0)
+                    info.loadLabel(pm)
+                } catch (e: dynamic) {
+                    packageName
+                }
+                entry.description = esString(child.getCanonicalPath())
                 packages.push(entry)
             }
             i++
         }
-        packages = esFilterAppPackages(packages, prefix)
         packages.sort({ a: dynamic, b: dynamic -> js("Common").stringComparator(a.description, b.description) })
         dialog.close()
         if (!esTruthy(dialog.cancelled)) {
@@ -1176,6 +1159,9 @@ private fun esImportActionsCallback(options: dynamic, uri: dynamic) {
 }
 
 private fun esShowImportActions(options: dynamic) {
+    if (!esHasFullStorageAccess()) {
+        js("Common").toast("未开启所有文件访问，已使用系统文件选择器")
+    }
     val importCallback = { uri: dynamic -> esImportActionsCallback(options, uri) }
     val actions = esEmptyArray()
     val fromOther = esEmptyObject()
@@ -1190,18 +1176,21 @@ private fun esShowImportActions(options: dynamic) {
         esApi.openDocument(options.mimeType, importCallback, null, options.allowMultiple)
     }
     actions.push(fromFileManager)
-    val gap = esEmptyObject()
-    gap.gap = esDp(10)
-    actions.push(gap)
-    val builtinFileDialog = esEmptyObject()
-    builtinFileDialog.type = if (esTruthy(options.allowMultiple)) 3 else 0
-    builtinFileDialog.callback = importCallback
-    val builtin = esEmptyObject()
-    builtin.text = "使用内置文件浏览器导入"
-    builtin.onclick = {
-        esApi.showFileDialog(builtinFileDialog)
+    if (esHasFullStorageAccess()) {
+        val gap = esEmptyObject()
+        gap.gap = esDp(10)
+        actions.push(gap)
+        val builtinFileDialog = esEmptyObject()
+        builtinFileDialog.type = if (esTruthy(options.allowMultiple)) 3 else 0
+        builtinFileDialog.callback = importCallback
+        val builtin = esEmptyObject()
+        builtin.text = "使用内置文件浏览器导入"
+        builtin.onclick = {
+            esApi.showFileDialog(builtinFileDialog)
+        }
+        actions.push(builtin)
     }
-    actions.push(builtin)
+
     js("Common").showOperateDialog(actions)
 }
 
@@ -1223,6 +1212,9 @@ private fun esOpenActionsCallback(options: dynamic, uri: dynamic) {
 }
 
 private fun esShowOpenActions(options: dynamic) {
+    if (!esHasFullStorageAccess()) {
+        js("Common").toast("未开启所有文件访问，已使用系统文件选择器")
+    }
     val openCallback = { uri: dynamic -> esOpenActionsCallback(options, uri) }
     val actions = esEmptyArray()
     val fromFileManager = esEmptyObject()
@@ -1231,22 +1223,28 @@ private fun esShowOpenActions(options: dynamic) {
         esApi.openDocument(options.mimeType, openCallback, null, options.allowMultiple)
     }
     actions.push(fromFileManager)
-    val gap = esEmptyObject()
-    gap.gap = esDp(10)
-    actions.push(gap)
-    val builtinFileDialog = esEmptyObject()
-    builtinFileDialog.type = if (esTruthy(options.allowMultiple)) 3 else 0
-    builtinFileDialog.callback = openCallback
-    val builtin = esEmptyObject()
-    builtin.text = "使用内置文件浏览器打开"
-    builtin.onclick = {
-        esApi.showFileDialog(builtinFileDialog)
+    if (esHasFullStorageAccess()) {
+        val gap = esEmptyObject()
+        gap.gap = esDp(10)
+        actions.push(gap)
+        val builtinFileDialog = esEmptyObject()
+        builtinFileDialog.type = if (esTruthy(options.allowMultiple)) 3 else 0
+        builtinFileDialog.callback = openCallback
+        val builtin = esEmptyObject()
+        builtin.text = "使用内置文件浏览器打开"
+        builtin.onclick = {
+            esApi.showFileDialog(builtinFileDialog)
+        }
+        actions.push(builtin)
     }
-    actions.push(builtin)
+
     js("Common").showOperateDialog(actions)
 }
 
 private fun esShowOpenDirectoryActions(options: dynamic) {
+    if (!esHasFullStorageAccess()) {
+        js("Common").toast("未开启所有文件访问，已使用系统文件选择器")
+    }
     val actions = esEmptyArray()
     val fromFileManager = esEmptyObject()
     fromFileManager.text = "从文件管理器选择目录"
@@ -1254,18 +1252,21 @@ private fun esShowOpenDirectoryActions(options: dynamic) {
         esApi.openDocumentTree(options.callback)
     }
     actions.push(fromFileManager)
-    val gap = esEmptyObject()
-    gap.gap = esDp(10)
-    actions.push(gap)
-    val builtin = esEmptyObject()
-    builtin.text = "使用内置文件浏览器选择目录（兼容模式）"
-    builtin.onclick = {
-        val dialogOptions = esEmptyObject()
-        dialogOptions.type = 2
-        dialogOptions.callback = options.callback
-        esApi.showFileDialog(dialogOptions)
+    if (esHasFullStorageAccess()) {
+        val gap = esEmptyObject()
+        gap.gap = esDp(10)
+        actions.push(gap)
+        val builtin = esEmptyObject()
+        builtin.text = "使用内置文件浏览器选择目录（兼容模式）"
+        builtin.onclick = {
+            val dialogOptions = esEmptyObject()
+            dialogOptions.type = 2
+            dialogOptions.callback = options.callback
+            esApi.showFileDialog(dialogOptions)
+        }
+        actions.push(builtin)
     }
-    actions.push(builtin)
+
     js("Common").showOperateDialog(actions)
 }
 
@@ -1285,6 +1286,9 @@ private fun esExportActionsCallback(options: dynamic, uri: dynamic, next: dynami
 }
 
 private fun esShowExportActions(options: dynamic) {
+    if (!esHasFullStorageAccess()) {
+        js("Common").toast("未开启所有文件访问，已使用系统文件选择器")
+    }
     val exportCallback = { uri: dynamic, next: dynamic -> esExportActionsCallback(options, uri, next) }
     val actions = esEmptyArray()
     val share = esEmptyObject()
@@ -1302,23 +1306,29 @@ private fun esShowExportActions(options: dynamic) {
         esApi.createDocument(options.mimeType, options.hint, exportCallback)
     }
     actions.push(exportToFileManager)
-    val gap = esEmptyObject()
-    gap.gap = esDp(10)
-    actions.push(gap)
-    val builtinFileDialog = esEmptyObject()
-    builtinFileDialog.type = 1
-    builtinFileDialog.defaultFileName = options.hint
-    builtinFileDialog.callback = exportCallback
-    val builtin = esEmptyObject()
-    builtin.text = "使用内置文件浏览器导出（兼容模式）"
-    builtin.onclick = {
-        esApi.showFileDialog(builtinFileDialog)
+    if (esHasFullStorageAccess()) {
+        val gap = esEmptyObject()
+        gap.gap = esDp(10)
+        actions.push(gap)
+        val builtinFileDialog = esEmptyObject()
+        builtinFileDialog.type = 1
+        builtinFileDialog.defaultFileName = options.hint
+        builtinFileDialog.callback = exportCallback
+        val builtin = esEmptyObject()
+        builtin.text = "使用内置文件浏览器导出（兼容模式）"
+        builtin.onclick = {
+            esApi.showFileDialog(builtinFileDialog)
+        }
+        actions.push(builtin)
     }
-    actions.push(builtin)
+
     js("Common").showOperateDialog(actions)
 }
 
 private fun esShowSaveActions(options: dynamic) {
+    if (!esHasFullStorageAccess()) {
+        js("Common").toast("未开启所有文件访问，已使用系统文件选择器")
+    }
     val actions = esEmptyArray()
     val saveToFileManager = esEmptyObject()
     saveToFileManager.text = "保存至文件管理器"
@@ -1326,19 +1336,22 @@ private fun esShowSaveActions(options: dynamic) {
         esApi.createDocument(options.mimeType, options.hint, options.callback)
     }
     actions.push(saveToFileManager)
-    val gap = esEmptyObject()
-    gap.gap = esDp(10)
-    actions.push(gap)
-    val builtinFileDialog = esEmptyObject()
-    builtinFileDialog.type = 1
-    builtinFileDialog.defaultFileName = options.hint
-    builtinFileDialog.callback = options.callback
-    val builtin = esEmptyObject()
-    builtin.text = "使用内置文件浏览器保存（兼容模式）"
-    builtin.onclick = {
-        esApi.showFileDialog(builtinFileDialog)
+    if (esHasFullStorageAccess()) {
+        val gap = esEmptyObject()
+        gap.gap = esDp(10)
+        actions.push(gap)
+        val builtinFileDialog = esEmptyObject()
+        builtinFileDialog.type = 1
+        builtinFileDialog.defaultFileName = options.hint
+        builtinFileDialog.callback = options.callback
+        val builtin = esEmptyObject()
+        builtin.text = "使用内置文件浏览器保存（兼容模式）"
+        builtin.onclick = {
+            esApi.showFileDialog(builtinFileDialog)
+        }
+        actions.push(builtin)
     }
-    actions.push(builtin)
+
     js("Common").showOperateDialog(actions)
 }
 
@@ -1783,6 +1796,7 @@ fun installExternalStorage() {
     esApi.getAppSpecificDirectory = { name: dynamic -> esGetAppSpecificDirectory(name) }
     esApi.getAppSpecificCacheDirectory = { esGetAppSpecificCacheDirectory() }
     esApi.getAccessibleRoot = { esGetAccessibleRoot() }
+    esApi.hasFullStorageAccess = { esHasFullStorageAccess() }
     esApi.isParentOrSelf = { file: dynamic, parent: dynamic -> esIsParentOrSelf(file, parent) }
     esApi.isInStorage = { path: dynamic -> esIsInStorage(path) }
     esApi.isAccessible = { path: dynamic -> esIsAccessible(path) }

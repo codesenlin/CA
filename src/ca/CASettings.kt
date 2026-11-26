@@ -41,6 +41,9 @@ private fun casBool(v: dynamic): Boolean = casBoolJs(v)
 private val casStringJs: dynamic = js("function (v) { return String(v); }")
 private fun casString(v: dynamic): dynamic = casStringJs(v)
 
+private val casStartsWithJs: dynamic = js("function (s, p) { return s.startsWith(p); }")
+private fun casStartsWith(s: dynamic, p: dynamic): Boolean = casStartsWithJs(s, p)
+
 private val casAddJs: dynamic = js("function (a, b) { return a + b; }")
 private fun casAdd(a: dynamic, b: dynamic): dynamic = casAddJs(a, b)
 
@@ -285,6 +288,41 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
     val root = casArray()
     root.push(js("UserManager").getSettingItem())
     root.push(casSpaceItem(12))
+    if (casTruthy(js("ScriptInterface").isPerAppLanguageSupported())) {
+        val language = casObj()
+        language.name = js("Intl").get("common.language.title")
+        language.type = "custom"
+        language.get = { ->
+            val tag = casString(js("ScriptInterface").getApplicationLocales())
+            when {
+                casStartsWith(tag, "zh") -> js("Intl").get("common.language.zh")
+                casStartsWith(tag, "en") -> js("Intl").get("common.language.en")
+                else -> js("Intl").get("common.language.system")
+            }
+        }
+        language.onclick = { ->
+            val actions = casArray()
+            fun addLanguage(label: dynamic, tag: String) {
+                val item = casObj()
+                item.text = label
+                item.onclick = { ->
+                    if (!casTruthy(js("ScriptInterface").setApplicationLocales(tag))) {
+                        js("Common").toast(js("Intl").get("common.language.failed"))
+                    } else {
+                        js("Common").toast(js("Intl").get("common.language.restart"))
+                    }
+                    js("undefined")
+                }
+                actions.push(item)
+            }
+            addLanguage(js("Intl").get("common.language.system"), "")
+            addLanguage(js("Intl").get("common.language.zh"), "zh-CN")
+            addLanguage(js("Intl").get("common.language.en"), "en")
+            js("Common").showOperateDialog(actions)
+            js("undefined")
+        }
+        root.push(language)
+    }
     root.push(casNavItem("外观", "主题、悬浮窗、背景图片", { _fset: dynamic ->
         js("Common").showSettings("外观", self.appearance)
         js("undefined")

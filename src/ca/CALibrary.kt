@@ -126,17 +126,6 @@ private fun caQrPixel(bytes: dynamic, p: dynamic): Boolean = caQrPixelJs(bytes, 
 private val caNewFile1Js: dynamic = js("function (p) { return new java.io.File(p); }")
 private fun caNewFile1(p: dynamic): dynamic = caNewFile1Js(p)
 
-private val caNewFile2Js: dynamic = js("function (p, c) { return new java.io.File(p, c); }")
-private fun caNewFile2(p: dynamic, c: dynamic): dynamic = caNewFile2Js(p, c)
-
-private val caNewFileOutputStreamJs: dynamic = js("function (f) { return new java.io.FileOutputStream(f); }")
-private fun caNewFileOutputStream(f: dynamic): dynamic = caNewFileOutputStreamJs(f)
-
-private val caExternalStorageDirJs: dynamic = js(
-    "function () { return android.os.Environment.getExternalStorageDirectory(); }"
-)
-private fun caExternalStorageDir(): dynamic = caExternalStorageDirJs()
-
 private val caNewIntentJs: dynamic = js("function (a) { return new android.content.Intent(a); }")
 private fun caNewIntent(action: dynamic): dynamic = caNewIntentJs(action)
 
@@ -2724,13 +2713,9 @@ private fun caDonateGetImage(self: dynamic, api: dynamic, width: dynamic, o: dyn
 private fun caDonateSaveImage(state: dynamic) {
     try {
         try {
-            val f = caNewFile2(caExternalStorageDir(), "Pictures/ca_donate.png")
-            f.getParentFile().mkdirs()
-            val out = caNewFileOutputStream(f)
-            state.bmp.compress(js("G.Bitmap.CompressFormat.PNG"), 0, out)
-            out.close()
-            js("Common").toast(caAdd("图片已保存至", f.getPath()))
-            js("AndroidBridge").scanMedia(f)
+            val saved = js("ScriptInterface").saveImageToPictures(state.bmp, "ca_donate.png")
+            if (!caTruthy(saved)) throw js("java.lang.IllegalStateException")("save failed")
+            js("Common").toast(caAdd("图片已保存至", saved))
             state.imgSaved = true
         } catch (e: dynamic) {
             js("Common").toast(caAdd("图片保存失败\n", e))

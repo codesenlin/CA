@@ -877,24 +877,24 @@ private fun jcGetInsertTextForProperty(
                 }
             }
             if (jcStrictEq(type, "boolean")) {
-                value = "\$1"
+                value = $$"$1"
             } else if (jcStrictEq(type, "string")) {
-                value = "\"\$1\""
+                value = $$"\"$1\""
             } else if (jcStrictEq(type, "object")) {
-                value = "{\$1}"
+                value = $$"{$1}"
             } else if (jcStrictEq(type, "array")) {
-                value = "[\$1]"
+                value = $$"[$1]"
             } else if (jcStrictEq(type, "number") || jcStrictEq(type, "integer")) {
-                value = "\${1:0}"
+                value = $$"${1:0}"
             } else if (jcStrictEq(type, "null")) {
-                value = "\${1:null}"
+                value = $$"${1:null}"
             } else {
                 return propertyText
             }
         }
     }
 
-    if (value == null || value == "" || valueProposals > 1) value = "\$1"
+    if (value == null || value == "" || valueProposals > 1) value = $$"$1"
     return resultText + value + separatorAfter
 }
 
@@ -905,7 +905,7 @@ private fun jcAddPropertySuggestionCommand(
     separatorAfter: String
 ) {
     val insertText = proposal.insertText
-    if (jcTruthy(insertText) && (insertText as String).endsWith("\$1" + separatorAfter)) {
+    if (jcTruthy(insertText) && (insertText as String).endsWith($$"$1" + separatorAfter)) {
         val command = jsxNewObject()
         command.title = "Suggest"
         command.command = "editor.action.triggerSuggest"
@@ -1295,7 +1295,7 @@ private fun jcGetValueCompletions(
         }
         // `$schema` 自动补全依赖 schema service 的 getRegisteredSchemaIds；阶段 2 的
         // registry 还没有暴露该列表，CA 也不会触发（文档根只有 rawtext 等业务字段）。
-        if (jcStrictEq(parentKey, "\$schema") && !jcTruthy(node.parent)) {
+        if (jcStrictEq(parentKey, $$"$schema") && !jcTruthy(node.parent)) {
             // 旧实现会在这里加入内置 draft schema 候选；CA 场景下没有注册的 $schema id。
         }
         if (jcTruthy(types["boolean"])) {
@@ -1362,9 +1362,9 @@ private fun jcAddSchemaLessPropertyCompletions(
     } else if (jcStrictEq(node.type, "object")) {
         val suggestion = jsxNewObject()
         suggestion.kind = 10
-        suggestion.label = "\$schema"
+        suggestion.label = $$"$schema"
         suggestion.insertText = jcGetInsertTextForProperty(
-            "\$schema",
+            $$"$schema",
             jsxUndefined,
             true,
             "",
@@ -1372,7 +1372,7 @@ private fun jcAddSchemaLessPropertyCompletions(
         )
         suggestion.insertTextFormat = 2
         suggestion.documentation = ""
-        suggestion.filterText = jcJsonStringify("\$schema")
+        suggestion.filterText = jcJsonStringify($$"$schema")
         collector.add(suggestion)
     }
 }
