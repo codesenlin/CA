@@ -3,7 +3,8 @@
  * 供 buildRelease / buildSnapshot 共用。
  */
 export default function channelOf(args) {
-	var list = args || [], i;
+	const list = args || [];
+	let i;
 	for (i = 0; i < list.length; i++) {
 		if (list[i] == "-beta" || list[i] == "--beta") return "beta";
 		if (list[i] == "-dev" || list[i] == "--dev") return "dev";

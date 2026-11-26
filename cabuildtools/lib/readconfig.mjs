@@ -6,8 +6,10 @@ function parseNative(data) {
 	}
 }
 function readConfig(content) {
-	var i, a = content.split(/\r\n|\r|\n/), result = {};
-	var lastData = [], spacePos, multiline = "";
+	let i;
+	const a = content.split(/\r\n|\r|\n/), result = {};
+	const lastData = [];
+	let spacePos, multiline = "";
 	for (i = 0; i < a.length; i++) {
 		if (a[i].startsWith("@")) {
 			if (multiline && a[i] == "@end " + multiline) {

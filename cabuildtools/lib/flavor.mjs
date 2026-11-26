@@ -4,7 +4,8 @@
  *   -flavor <名字> / --flavor        自定义风味（需在 data/flavors/<名字>/ 下定义）
  */
 export default function flavorOf(args) {
-	var list = args || [], i;
+	const list = args || [];
+	let i;
 	for (i = 0; i < list.length; i++) {
 		if (/^--?huangyxhutao$/i.test(list[i])) return "huangyxHUTAO";
 		if ((list[i] == "-flavor" || list[i] == "--flavor") && list[i + 1]) return String(list[i + 1]);

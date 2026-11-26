@@ -15,30 +15,30 @@ function readJson(file) {
 
 /** 读 clib 的 config：config.json 优先，兼容旧的 config.js */
 function readConfig(dir) {
-	var json = path.resolve(dir, "config.json");
+	const json = path.resolve(dir, "config.json");
 	if (fs.existsSync(json)) return readJson(json);
 	return require(path.resolve(dir, "config.js"));
 }
 
 /** 读库元数据：library.json 优先，兼容旧的 library.js */
 function readLibMeta(dir) {
-	var json = path.resolve(dir, "library.json");
+	const json = path.resolve(dir, "library.json");
 	if (fs.existsSync(json)) return readJson(json);
 	return require(path.resolve(dir, "library.js"));
 }
 
 function main() {
-	var indexFile = JSON.parse(fs.readFileSync("./index.json", "utf-8"));
-	var config = readConfig(".");
-	var lockFile;
+	const indexFile = JSON.parse(fs.readFileSync("./index.json", "utf-8"));
+	const config = readConfig(".");
+	let lockFile;
 	try {
 		lockFile = JSON.parse(fs.readFileSync("./index.lock.json", "utf-8"));
 	} catch (e) {
 		lockFile = { clib: {} };
 	}
-	var map = {};
-	var index = indexFile.map(e => {
-		var info = resolveLib(e, config);
+	const map = {};
+	const index = indexFile.map(e => {
+		const info = resolveLib(e, config);
 		console.log("Indexing " + info.name);
 		if (info.source) compileLibIfNeeded(info, config, lockFile.clib);
 		fs.writeFileSync(info.updatePath, JSON.stringify(toUpdate(info, config)));
@@ -64,13 +64,13 @@ function main() {
 */
 
 function digestSHA1(data) {
-	var digest = crypto.createHash("sha1");
+	const digest = crypto.createHash("sha1");
 	digest.update(data);
 	return digest.digest("base64");
 }
 
 function resolveLib(info, config) {
-	var lib;
+	let lib;
 	if (info.path) {
 		lib = readLibMeta(info.path);
 	} else {
@@ -97,7 +97,7 @@ function loadClibSource(sourcePath) {
 }
 
 function compileLibIfNeeded(info, config, lockfile) {
-	var source;
+	let source;
 	if (!lockfile[info.id] || lockfile[info.id].version != info.version) { // 文件改变了
 		console.log("Compiling " + info.name);
 		source = Buffer.from(loadClibSource(info.sourcePath));
@@ -114,7 +114,7 @@ function compileLibIfNeeded(info, config, lockfile) {
 }
 
 function toIndex(o, config) {
-	var r = {
+	const r = {
 		"name": o.name,
 		"author": o.author,
 		"description": o.description,
@@ -129,7 +129,7 @@ function toIndex(o, config) {
 }
 
 function toUpdate(o, config) {
-	var r = {
+	const r = {
 		"uuid": o.uuid,
 		"version": o.versionCode,
 		"url": o.outputUrl,
@@ -141,7 +141,9 @@ function toUpdate(o, config) {
 }
 
 function writeIndex(index, config) {
-	var i, pageNo, r, perPage = config.perPage, indexFile;
+	let i, pageNo, r;
+	const perPage = config.perPage;
+	let indexFile;
 	console.log("Wrinting Index");
 	for (i = 0, pageNo = 0; i < index.length; i += perPage, pageNo++) {
 		indexFile = path.resolve(config.outputPath, "index" + (pageNo > 0 ? "-" + pageNo : "") + ".json");
@@ -161,7 +163,7 @@ function writeIndex(index, config) {
 }
 
 function writeMap(map, config) {
-	var mapFile = path.resolve(config.outputPath, "map.json");
+	const mapFile = path.resolve(config.outputPath, "map.json");
 	config.outputMapUrl = config.outputUrl + "map.json";
 	fs.writeFileSync(mapFile, JSON.stringify({
 		sourceId: config.sourceId,
@@ -171,7 +173,7 @@ function writeMap(map, config) {
 
 
 function writeVerifyKey(config) {
-	var data, verifyPath;
+	let data, verifyPath;
 	if (config.verifyKey) {
 		console.log("Wrinting Verify Key");
 		data = fs.readFileSync(config.verifyKey, "utf-8").split(/\r?\n/);
@@ -182,7 +184,7 @@ function writeVerifyKey(config) {
 }
 
 function writeInfo(config) {
-	var infoPath = path.resolve(config.outputPath, "info.json");
+	const infoPath = path.resolve(config.outputPath, "info.json");
 	console.log("Writing Info");
 	fs.writeFileSync(infoPath, JSON.stringify({
 		sourceId: config.sourceId,

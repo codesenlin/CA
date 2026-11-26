@@ -9,7 +9,7 @@ import jsminModule from "jsmin";
 const jsmin = jsminModule.jsmin || jsminModule;
 
 export default function postprocess(source, buildConfig) {
-	var variants = buildConfig.variants;
+	const variants = buildConfig.variants;
 	if (variants == "release") {
 		return jsmin(source, 1)
 			.replace(/\{DATE\}/g, buildConfig.date)

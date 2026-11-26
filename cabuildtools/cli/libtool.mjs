@@ -65,7 +65,9 @@ function usage() {
 function formatVersion(v) {
 	if (!Array.isArray(v)) return String(v);
 	if (v.length === 6 && v[0] >= 2000) {
-		var pad2 = function (n) { return ("0" + n).slice(-2); };
+		const pad2 = function (n) {
+			return ("0" + n).slice(-2);
+		};
 		return [v[0], v[1], v[2], pad2(v[3]), pad2(v[4]), pad2(v[5])].join(".");
 	}
 	return v.join(".");

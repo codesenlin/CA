@@ -1,17 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 export default function (context, args) {
-	var root = path.resolve(context.shellConfig.shellPath, "./app"),
-		gradle = path.resolve(root, "build.gradle.kts"),
-		versionFile = path.resolve(root, "version.json"),
+	const root = path.resolve(context.shellConfig.shellPath, "./app");
+	let gradle = path.resolve(root, "build.gradle.kts");
+	const versionFile = path.resolve(root, "version.json"),
 		gradleConfig = context.gradleConfig = {};
 	if (!fs.existsSync(gradle)) gradle = path.resolve(root, "build.gradle");
-	var isKts = /\.kts$/.test(gradle);
-	var s = fs.readFileSync(gradle, "utf-8");
+	const isKts = /\.kts$/.test(gradle);
+	const s = fs.readFileSync(gradle, "utf-8");
 	gradleConfig.versionCode = Math.floor(Date.parse(context.buildConfig.date) / 86400000);
 	// 手动提升过的 versionCode 不能被日期算出的旧值覆盖。
 	try {
-		var previous = JSON.parse(fs.readFileSync(versionFile, "utf-8"));
+		const previous = JSON.parse(fs.readFileSync(versionFile, "utf-8"));
 		if (previous.versionCode > gradleConfig.versionCode) gradleConfig.versionCode = previous.versionCode;
 	} catch (e) {
 		// 第一次构建或文件损坏：直接用日期值

@@ -2,7 +2,7 @@ import path from "node:path";
 import shellconfig from "../../lib/shellconfig.mjs";
 export default function (context, args) {
 	// 解析 config/import.json（androidJarPath 留空时自动找 SDK 里最新的 platform）
-	var importConfig = shellconfig.importConfig(path.resolve(".")), jarClasses = [];
+	const importConfig = shellconfig.importConfig(path.resolve(".")), jarClasses = [];
 	shellconfig.writeGenerated("./build/generated/importConfig.json", importConfig);
 	return context.execute("getBuildConfig", "inspect")
 		.then(context.task("readJarClasses", [jarClasses, {

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 function digestSHA1(data) {
-	var digest = crypto.createHash("sha1");
+	const digest = crypto.createHash("sha1");
 	digest.update(data);
 	return digest.digest("base64");
 }

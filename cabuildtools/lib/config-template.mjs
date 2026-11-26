@@ -29,7 +29,7 @@ function warn(message) {
 }
 
 function validate(name, filePath) {
-	var data;
+	let data;
 	try {
 		data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
 	} catch (e) {
@@ -51,17 +51,17 @@ function validate(name, filePath) {
  */
 export function ensureConfigs(options) {
 	options = options || {};
-	var root = options.root || DEFAULT_ROOT;
-	var configDir = path.join(root, "config");
-	var templateDir = path.join(configDir, "templates");
-	var created = [];
-	var checked = [];
-	var missingTemplates = [];
+	const root = options.root || DEFAULT_ROOT;
+	const configDir = path.join(root, "config");
+	const templateDir = path.join(configDir, "templates");
+	const created = [];
+	const checked = [];
+	const missingTemplates = [];
 
 	fs.mkdirSync(configDir, { recursive: true });
 	CONFIG_FILES.forEach(function (name) {
-		var template = path.join(templateDir, name + ".json");
-		var target = path.join(configDir, name + ".json");
+		const template = path.join(templateDir, name + ".json");
+		const target = path.join(configDir, name + ".json");
 		if (!fs.existsSync(template)) {
 			missingTemplates.push(name);
 			warn("缺少模板 config/templates/" + name + ".json，跳过 " + name + ".json 的自动补全");

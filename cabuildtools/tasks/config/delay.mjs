@@ -1,6 +1,6 @@
 export default function (context, args) {
 	return new Promise(function (resolve, reject) {
-		var ms = parseInt(Array.isArray(args) ? args[0] : args);
+		const ms = parseInt(Array.isArray(args) ? args[0] : args);
 		if (ms > 0) {
 			setTimeout(function () {
 				resolve();

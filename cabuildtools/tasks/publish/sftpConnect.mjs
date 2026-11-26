@@ -1,7 +1,7 @@
 import ssh2 from "ssh2";
 export default function (context, args) {
 	return new Promise(function (resolve, reject) {
-		var conn = new ssh2.Client();
+		const conn = new ssh2.Client();
 		conn.on("ready", function () {
 			conn.sftp(function (err, sftp) {
 				if (err) {

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 export default function (context, args) {
-	var config = require(path.resolve("./config.js"));
+	const config = require(path.resolve("./config.js"));
 	return context.execute("preparePublish")
 		.then(context.pipe("publishDirectory", {
 			localPath: config.outputPath,

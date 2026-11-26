@@ -150,7 +150,7 @@ let currentParentDef = null;
  * AST 加载器要真解析，必须先去掉这两样。
  */
 function lenientJsonParse(text, label) {
-    var cleaned = stripJsonComments(text, { whitespace: false });
+    let cleaned = stripJsonComments(text, {whitespace: false});
     cleaned = cleaned.replace(/,(\s*[}\]])/g, "$1");
     try {
         return JSON.parse(cleaned);
@@ -168,9 +168,9 @@ function inlineJsonIncludes(source, filePath, depth) {
     depth = depth || 0;
     if (depth > 16) throw new Error("Loader.fromFile 嵌套过深: " + filePath);
     return source.replace(/Loader\.fromFile\((".+?")\)/g, function (match, rawPath) {
-        var target = JSON.parse(rawPath);
-        var abs = path.resolve(path.dirname(filePath), target);
-        var content = fs.readFileSync(abs, "utf-8");
+        const target = JSON.parse(rawPath);
+        const abs = path.resolve(path.dirname(filePath), target);
+        let content = fs.readFileSync(abs, "utf-8");
         if (content.indexOf("Loader.fromFile(") >= 0) {
             content = inlineJsonIncludes(content, abs, depth + 1);
         }

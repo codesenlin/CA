@@ -4,7 +4,7 @@ import javaenv from "../../lib/javaenv.mjs";
 export default function (context, args) {
 	console.log("Running " + args);
 	// Windows 的 cmd 会先在当前目录查找 gradlew，Linux 下必须显式写 ./
-	var gradlew = process.platform == "win32" ? "gradlew" : "./gradlew";
+	const gradlew = process.platform == "win32" ? "gradlew" : "./gradlew";
 	return context.execute("execProcess", {
 		command: gradlew,
 		args: [

@@ -28,8 +28,8 @@ function loadPublicKey(text) {
 }
 
 function main(src, sourceId, dest, pubkeyPath) {
-	var raw = fs.readFileSync(src),
-		payload, idBytes, lenBuf, out, hashPath;
+	const raw = fs.readFileSync(src);
+	let payload, idBytes, lenBuf, out, hashPath;
 	if (raw.slice(0, 9).toString() !== "SIGNLIB01") {
 		throw new Error("输入不是 SIGNLIB01：" + src);
 	}
@@ -40,9 +40,9 @@ function main(src, sourceId, dest, pubkeyPath) {
 	out = Buffer.concat([Buffer.from("LIBSIGN01"), lenBuf, idBytes, payload]);
 	fs.writeFileSync(dest, out);
 	if (pubkeyPath) {
-		var pub = loadPublicKey(fs.readFileSync(pubkeyPath, "utf-8"));
-		var h1 = crypto.createHash("sha1").update(payload).digest();
-		var h = crypto.createHash("sha1").update(pub).update(h1).digest();
+		const pub = loadPublicKey(fs.readFileSync(pubkeyPath, "utf-8"));
+		const h1 = crypto.createHash("sha1").update(payload).digest();
+		const h = crypto.createHash("sha1").update(pub).update(h1).digest();
 		hashPath = dest + ".hash";
 		fs.writeFileSync(hashPath, h);
 	}
@@ -51,7 +51,7 @@ function main(src, sourceId, dest, pubkeyPath) {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	try {
-		var out = main(process.argv[2], process.argv[3], process.argv[4], process.argv[5]);
+		let out = main(process.argv[2], process.argv[3], process.argv[4], process.argv[5]);
 		console.log("LIBSIGN01 已生成：" + process.argv[4] + "（" + out.length + " 字节）");
 		if (process.argv[5]) console.log("已写入 .hash：" + process.argv[4] + ".hash");
 	} catch (e) {

@@ -3,7 +3,7 @@ import channelOf from "../../lib/channel.mjs";
 
 export default function (context, args) {
 	// 带 -beta 时 variants = "beta"：产物名带 -beta 后缀，且不写 update.json（避免覆盖正式更新）
-	var channel = channelOf(args);
+	const channel = channelOf(args);
 	// 不带渠道参数就是 stable（正式版）；带参数时渠道名同时作为 variants
 	return context.execute("getBuildConfig", [channel || "release", channel || "stable", flavorOf(args)])
 		.then(context.task("getUpdateConfig"))

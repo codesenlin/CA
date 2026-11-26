@@ -10,8 +10,8 @@ import path from "node:path";
  * 所以这里两个都设上。
  */
 export default function javaEnv(shellConfig) {
-	var env = Object.assign({}, process.env);
-	var javaHome = shellConfig && shellConfig.javaHome;
+	const env = Object.assign({}, process.env);
+	const javaHome = shellConfig && shellConfig.javaHome;
 	if (javaHome) {
 		env.JAVA_HOME = javaHome;
 		env.PATH = path.join(javaHome, "bin") + path.delimiter + (env.PATH || "");

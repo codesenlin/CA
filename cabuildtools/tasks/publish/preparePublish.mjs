@@ -9,13 +9,14 @@ const require = createRequire(import.meta.url);
  * CA 根目录用 config/publish.json，caclib 子树里那份 config/publish.json 也能读。
  */
 function loadPublishConfig(base) {
-	var stem = base.replace(/\.(js|json|txt)$/, "");
+	const stem = base.replace(/\.(js|json|txt)$/, "");
 	if (fs.existsSync(stem + ".json")) return JSON.parse(fs.readFileSync(stem + ".json", "utf-8"));
 	if (fs.existsSync(stem + ".js")) return require(path.resolve(stem + ".js"));
 	if (fs.existsSync(stem + ".txt")) return readConfig(fs.readFileSync(stem + ".txt", "utf-8"));
 	throw new Error("找不到发布配置：" + base + "（.js / .json / .txt 均可）");
 }
-var localInterface = {
+
+const localInterface = {
 	enableAsyncUpload: true,
 	upload: function (context, args) {
 		return context.execute("fileCopy", {
@@ -23,9 +24,10 @@ var localInterface = {
 			dest: this.destRoot + "/" + args.remotePath
 		});
 	},
-	close: function () { }
+	close: function () {
+	}
 };
-var sftpInterface = {
+const sftpInterface = {
 	enableAsyncUpload: true,
 	upload: function (context, args) {
 		return context.execute("sftpPut", {
@@ -39,12 +41,12 @@ var sftpInterface = {
 			session: this
 		});
 	}
-}
+};
 export default function (context, args) {
-	var publishCfg;
+	let publishCfg;
 	context.publishConfig = loadPublishConfig("./config/publish");
 	if (args) {
-		var name = context.publishConfig[args];
+		const name = context.publishConfig[args];
 		if (!name) throw new Error("发布配置里没有名为 " + args + " 的目标（检查 config/publish.json）");
 		publishCfg = loadPublishConfig(path.resolve("./config", name));
 	} else {
@@ -53,14 +55,14 @@ export default function (context, args) {
 	if (publishCfg.method == "local") {
 		return Promise.resolve()
 			.then(function (v) {
-				var o = Object.create(localInterface);
+				const o = Object.create(localInterface);
 				o.destRoot = publishCfg.destPath;
 				return o;
 			});
 	} else if (publishCfg.method == "sftp") {
 		return context.execute("sftpConnect", publishCfg.sshConfig)
 			.then(function (v) {
-				var o = Object.create(sftpInterface);
+				const o = Object.create(sftpInterface);
 				o.sftp = v.sftp;
 				o.connection = v.connection;
 				return o;

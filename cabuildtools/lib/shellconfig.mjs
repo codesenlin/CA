@@ -35,8 +35,8 @@ function hasFile(f) {
 }
 
 function firstExisting(list, check) {
-	for (var i = 0; i < list.length; i++) {
-		var p = expandHome(list[i]);
+	for (let i = 0; i < list.length; i++) {
+		const p = expandHome(list[i]);
 		if (hasFile(p) && (!check || check(p))) return p;
 	}
 	return null;
@@ -61,9 +61,9 @@ function looksLikeCadroid(dir) {
 
 /** 从 cadroid 的 local.properties 里读 sdk.dir（Android Studio 生成的那份） */
 function sdkFromLocalProperties(projectDir) {
-	var file = path.join(projectDir, "local.properties");
+	const file = path.join(projectDir, "local.properties");
 	if (!hasFile(file)) return null;
-	var m = fs.readFileSync(file, "utf-8").match(/^\s*sdk\.dir\s*=\s*(.+?)\s*$/m);
+	const m = fs.readFileSync(file, "utf-8").match(/^\s*sdk\.dir\s*=\s*(.+?)\s*$/m);
 	if (!m) return null;
 	// properties 文件里 Windows 路径是 \\ 转义的
 	return expandHome(m[1].replace(/\\\\/g, "\\"));
@@ -124,12 +124,14 @@ function findCadroid(root, configured) {
 }
 
 function findNdk(sdk, configured) {
-	var candidates = [configured, process.env.ANDROID_NDK_HOME, process.env.ANDROID_NDK_ROOT];
+	let candidates = [configured, process.env.ANDROID_NDK_HOME, process.env.ANDROID_NDK_ROOT];
 	if (sdk) {
-		var ndkDir = path.join(sdk, "ndk");
+		const ndkDir = path.join(sdk, "ndk");
 		if (hasFile(ndkDir)) {
-			var versions = fs.readdirSync(ndkDir)
-				.filter(function (v) { return looksLikeNdk(path.join(ndkDir, v)); })
+			const versions = fs.readdirSync(ndkDir)
+				.filter(function (v) {
+					return looksLikeNdk(path.join(ndkDir, v));
+				})
 				.sort(compareVersion)
 				.reverse();
 			candidates = candidates.concat(versions.map(function (v) { return path.join(ndkDir, v); }));
@@ -139,15 +141,17 @@ function findNdk(sdk, configured) {
 }
 
 function findSdk(cadroid, configured) {
-	var candidates = [configured, process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT];
+	const candidates = [configured, process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT];
 	if (cadroid) candidates.push(sdkFromLocalProperties(cadroid));
 	return firstExisting(candidates.concat(commonSdkPaths()), looksLikeSdk);
 }
 
 function compareVersion(a, b) {
-	var pa = a.split("."), pb = b.split("."), i, n = Math.max(pa.length, pb.length);
+	const pa = a.split("."), pb = b.split(".");
+	let i;
+	const n = Math.max(pa.length, pb.length);
 	for (i = 0; i < n; i++) {
-		var d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0);
+		const d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0);
 		if (d) return d;
 	}
 	return 0;
@@ -155,10 +159,10 @@ function compareVersion(a, b) {
 
 function findBuildTools(sdk, prefer) {
 	if (!sdk) return null;
-	var dir = path.join(sdk, "build-tools");
+	const dir = path.join(sdk, "build-tools");
 	if (!hasFile(dir)) return null;
-	var signer = process.platform === "win32" ? "apksigner.bat" : "apksigner";
-	var versions = fs.readdirSync(dir).filter(function (v) {
+	const signer = process.platform === "win32" ? "apksigner.bat" : "apksigner";
+	const versions = fs.readdirSync(dir).filter(function (v) {
 		return hasFile(path.join(dir, v, signer)) || hasFile(path.join(dir, v, "apksigner"));
 	}).sort(compareVersion);
 	if (!versions.length) return null;
@@ -167,12 +171,12 @@ function findBuildTools(sdk, prefer) {
 }
 
 function findJavaHome(configured) {
-	var candidates = [configured, process.env.JAVA_HOME];
+	let candidates = [configured, process.env.JAVA_HOME];
 
 	// ~/.jdks（JetBrains 下载的 JDK）：优先版本号里带 17 的
-	var jdks = path.join(os.homedir(), ".jdks");
+	const jdks = path.join(os.homedir(), ".jdks");
 	if (hasFile(jdks)) {
-		var dirs = fs.readdirSync(jdks).sort();
+		const dirs = fs.readdirSync(jdks).sort();
 		candidates = candidates.concat(
 			dirs.filter(function (d) { return /17/.test(d); }).map(function (d) { return path.join(jdks, d); }),
 			dirs.filter(function (d) { return !/17/.test(d); }).map(function (d) { return path.join(jdks, d); })
@@ -184,7 +188,7 @@ function findJavaHome(configured) {
 
 	// 常见 JDK 安装位置
 	if (process.platform !== "win32") {
-		var jvm = "/usr/lib/jvm";
+		const jvm = "/usr/lib/jvm";
 		if (hasFile(jvm)) {
 			candidates = candidates.concat(fs.readdirSync(jvm).sort().map(function (d) { return path.join(jvm, d); }));
 		}
@@ -195,13 +199,13 @@ function findJavaHome(configured) {
 
 function findAndroidJar(sdk, configured) {
 	if (configured) {
-		var p = expandHome(configured);
+		const p = expandHome(configured);
 		return hasFile(p) ? p : null;
 	}
 	if (!sdk) return null;
-	var dir = path.join(sdk, "platforms");
+	const dir = path.join(sdk, "platforms");
 	if (!hasFile(dir)) return null;
-	var platforms = fs.readdirSync(dir).filter(function (d) {
+	const platforms = fs.readdirSync(dir).filter(function (d) {
 		return hasFile(path.join(dir, d, "android.jar"));
 	}).sort(function (a, b) {
 		return compareVersion(a.replace(/^android-/, ""), b.replace(/^android-/, ""));
@@ -216,21 +220,21 @@ function loadConfigFile(root, name) {
 
 /** 解析 config/shell.json，返回可直接使用的 shellConfig */
 function shell(root) {
-	var raw = loadConfigFile(root, "shell.json");
+	const raw = loadConfigFile(root, "shell.json");
 
-	var cadroid = findCadroid(root, raw.shellPath);
+	const cadroid = findCadroid(root, raw.shellPath);
 	if (!cadroid) {
 		throw new Error("找不到 cadroid 项目：检查当前目录 config/workspace.json 的 cadroid.path，或把它放在 CA 同级目录（cadroid/ 或 ca/），或设环境变量 CA_CADROID");
 	}
 
-	var sdk = findSdk(cadroid, raw.androidSdk);
+	const sdk = findSdk(cadroid, raw.androidSdk);
 	if (!sdk) {
 		throw new Error("找不到 Android SDK：设 ANDROID_HOME，或在 cadroid/local.properties 里写 sdk.dir");
 	}
 
-	var ndk = findNdk(sdk, raw.androidNdk);
-	var buildToolPath = findBuildTools(sdk, raw.buildToolVersion);
-	var javaHome = findJavaHome(raw.javaHome);
+	const ndk = findNdk(sdk, raw.androidNdk);
+	const buildToolPath = findBuildTools(sdk, raw.buildToolVersion);
+	const javaHome = findJavaHome(raw.javaHome);
 
 	if (!ndk) {
 		console.log("提示：没找到 NDK；编译 CHelper 原生库时请在 config/shell.json 写 androidNdk 或设 ANDROID_NDK_HOME");
@@ -242,7 +246,7 @@ function shell(root) {
 		console.log("提示：没找到 JDK，gradlew / apksigner 需要环境里能直接用到 java（或设 JAVA_HOME）");
 	}
 
-	var config = Object.assign({}, raw);
+	const config = Object.assign({}, raw);
 	config.shellPath = cadroid;
 	config.androidSdk = sdk;
 	config.androidNdk = ndk;
@@ -255,10 +259,10 @@ function shell(root) {
 
 /** 解析 config/import.json，返回 generateImport 用的配置 */
 function importConfig(root) {
-	var raw = loadConfigFile(root, "import.json");
-	var cadroid = findCadroid(root, raw.shellPath);
-	var sdk = findSdk(cadroid, raw.androidSdk);
-	var jar = findAndroidJar(sdk, raw.androidJarPath);
+	const raw = loadConfigFile(root, "import.json");
+	const cadroid = findCadroid(root, raw.shellPath);
+	const sdk = findSdk(cadroid, raw.androidSdk);
+	const jar = findAndroidJar(sdk, raw.androidJarPath);
 	if (!jar) {
 		throw new Error("找不到 android.jar：设 ANDROID_HOME，或在 config/import.json 里写 androidJarPath");
 	}
@@ -267,7 +271,7 @@ function importConfig(root) {
 
 /** 把解析结果写成 json（构建产物，不入库） */
 function writeGenerated(file, data) {
-	var out = path.resolve(file);
+	const out = path.resolve(file);
 	fs.mkdirSync(path.dirname(out), { recursive: true });
 	fs.writeFileSync(out, JSON.stringify(data, null, "\t") + "\n");
 	return out;

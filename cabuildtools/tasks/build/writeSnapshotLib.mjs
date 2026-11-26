@@ -8,7 +8,7 @@ import asLibrary from "../../lib/js2lib.mjs";
  * 同版本号下渠道优先级为 canary > dev > beta > release，低优先级不会覆盖高优先级。
  */
 export default function (context, args) {
-	var variants = context.buildConfig.variants,
+	const variants = context.buildConfig.variants,
 		channel = context.buildConfig.channel,
 		// 快照形态（作者原有的 snapshot 构建）沿用历史 uuid，是唯一特例；
 		// 其余渠道各用固定 uuid，保证同渠道的新构建能被识别为更新
@@ -49,7 +49,9 @@ export default function (context, args) {
 		'o.uuid=' + JSON.stringify(uuid) + ';',
 		'o.author="命令助手制作组";',
 		// 版本号取构建时刻（年月日时分秒）：同一天重新构建也会被识别为更新
-		'o.version=' + JSON.stringify((function () { var t = new Date(context.buildConfig.publishTime || context.buildConfig.date); return [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds()]; })()) + ';',
+		'o.version=' + JSON.stringify((function () {
+			const t = new Date(context.buildConfig.publishTime || context.buildConfig.date);
+			return [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes(), t.getSeconds()]; })()) + ';',
 		// 版本号相同的话，只有渠道优先级更高时才允许覆盖
 		'if(id<CA.publishDate){return void(o.description+="您正在使用本' + libName + '或更高版本\\n\\n")}',
 		'if(id==CA.publishDate&&rank(' + JSON.stringify(channel) + ')<rank(CA.variants)){',

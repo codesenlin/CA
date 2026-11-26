@@ -3,7 +3,7 @@ import channelOf from "../../lib/channel.mjs";
 
 export default function (context, args) {
 	// 带 -beta 时 variants = "beta"：产物叫 beta.js / beta.lib，lib 的 uuid 与名字也不同
-	var channel = channelOf(args);
+	const channel = channelOf(args);
 	// 不带渠道参数就是 stable（正式版）；带参数时渠道名同时作为 variants
 	// 渠道默认也用 snapshot：安装器按渠道判断能否覆盖，若这里给 stable，
 	// 装过一次快照后（App 的 CA.variants 变成 snapshot）再装同一天的构建会被

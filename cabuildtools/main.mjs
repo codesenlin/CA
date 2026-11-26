@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = pathUtils.dirname(__filename);
 
 // 任务和 lib 仍处于 CommonJS 阶段；入口先迁 ESM，用 createRequire 兼容。
-var Tasks = {};
+const Tasks = {};
 
 // CLI / 流水线共用的任务日志格式，避免 execute 与 procArgs 各写一份
 function logTaskStart(task) {
@@ -25,7 +25,8 @@ function logTaskFailure(task, reason) {
 	console.log("Failed  " + task);
 	if (reason !== undefined) console.log(reason);
 }
-var Build = {
+
+const Build = {
 	execute: function (task, args) {
 		// help 只是打印用法，不需要 Process/Success 这类流水线日志
 		logTaskStart(task);
@@ -50,14 +51,18 @@ var Build = {
 	Result: {
 		OK: "ok"
 	}
-}
-var context = Build.context = Object.create(Build);
+};
+const context = Build.context = Object.create(Build);
+
 function getFileName(nameWithExt) {
-	var p = nameWithExt.lastIndexOf(".");
+	const p = nameWithExt.lastIndexOf(".");
 	return p >= 0 ? nameWithExt.slice(0, p) : nameWithExt;
 }
 function procArgs() {
-	var i, args = process.argv, task, taskArgs = [], time = Date.now();
+	let i;
+	const args = process.argv;
+	let task;
+	const taskArgs = [], time = Date.now();
 	task = args[2] || "help";
 	for (i = 3; i < args.length; i++) {
 		taskArgs.push(args[i]);
@@ -82,7 +87,8 @@ function procArgs() {
 	}
 }
 async function initTasks(path) {
-	var i, e, fn, ext, files = fs.readdirSync(path);
+	let i, e, fn, ext;
+	const files = fs.readdirSync(path);
 	for (i = 0; i < files.length; i++) {
 		e = pathUtils.resolve(path, files[i]);
 		if (fs.statSync(e).isDirectory()) {
@@ -105,7 +111,7 @@ async function initTasks(path) {
 }
 function executeTask(task, args) {
 	if (!(task in Tasks)) throw new Error("Task not found: " + task);
-	var result;
+	let result;
 	try {
 		result = Tasks[task](context, args);
 	} catch (e) {

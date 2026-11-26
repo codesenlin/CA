@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import asLibrary from "../../lib/js2lib.mjs";
 export default function (context, args) {
-	var bc = context.buildConfig;
-	var ver = bc.version.split(".").map((e) => parseInt(e));
+	const bc = context.buildConfig;
+	const ver = bc.version.split(".").map((e) => parseInt(e));
 	fs.writeFileSync("./build/outputs/hotfixLib/hotfix.lib", asLibrary(Buffer.from([
 		'Plugins.inject(function(o){',
 		'const pub=' + JSON.stringify(bc.date) + ',ver=' + JSON.stringify(ver) + ',shell=' + JSON.stringify(context.gradleConfig.shellVersion) + ',ds=' + JSON.stringify(bc.description) + ';',

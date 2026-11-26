@@ -3,15 +3,16 @@ import path from "node:path";
 import child_process from "node:child_process";
 import javaenv from "../../lib/javaenv.mjs";
 export default function (context, args) {
-	var jarsignerPath = path.resolve(context.shellConfig.shellPath, context.shellConfig.buildToolPath, "apksigner");
-	var keystonePath = path.resolve(context.shellConfig.shellPath, context.shellConfig.keystorePath);
-	var unsignedPath = path.resolve(context.shellConfig.shellPath, "./app/build/outputs/apk/release/app-release.apk");
-	var keyPassPath = path.resolve(context.shellConfig.shellPath, context.shellConfig.keyPasswordPath);
+	const jarsignerPath = path.resolve(context.shellConfig.shellPath, context.shellConfig.buildToolPath, "apksigner");
+	const keystonePath = path.resolve(context.shellConfig.shellPath, context.shellConfig.keystorePath);
+	const unsignedPath = path.resolve(context.shellConfig.shellPath, "./app/build/outputs/apk/release/app-release.apk");
+	const keyPassPath = path.resolve(context.shellConfig.shellPath, context.shellConfig.keyPasswordPath);
 	// 密钥轮换：shell.txt 里配了 lineageSigners（从旧到新）且 lineage 文件存在时改用 --lineage
-	var signers = context.shellConfig.lineageSigners || [];
-	var lineagePath = context.shellConfig.lineagePath ? path.resolve(context.shellConfig.shellPath, context.shellConfig.lineagePath) : null;
-	var hasLineage = signers.length > 0 && lineagePath != null && fs.existsSync(lineagePath);
-	var signArgs = ["sign"], i, signer;
+	const signers = context.shellConfig.lineageSigners || [];
+	const lineagePath = context.shellConfig.lineagePath ? path.resolve(context.shellConfig.shellPath, context.shellConfig.lineagePath) : null;
+	const hasLineage = signers.length > 0 && lineagePath != null && fs.existsSync(lineagePath);
+	const signArgs = ["sign"];
+	let i, signer;
 	if (hasLineage) {
 		for (i = 0; i < signers.length; i++) {
 			signer = signers[i];

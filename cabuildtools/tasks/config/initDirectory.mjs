@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 function flatten(prefix, o, target) {
-	var i;
+	let i;
 	if (Array.isArray(o)) {
 		for (i in o) {
 			if (typeof o[i] == "string") {
@@ -22,9 +22,10 @@ function flatten(prefix, o, target) {
 	return target;
 }
 function flattenDir(o) {
-	var target = [];
+	const target = [];
 	flatten("", o, []).map(e => path.resolve(e)).forEach(e => {
-		var nodes = [e], parent;
+		const nodes = [e];
+		let parent;
 		while (1) {
 			parent = path.resolve(nodes[0], "../");
 			if (parent && parent != nodes[0]) {

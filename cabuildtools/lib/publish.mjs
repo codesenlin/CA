@@ -8,7 +8,7 @@ function log(remotePath) {
 
 /** preparePublish → 依次 publishFile → endPublish */
 function files(context, list) {
-	var chain = context.execute("preparePublish");
+	let chain = context.execute("preparePublish");
 	list.forEach(function (e) {
 		chain = chain.then(context.pipe("publishFile", {
 			localPath: e.localPath,

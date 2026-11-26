@@ -3,7 +3,7 @@ import path from "node:path";
 import publish from "../../lib/publish.mjs";
 
 export default function (context, args) {
-	var operations = prepareUpload([], args[1].localPath, args[1].remotePath);
+	const operations = prepareUpload([], args[1].localPath, args[1].remotePath);
 	return publish.uploadOperations(context, args[0], operations);
 }
 
@@ -11,10 +11,11 @@ export default function (context, args) {
 // 用 {*,.*} 是因为 glob 默认跳过以点开头的条目；但 ** 不会深入隐藏目录，
 // 所以遇到隐藏目录再单独递归进去（构建产物里一般没有，兜底用）。
 function prepareUpload(operations, localPath, remotePath) {
-	var seen = Object.create(null);
+	const seen = Object.create(null);
+
 	function addFile(entry) {
-		var absolute = path.join(entry.parentPath, entry.name);
-		var relative = path.relative(localPath, absolute);
+		const absolute = path.join(entry.parentPath, entry.name);
+		const relative = path.relative(localPath, absolute);
 		// 隐藏目录靠递归兜底时会和通配结果重叠，这里按相对路径去重
 		if (seen[relative]) return;
 		seen[relative] = true;

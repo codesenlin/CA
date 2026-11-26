@@ -18,7 +18,7 @@ kotlin {
         }
     }
     sourceSets {
-        val jsMain by getting {
+        getByName("jsMain") {
             // 源码直接放在 src/<分类>/ 下，避免 jsMain/kotlin/ca/kotlin 五层嵌套。
             kotlin.setSrcDirs(listOf("src"))
         }

@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import zlib from "node:zlib";
 export default function (source, signPath, targetPath) {
-	var srcbuf = zlib.gzipSync(Buffer.from(source));
-	var sgnbuf = fs.readFileSync(signPath);
-	var i, srcsize = srcbuf.length, sgnsize = sgnbuf.length;
+	const srcbuf = zlib.gzipSync(Buffer.from(source));
+	const sgnbuf = fs.readFileSync(signPath);
+	let i;
+	const srcsize = srcbuf.length, sgnsize = sgnbuf.length;
 	for (i = 0; i < srcsize; i++) {
 		srcbuf[i] ^= sgnbuf[i % sgnsize];
 	}

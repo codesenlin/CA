@@ -183,7 +183,7 @@ async function listCliTasks() {
 
 /** 按终端显示宽度补齐：中文/全角算 2 列，否则列会错开 */
 function pad(text, width) {
-	var w = 0, i, c;
+	let w = 0, i, c;
 	for (i = 0; i < text.length; i++) {
 		c = text.charCodeAt(i);
 		w += (c > 0x2e80 && c < 0xfe10) || (c >= 0xff00 && c <= 0xff60) ? 2 : 1;

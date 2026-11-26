@@ -121,7 +121,7 @@ function parsePluginMeta(body) {
 /** 读一个源包，返回 {content, kind, meta} */
 function readPack(file) {
 	const raw = fs.readFileSync(file);
-	if (/\.json$/i.test(file)) {
+	if (/\.(json|js)$/i.test(file)) {
 		const text = raw.toString("utf-8");
 		let data;
 		try {
@@ -160,7 +160,7 @@ function normalizeMeta(meta, file) {
 	if (m.name) m.name = String(m.name).replace(/^\[锁定\]\s*/, "");
 	if (!Array.isArray(m.version)) m.version = [parseInt(m.version, 10) || 0];
 	if (!Array.isArray(m.require)) m.require = [];
-	if (!m.name) m.name = String(file).replace(/\.(json|lib)$/i, "");
+	if (!m.name) m.name = String(file).replace(/\.(json|js|lib)$/i, "");
 	if (!m.uuid) throw new Error("缺少 uuid：" + file);
 	m.uuid = String(m.uuid).trim();
 	if (!/^[A-Za-z0-9_-]+$/.test(m.uuid)) throw new Error("uuid 不是合法标识符：" + m.uuid);
@@ -251,7 +251,7 @@ function build() {
 	fs.mkdirSync(path.join(OUT, "packs"), { recursive: true });
 
 	const files = [];
-	["json", "lib"].forEach(function (dir) {
+	["json", "lib", "js"].forEach(function (dir) {
 		const d = path.join(SRC, dir);
 		if (!fs.existsSync(d)) return;
 		fs.readdirSync(d).forEach(function (f) {

@@ -4,8 +4,8 @@ import { pathToFileURL } from "node:url";
 import libformat from "./libformat.mjs";
 
 function main(src, prvkey, dest) {
-	var s = src instanceof Buffer ? src : fs.readFileSync(src);
-	var o = libformat.packSigned(s, fs.readFileSync(prvkey));
+	const s = src instanceof Buffer ? src : fs.readFileSync(src);
+	const o = libformat.packSigned(s, fs.readFileSync(prvkey));
 	if (dest) fs.writeFileSync(dest, o);
 	return o;
 }
