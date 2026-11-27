@@ -4,6 +4,7 @@ import top.projectxero.ca.accel.Accel
 /** matchString 的等价性用例：与 JS 回退实现逐项对齐 */
 object MatchStringTest {
     @JvmStatic
+    @Suppress("UNUSED_PARAMETER")
     fun main(args: Array<String>) {
         // 用例 1：数组，前缀匹配
         val r1 = Accel.matchString("ap", listOf("apple", "apricot", "banana"))

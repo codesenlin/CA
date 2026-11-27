@@ -24,6 +24,7 @@ class Accel private constructor() {
         private var idTexts: Array<String?>? = null
 
         /** 供 JS 探测版本，回退实现与加速实现共用同一套约定 */
+        @Suppress("SameReturnValue")
         @JvmStatic
         fun version(): String = "1.0.0"
 
@@ -48,7 +49,7 @@ class Accel private constructor() {
                     r.outputs[e] = e
                     hits.add(e)
                 }
-                Collections.sort(hits)
+                hits.sort()
                 r.inputs.addAll(hits)
                 return r
             }
@@ -68,8 +69,8 @@ class Accel private constructor() {
                     plain.add(key)
                 }
             }
-            Collections.sort(withDesc)
-            Collections.sort(plain)
+            withDesc.sort()
+            plain.sort()
             r.inputs.addAll(withDesc)
             r.inputs.addAll(plain)
             return r
@@ -82,9 +83,9 @@ class Accel private constructor() {
             if (a is Map<*, *>) {
                 val withDesc = ArrayList<String>()
                 val plain = ArrayList<String>()
-                for (entry in a.entries) {
-                    val key = entry.key.toString()
-                    val value = entry.value?.toString() ?: ""
+                for ((key1, value1) in a) {
+                    val key = key1.toString()
+                    val value = value1?.toString() ?: ""
                     if (key.indexOf(p) < 0 && value.indexOf(p) < 0) continue
                     if (value.isNotEmpty()) {
                         val display = "$key - $value"
@@ -95,8 +96,8 @@ class Accel private constructor() {
                         plain.add(key)
                     }
                 }
-                Collections.sort(withDesc)
-                Collections.sort(plain)
+                withDesc.sort()
+                plain.sort()
                 r.inputs.addAll(withDesc)
                 r.inputs.addAll(plain)
             } else if (a is Iterable<*>) {
@@ -107,7 +108,7 @@ class Accel private constructor() {
                     r.outputs[e] = e
                     hits.add(e)
                 }
-                Collections.sort(hits)
+                hits.sort()
                 r.inputs.addAll(hits)
             }
             return r
@@ -148,7 +149,7 @@ class Accel private constructor() {
                 val desc = if (descs != null && i < descs.size && descs[i] != null) descs[i]!! else ""
                 if (key.contains(p) || desc.contains(p)) out.add(key)
             }
-            Collections.sort(out)
+            out.sort()
             return out.toTypedArray()
         }
 

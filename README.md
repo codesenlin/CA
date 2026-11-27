@@ -369,4 +369,5 @@ npm run unpack -- build/libwork/pack/foo.lib -o build/libwork/unpack
 - [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) — cadroid 侧的 WebSocket 传输层
 - [Rhino](https://github.com/mozilla/rhino) — Android 脚本引擎
 - [quickjs-kt](https://github.com/dokar3/quickjs-kt) — Android QuickJS 绑定，侧载加速 worker（Apache-2.0）
+- [CHelper](https://github.com/Yancey2023/CHelper) — 基岩版命令补全内核，CA 集成其 Core / Compose 代码（GPL-3.0），感谢 Yancey2023 与上游贡献者
 

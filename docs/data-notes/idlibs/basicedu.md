@@ -15,7 +15,7 @@ UUID：8a4cc227-66f4-455c-9be4-7f988f408696
   - `author` —— 作者
   - `description` —— 一句话说明这个库包含什么、什么时候该启用
   - `uuid` —— 全局唯一标识，版本更新/去重都靠它，不要改
-  - `version` —— 版本号数组 [major, minor, patch, build]（当前 3 项）
+  - `version` —— 版本号数组 `[major, minor, patch, build]`（当前 3 项）
   - `require` —— 依赖的其他命令库 uuid 列表，加载前会先加载它们（当前 0 项）
   - `tutorials` —— 教程条目（只有教程类命令库才有）（当前 2 项）
 

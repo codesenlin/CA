@@ -25,7 +25,7 @@ CA 的可选扩展统一放在 `extensions/` 下，由 [extensions.json](extensi
 | 名称 | 目录 | 用途 |
 | --- | --- | --- |
 | `caaccel` | `extensions/caaccel` | Kotlin/JVM 加速库 |
-| `chelper` | `extensions/chelper` | CHelper-Core 解析内核与文档 |
+| `chelper` | `extensions/CHelper` | CHelper-Core 解析内核与文档 |
 | `myagent` | `extensions/myagent` | MyAgent WebSocket 服务端 |
 | `pews-api` | `extensions/pews-api` | PEWS-API WebSocket 协议库（jar） |
 

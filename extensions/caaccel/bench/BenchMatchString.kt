@@ -18,6 +18,7 @@ object BenchMatchString {
     private const val WARMUP = 20
 
     @JvmStatic
+    @Suppress("UNUSED_PARAMETER")
     fun main(args: Array<String>) {
         val list = ArrayList<String>()
         val map = LinkedHashMap<String, String>()
@@ -82,8 +83,8 @@ object BenchMatchString {
             for (p in prefixes) {
                 Accel.matchString(p, list)
                 Accel.matchString(p, map)
-                fnObj.call(cx, scope, scope, arrayOf<Any?>(p, jsList, null))
-                fnObj.call(cx, scope, scope, arrayOf<Any?>(p, jsMapObj, null))
+                fnObj.call(cx, scope, scope, arrayOf(p, jsList, null))
+                fnObj.call(cx, scope, scope, arrayOf(p, jsMapObj, null))
             }
         }
 
@@ -94,7 +95,7 @@ object BenchMatchString {
         for (i in 0 until ROUNDS) {
             for (p in prefixes) {
                 var t0 = System.nanoTime()
-                fnObj.call(cx, scope, scope, arrayOf<Any?>(p, jsList, null))
+                fnObj.call(cx, scope, scope, arrayOf(p, jsList, null))
                 jsArr += System.nanoTime() - t0
 
                 t0 = System.nanoTime()
@@ -102,7 +103,7 @@ object BenchMatchString {
                 cpuArr += System.nanoTime() - t0
 
                 t0 = System.nanoTime()
-                fnObj.call(cx, scope, scope, arrayOf<Any?>(p, jsMapObj, null))
+                fnObj.call(cx, scope, scope, arrayOf(p, jsMapObj, null))
                 jsMap += System.nanoTime() - t0
 
                 t0 = System.nanoTime()

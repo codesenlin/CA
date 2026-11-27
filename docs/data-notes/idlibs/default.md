@@ -15,7 +15,7 @@ UUID：acf728c5-dd5d-4a38-b43d-7c4f18149fbd
   - `author` —— 作者
   - `description` —— 一句话说明这个库包含什么、什么时候该启用
   - `uuid` —— 全局唯一标识，版本更新/去重都靠它，不要改
-  - `version` —— 版本号数组 [major, minor, patch, build]（当前 4 项）
+  - `version` —— 版本号数组 `[major, minor, patch, build]`（当前 4 项）
   - `require` —— 依赖的其他命令库 uuid 列表，加载前会先加载它们（当前 0 项）
   - `minSupportVer` —— 要求的最低游戏版本
   - `minCAVersion` —— 要求的最低命令助手版本（日期串）

@@ -4,6 +4,7 @@ import top.projectxero.ca.accel.Accel
 /** 新增加速点的等价性用例 */
 object MoreAccelTest {
     @JvmStatic
+    @Suppress("UNUSED_PARAMETER")
     fun main(args: Array<String>) {
         // compareVersionArray：与 JS 实现逐项对齐
         check(Accel.compareVersionArray(intArrayOf(1, 2, 3), intArrayOf(1, 2, 10)) == -1, "1.2.3 < 1.2.10")
@@ -14,7 +15,7 @@ object MoreAccelTest {
 
         // classify：精确命中 / 模糊命中 / 不命中
         val keys = arrayOf<String?>("block", "block_state", "item", "minecraft:stone")
-        val descs = arrayOf<String?>("方块", "方块状态", "物品", null)
+        val descs = arrayOf("方块", "方块状态", "物品", null)
         val f = Accel.classify(keys, descs, "block")
         check(f[0] == 1, "'block' 精确命中（ps == e）")
         check(f[1] == 2, "'block_state' 模糊命中（e 含 ps）")
@@ -47,7 +48,7 @@ object MoreAccelTest {
         check(r4.flags[0] == 2 && r4.flags[1] == 2 && !r4.canFinish, "classifyArray 空前缀全部前缀命中")
 
         // filterIDTexts：缓存 ID 文本 + 前缀过滤（与 CA.filterIDList 的语义对齐）
-        Accel.setIDTexts(arrayOf<String?>("minecraft:stone", "minecraft:dirt", "item:apple", null, "minecraft:stone_block"))
+        Accel.setIDTexts(arrayOf("minecraft:stone", "minecraft:dirt", "item:apple", null, "minecraft:stone_block"))
         val ids = Accel.filterIDTexts("minecraft")
         check(ids.size == 3 && ids[0] == 0 && ids[1] == 1 && ids[2] == 4, "filterIDTexts 前缀命中")
         val empty = Accel.filterIDTexts("")
@@ -56,8 +57,8 @@ object MoreAccelTest {
 
         // matchCommandNames：命令表缓存 + 名称/描述匹配 + 排序
         Accel.setCommandSnapshot(
-            arrayOf<String?>("block", "block_state", "item", "minecraft:stone"),
-            arrayOf<String?>("方块", "方块状态", "物品", "方块"),
+            arrayOf("block", "block_state", "item", "minecraft:stone"),
+            arrayOf("方块", "方块状态", "物品", "方块"),
         )
         val cmds = Accel.matchCommandNames("block")
         check(cmds.size == 2 && "block" == cmds[0] && "block_state" == cmds[1], "matchCommandNames 名称匹配并排序")
@@ -65,7 +66,7 @@ object MoreAccelTest {
         check(Accel.matchCommandNames("zzz").isEmpty(), "matchCommandNames 无命中")
 
         // filterTexts：建议列表缓存过滤
-        Accel.setFilterTexts(arrayOf<String?>("minecraft:stone", "minecraft:dirt", "item:apple", null))
+        Accel.setFilterTexts(arrayOf("minecraft:stone", "minecraft:dirt", "item:apple", null))
         val keep = Accel.filterTexts("minecraft")
         check(keep.size == 4 && keep[0] && keep[1] && !keep[2] && !keep[3], "filterTexts 命中与 null 处理")
         val keepAll = Accel.filterTexts("")
@@ -73,15 +74,15 @@ object MoreAccelTest {
 
         // matchCached：数组/对象两种模式与 matchString 等价
         val list = arrayListOf("apple", "banana", "apricot")
-        Accel.setMatchSource(arrayOf<String?>("apple", "banana", "apricot"), null, false)
+        Accel.setMatchSource(arrayOf("apple", "banana", "apricot"), null, false)
         val cr = Accel.matchCached("ap")
         check(cr.inputs.size == 2 && "apple" == cr.inputs[0] && "apricot" == cr.inputs[1], "matchCached 数组模式")
         check("apple" == cr.outputs["apple"], "matchCached 数组 output")
 
         val map = linkedMapOf("apple" to "苹果", "banana" to "香蕉", "apricot" to "杏")
         Accel.setMatchSource(
-            arrayOf<String?>("apple", "banana", "apricot"),
-            arrayOf<String?>("苹果", "香蕉", "杏"),
+            arrayOf("apple", "banana", "apricot"),
+            arrayOf("苹果", "香蕉", "杏"),
             true,
         )
         val cm = Accel.matchCached("ap")

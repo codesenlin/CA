@@ -26,7 +26,7 @@
 | [chelper-engine.md](chelper-engine.md) | CHelper 内核接入、引擎互斥与候选回写约定 |
 | [../extensions/README.md](../extensions/README.md) | 扩展目录、清单状态与产物路径 |
 | [../extensions/pews-api/MANUAL-DEPS.md](../extensions/pews-api/MANUAL-DEPS.md) | PEWS-API 普通 jar 的手动依赖 |
-| [../extensions/chelper/compose/README.md](../extensions/chelper/compose/README.md) | CHelper Android AAR 独立构建 |
+| [../extensions/CHelper/Compose/README.md](../extensions/CHelper/Compose/README.md) | CHelper Android AAR 独立构建 |
 
 ## 数据
 

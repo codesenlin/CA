@@ -13,7 +13,7 @@ CHelper-Core                  C++23 内核
   ├─ 补全建议、语法高亮、错误定位
   └─ .cpack 资源包
 
-CHelper Android AAR           extensions/chelper/compose
+CHelper Android AAR           extensions/CHelper/Compose
   ├─ yancey.chelper.core     JNI 包装类（CHelperCore / CommandContext）
   ├─ CHelperBridge.kt        query / probe / applySuggestion
   └─ jni/<abi>/*.so          arm64-v8a / armeabi-v7a / x86 / x86_64 / riscv64
@@ -169,12 +169,12 @@ Core 在 `? ` 之后仍可能给出 `?` 候选。直接应用会得到：
 - 所有 ABI 显式使用 `-Wl,-z,max-page-size=16384`
 - 第三方依赖：fmt、utfcpp、xxHash、unordered_dense、glaze、spdlog
 
-CA 当前使用 GPL-3.0 的 CHelper-Core 源码（位于 `extensions/chelper/core`）；不要只替换 `.so` 而不记录对应的 Core/JNI 改动。
+CA 当前使用 GPL-3.0 的 CHelper-Core 源码（位于 `extensions/CHelper/Core`）；不要只替换 `.so` 而不记录对应的 Core/JNI 改动。
 
 ### 6.2 编译 Android 内核
 
 ```sh
-cmake -S extensions/chelper/core -B build/android \
+cmake -S extensions/CHelper/Core -B build/android \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a \
   -DANDROID_PLATFORM=android-21 \
@@ -199,14 +199,14 @@ CA/build/extensions/chelper/<abi>/libCHelperAndroid.so
 ### 6.3 AAR 构建
 
 ```bash
-cd extensions/chelper/compose
+cd extensions/CHelper/Compose
 ANDROID_HOME=/home/forest/Android/Sdk ./gradlew assembleRelease
 ```
 
 产物：
 
 ```text
-extensions/chelper/compose/build/outputs/aar/chelper-aar-release.aar
+extensions/CHelper/Compose/build/outputs/aar/chelper-aar-release.aar
 ```
 
 手动放到 cadroid：

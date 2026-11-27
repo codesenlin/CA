@@ -51,7 +51,7 @@ sourceSets["bench"].apply {
 configurations.matching { it.name.startsWith("bench") && it.isCanBeResolved }.configureEach {
     attributes {
         attribute(
-            org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE,
+            TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE,
             17,
         )
     }
@@ -62,9 +62,16 @@ tasks.jar {
     destinationDirectory.set(rootProject.layout.projectDirectory.dir("build"))
 }
 
+// caaccel 的测试都是带 main 的独立程序，由 caaccelTest 驱动；禁用空的 JUnit test 任务。
+tasks.named("test") {
+    enabled = false
+}
+
 val testClassNames = listOf("AccelTest", "MatchStringTest", "MoreAccelTest")
 val caaccelTestTasks = testClassNames.map { name ->
     tasks.register<JavaExec>("run$name") {
+        description = "运行 CAAccel 测试：$name"
+        group = "verification"
         classpath = sourceSets["test"].runtimeClasspath
         mainClass.set(name)
     }
