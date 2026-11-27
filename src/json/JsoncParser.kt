@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.json
 
 import ca.kotlin.core.*
@@ -133,7 +135,7 @@ private const val JP_TRIVIA = 15
 
 private fun jpIsWhiteSpace(code: Int): Boolean = code == 32 || code == 9
 private fun jpIsLineBreak(code: Int): Boolean = code == 10 || code == 13
-private fun jpIsDigit(code: Int): Boolean = code >= 48 && code <= 57
+private fun jpIsDigit(code: Int): Boolean = code in 48..57
 
 private fun jpIsUnknownContentCharacter(code: Int): Boolean {
     if (jpIsWhiteSpace(code) || jpIsLineBreak(code)) return false
@@ -154,7 +156,7 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
         get() = pos - tokenOffset
 
     private fun charCodeAt(index: Int): Int {
-        if (index < 0 || index >= length) return -1
+        if (index !in 0..<length) return -1
         return text.charCodeAt(index) as Int
     }
 
@@ -163,12 +165,12 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
         var result = 0
         while (digits < count || !exact) {
             val ch = charCodeAt(pos)
-            if (ch >= 48 && ch <= 57) {
-                result = result * 16 + ch - 48
-            } else if (ch >= 65 && ch <= 70) {
-                result = result * 16 + ch - 65 + 10
-            } else if (ch >= 97 && ch <= 102) {
-                result = result * 16 + ch - 97 + 10
+            result = if (ch in 48..57) {
+                result * 16 + ch - 48
+            } else if (ch in 65..70) {
+                result * 16 + ch - 65 + 10
+            } else if (ch in 97..102) {
+                result * 16 + ch - 97 + 10
             } else {
                 break
             }
@@ -218,18 +220,18 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
         var start = pos
         while (true) {
             if (pos >= length) {
-                result = result + text.substring(start, pos)
+                result += text.substring(start, pos)
                 scanError = 2
                 break
             }
             val ch = charCodeAt(pos)
             if (ch == 34) {
-                result = result + text.substring(start, pos)
+                result += text.substring(start, pos)
                 pos++
                 break
             }
             if (ch == 92) {
-                result = result + text.substring(start, pos)
+                result += text.substring(start, pos)
                 pos++
                 if (pos >= length) {
                     scanError = 2
@@ -238,18 +240,18 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
                 val ch2 = charCodeAt(pos)
                 pos++
                 when (ch2) {
-                    34 -> result = result + "\""
-                    92 -> result = result + "\\"
-                    47 -> result = result + "/"
-                    98 -> result = result + "\b"
-                    102 -> result = result + "\u000C"
-                    110 -> result = result + "\n"
-                    114 -> result = result + "\r"
-                    116 -> result = result + "\t"
+                    34 -> result += "\""
+                    92 -> result += "\\"
+                    47 -> result += "/"
+                    98 -> result += "\b"
+                    102 -> result += "\u000C"
+                    110 -> result += "\n"
+                    114 -> result += "\r"
+                    116 -> result += "\t"
                     117 -> {
                         val ch3 = scanHexDigits(4, true)
                         if (ch3 >= 0) {
-                            result = result + jpFromCharCode(ch3)
+                            result += jpFromCharCode(ch3)
                         } else {
                             scanError = 4
                         }
@@ -259,9 +261,9 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
                 start = pos
                 continue
             }
-            if (ch >= 0 && ch <= 0x1f) {
+            if (ch in 0..0x1f) {
                 if (jpIsLineBreak(ch)) {
-                    result = result + text.substring(start, pos)
+                    result += text.substring(start, pos)
                     scanError = 2
                     break
                 } else {
@@ -287,7 +289,7 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
         if (jpIsWhiteSpace(code)) {
             do {
                 pos++
-                value = value + jpFromCharCode(code)
+                value += jpFromCharCode(code)
                 code = charCodeAt(pos)
             } while (jpIsWhiteSpace(code))
             token = JP_TRIVIA
@@ -295,10 +297,10 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
         }
         if (jpIsLineBreak(code)) {
             pos++
-            value = value + jpFromCharCode(code)
+            value += jpFromCharCode(code)
             if (code == 13 && charCodeAt(pos) == 10) {
                 pos++
-                value = value + "\n"
+                value += "\n"
             }
             token = JP_LINE_BREAK
             return JP_LINE_BREAK
@@ -378,24 +380,24 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
                     token = JP_BLOCK_COMMENT
                     return JP_BLOCK_COMMENT
                 }
-                value = value + jpFromCharCode(code)
+                value += jpFromCharCode(code)
                 pos++
                 token = JP_UNKNOWN
                 return JP_UNKNOWN
             }
             45 -> {
-                value = value + jpFromCharCode(code)
+                value += jpFromCharCode(code)
                 pos++
                 if (pos == length || !jpIsDigit(charCodeAt(pos))) {
                     token = JP_UNKNOWN
                     return JP_UNKNOWN
                 }
-                value = value + scanNumber()
+                value += scanNumber()
                 token = JP_NUMBER
                 return JP_NUMBER
             }
             in 48..57 -> {
-                value = value + scanNumber()
+                value += scanNumber()
                 token = JP_NUMBER
                 return JP_NUMBER
             }
@@ -421,7 +423,7 @@ private class JsoncScanner(private val text: dynamic, private val length: Int) {
                     token = JP_UNKNOWN
                     return JP_UNKNOWN
                 }
-                value = value + jpFromCharCode(code)
+                value += jpFromCharCode(code)
                 pos++
                 token = JP_UNKNOWN
                 return JP_UNKNOWN
@@ -809,7 +811,7 @@ private fun jpBuildDocument(
 private fun jpContains(node: dynamic, offset: Int, includeRightBound: Boolean): Boolean {
     val start = node.offset as Int
     val end = start + (node.length as Int)
-    return (offset >= start && offset < end) || (includeRightBound && offset == end)
+    return (offset in start..<end) || (includeRightBound && offset == end)
 }
 
 private fun jpChildrenOf(node: dynamic): dynamic {

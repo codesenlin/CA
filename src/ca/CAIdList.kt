@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -381,14 +383,10 @@ private fun caIdDrawText(
 
 private fun caIdGetDonateImage(api: dynamic, self: dynamic, width: dynamic, o: dynamic): dynamic {
     var bmp: dynamic
-    var cv: dynamic
     val pt1 = caIdNewPaint()
     var pt2: dynamic
     var pt3: dynamic
     var totalHeight: dynamic = 0
-    var fontHeight1: dynamic
-    var fontHeight2: dynamic
-    var fontHeight3: dynamic
     var textHeight1: dynamic
     // 原实现先把 footerHeight 设为 0.1 * width，text3 存在时才覆盖；这里保持同一初值。
     var footerHeight: dynamic = caIdMul(0.1, width)
@@ -398,29 +396,28 @@ private fun caIdGetDonateImage(api: dynamic, self: dynamic, width: dynamic, o: d
     val qr = caIdBitmapCreate(
         caIdMul(width, 0.8), caIdMul(width, 0.8), js("G.Bitmap.Config.ARGB_8888")
     )
-    var drawable: dynamic
-    if (caIdLooseEq(MapScript.host, "Android")) {
-        drawable = js("ctx").getResources().getDrawable(
-                com.xero.ca.R.drawable.icon, js("ctx").getTheme()
-            )
+    var drawable: dynamic = if (caIdLooseEq(MapScript.host, "Android")) {
+        js("ctx").getResources().getDrawable(
+            com.xero.ca.R.drawable.icon, js("ctx").getTheme()
+        )
     } else {
-        drawable = js("new G.ColorDrawable(G.Color.BLACK)")
+        js("new G.ColorDrawable(G.Color.BLACK)")
     }
     api.drawQRCode(qr, o.qrCode, caIdDrawableDecorator(drawable))
     pt1.setAntiAlias(true)
     pt1.setTextAlign(js("G.Paint.Align.CENTER"))
     js("IntColor").Paint.setColor(pt1, js("G.Color.BLACK"))
     pt1.setTextSize(caIdMul(0.1, width))
-    fontHeight1 = caIdSub(pt1.descent(), pt1.ascent())
+    var fontHeight1: dynamic = caIdSub(pt1.descent(), pt1.ascent())
     textHeight1 = self.getTextHeight(text1, caIdMul(width, 0.6), pt1, 0, 0)
     totalHeight = caIdAdd(totalHeight, caIdAdd(textHeight1, fontHeight1))
     pt2 = caIdNewPaintCopy(pt1)
     js("IntColor").Paint.setColor(pt2, js("G.Color.GRAY"))
     pt2.setTextSize(caIdMul(0.07, width))
-    fontHeight2 = caIdSub(pt2.descent(), pt2.ascent())
+    var fontHeight2: dynamic = caIdSub(pt2.descent(), pt2.ascent())
     pt3 = caIdNewPaintCopy(pt2)
     pt3.setTextSize(caIdMul(0.05, width))
-    fontHeight3 = caIdSub(pt3.descent(), pt3.ascent())
+    var fontHeight3: dynamic = caIdSub(pt3.descent(), pt3.ascent())
     if (caIdTruthy(text2)) {
         totalHeight = caIdAdd(
             totalHeight,
@@ -441,7 +438,7 @@ private fun caIdGetDonateImage(api: dynamic, self: dynamic, width: dynamic, o: d
         caIdAdd(caIdAdd(totalHeight, caIdMul(width, 0.8)), footerHeight),
         js("G.Bitmap.Config.ARGB_8888")
     )
-    cv = caIdNewCanvas(bmp)
+    var cv: dynamic = caIdNewCanvas(bmp)
     js("IntColor").Canvas.drawColor(cv, js("new java.lang.Integer(G.Color.WHITE)"))
     self.drawText(
         cv, text1, caIdMul(0.5, width), caIdSub(caIdMul(fontHeight1, 0.5), pt1.ascent()),
@@ -476,11 +473,9 @@ private fun caIdShowDonateDialog(self: dynamic, api: dynamic, donateMethods: dyn
     js("G").ui({
         try {
             var layout: dynamic
-            var scr: dynamic
             var text: dynamic
             var img: dynamic
             var save: dynamic
-            var exit: dynamic
             var popup: dynamic = js("undefined")
             var imgSaved = false
             if (!caIdTruthy(self.getDonateImage)) {
@@ -499,7 +494,7 @@ private fun caIdShowDonateDialog(self: dynamic, api: dynamic, donateMethods: dyn
                 }
             }
             var bmp = self.getDonateImage(caIdMul(240, js("G.dp")), donateMethods[0])
-            scr = caIdNewScrollView()
+            var scr: dynamic = caIdNewScrollView()
             js("Common").applyStyle(scr, "message_bg")
             layout = caIdNewLinearLayout()
             layout.setOrientation(js("G.LinearLayout.VERTICAL"))
@@ -522,7 +517,7 @@ private fun caIdShowDonateDialog(self: dynamic, api: dynamic, donateMethods: dyn
                     try {
                         val saved = js("ScriptInterface").saveImageToPictures(bmp, "ca_donate.png")
                         if (!caIdTruthy(saved)) throw js("java.lang.IllegalStateException")("save failed")
-                        js("Common").toast("图片已保存至" + saved)
+                        js("Common").toast("图片已保存至$saved")
                         imgSaved = true
                     } catch (e: dynamic) {
                         js("Common").toast(caIdAdd("图片保存失败\n", e))
@@ -556,7 +551,7 @@ private fun caIdShowDonateDialog(self: dynamic, api: dynamic, donateMethods: dyn
             save.setPadding(caIdDp(10), caIdDp(10), caIdDp(10), 0)
             js("Common").applyStyle(save, "textview_prompt", 2)
             layout.addView(save)
-            exit = caIdNewTextView()
+            var exit: dynamic = caIdNewTextView()
             exit.setLayoutParams(caIdNewLinearParams(-1, -2))
             exit.setText("关闭")
             exit.setGravity(js("G.Gravity.CENTER"))
@@ -574,8 +569,8 @@ private fun caIdShowDonateDialog(self: dynamic, api: dynamic, donateMethods: dyn
             layout.addView(exit)
             scr.addView(layout)
             popup = js("PopupPage").showDialog("ca.DonateDialog", scr, -2, -2)
-            popup.on("exit", { ->
-                img.postDelayed({ ->
+            popup.on("exit", {
+                img.postDelayed({
                     try {
                         img.setImageDrawable(null)
                         bmp.recycle()
@@ -625,9 +620,8 @@ private fun caIdBuildIDList(api: dynamic, list: dynamic): dynamic {
     var tSort: dynamic = t0
     var tSync: dynamic = t0
     var tAll: dynamic = t0
-    val cur = list
     val seen = caIdObjectCreateNull()
-    var ids = js("[]")
+    val ids = js("[]")
     var texts = js("[]")
     var cacheKey: dynamic = js("null")
     val lib = api.IntelliSense.library
@@ -660,10 +654,10 @@ private fun caIdBuildIDList(api: dynamic, list: dynamic): dynamic {
         }
     }
     var i = 0
-    val curCount = caIdLength(cur)
+    val curCount = caIdLength(list)
     while (i < curCount) {
-        if (!caIdInstanceOf(cur[i], js("Object"))) {
-            cur[i] = api.IntelliSense.library.enums[cur[i]]
+        if (!caIdInstanceOf(list[i], js("Object"))) {
+            list[i] = api.IntelliSense.library.enums[list[i]]
         }
         i++
     }
@@ -674,9 +668,9 @@ private fun caIdBuildIDList(api: dynamic, list: dynamic): dynamic {
     var ks: dynamic = js("null")
     var id: dynamic = js("null")
     i = 0
-    val resolveCount = caIdLength(cur)
+    val resolveCount = caIdLength(list)
     while (i < resolveCount) {
-        e = cur[i]
+        e = list[i]
         if (!caIdLooseUndefined(e)) {
             if (caIdIsArray(e)) {
                 j = 0
@@ -859,7 +853,7 @@ private fun caIdPrewarmIDList(api: dynamic) {
     if (caIdTruthy(api.Library) && caIdTruthy(api.Library.loadingStatus)) {
         api._idListPrewarmRetry = caIdAdd(caIdOr(api._idListPrewarmRetry, 0), 1)
         if (caIdGt(api._idListPrewarmRetry, 20)) return
-        js("gHandler").postDelayed(caIdNewRunnable({ ->
+        js("gHandler").postDelayed(caIdNewRunnable({
             try {
                 api.prewarmIDList()
             } catch (e: dynamic) {
@@ -888,7 +882,7 @@ private fun caIdPrewarmIDList(api: dynamic) {
         }
         if (!caIdTruthy(caIdLength(names))) return
         val key = api.idListCacheKey(names)
-        js("Threads").run({ ->
+        js("Threads").run({
             val t0 = caIdNow()
             try {
                 val disk = api.loadIDListDiskCache(key)
@@ -1144,7 +1138,7 @@ private fun caIdGetTip(api: dynamic): dynamic {
 
 fun installCaIdList(api: dynamic) {
     // 顺序与原对象字面量一致，方便对照 API key。
-    api.checkFeatures = { ->
+    api.checkFeatures = {
         caIdCheckFeatures(api)
         js("undefined")
     }
@@ -1166,14 +1160,14 @@ fun installCaIdList(api: dynamic) {
         js("undefined")
     }
     api.buildIDList = { list: dynamic -> caIdBuildIDList(api, list) }
-    api.idListCachePath = { -> caIdIdListCachePath() }
+    api.idListCachePath = { caIdIdListCachePath() }
     api.idListCacheKey = { names: dynamic -> caIdIdListCacheKey(api, names) }
     api.loadIDListDiskCache = { key: dynamic -> caIdLoadIDListDiskCache(api, key) }
     api.saveIDListDiskCache = { key: dynamic, built: dynamic ->
         caIdSaveIDListDiskCache(api, key, built)
         js("undefined")
     }
-    api.prewarmIDList = { ->
+    api.prewarmIDList = {
         caIdPrewarmIDList(api)
         js("undefined")
     }
@@ -1185,5 +1179,5 @@ fun installCaIdList(api: dynamic) {
     }
 
     api.SpecialTips = caIdSpecialTips()
-    api.getTip = { -> caIdGetTip(api) }
+    api.getTip = { caIdGetTip(api) }
 }

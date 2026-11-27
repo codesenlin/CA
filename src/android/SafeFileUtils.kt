@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.android
 
 import ca.kotlin.core.*
@@ -35,7 +37,7 @@ fun installSafeFileUtils() {
         val result = safeApi.readText(file, null)
         if (result != null) {
             try {
-                js("eval")("(" + result + ")")
+                js("eval")("($result)")
             } catch (e: dynamic) { js("Log").e(e); defaultValue }
         } else defaultValue
     }

@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.network
 
 import ca.kotlin.core.*
@@ -92,18 +94,18 @@ private fun upCleanCache() {
 private fun upGetVersionInfo(): dynamic {
     if (upTruthy(updaterApi.checking)) return "正在检查版本……"
     if (!upTruthy(updaterApi.latest)) return "版本：" + js("BuildConfig").date
-    if (updaterApi.updateFlag > 0) {
-        return "更新：" + js("BuildConfig").date + " -> " + updaterApi.latest
+    return if (updaterApi.updateFlag > 0) {
+        "更新：" + js("BuildConfig").date + " -> " + updaterApi.latest
     } else if (updaterApi.updateFlag == 0) {
-        return "您使用的是最新版本"
+        "您使用的是最新版本"
     } else {
-        return "Beta版本：" + js("BuildConfig").date
+        "Beta版本：" + js("BuildConfig").date
     }
 }
 
 private fun upCheckUpdate(statusListener: dynamic, silently: dynamic): dynamic {
     if (!upTruthy(updaterApi.sources) || !upTruthy(updaterApi.sources.content) ||
-        !(upLength(updaterApi.sources.content) > 0)
+        upLength(updaterApi.sources.content) <= 0
     ) {
         if (upTruthy(statusListener)) statusListener("completed", 0)
         if (!upTruthy(silently)) js("Common").toast("未配置更新源")
@@ -121,7 +123,7 @@ private fun upCheckUpdate(statusListener: dynamic, silently: dynamic): dynamic {
                 updaterApi.checking = false
                 if (upTruthy(err)) {
                     if (upTruthy(statusListener)) statusListener("errorGetInfo", err)
-                    js("Common").toast("检测更新失败，请检查网络连接\n(" + err + ")")
+                    js("Common").toast("检测更新失败，请检查网络连接\n($err)")
                 } else {
                     val flag = upDateParse(info.version) - upDateParse(js("BuildConfig").date)
                     updaterApi.latest = info.version
@@ -210,7 +212,7 @@ private fun upShowUpdateDialog(info: dynamic, callback: dynamic) {
                 js("NetworkUtils").download(info.hotfix.sign, js("MapScript").baseDir + "core.sign")
                 js("Common").toast("更新成功，将在下次启动时生效")
             } catch (e: dynamic) {
-                js("Common").toast("下载更新失败\n" + e)
+                js("Common").toast("下载更新失败\n$e")
             }
             cb()
             js("undefined")
@@ -308,7 +310,7 @@ private fun upChooseUpdateSource(info: dynamic, callback: dynamic) {
         try {
             js("AndroidBridge").startActivity(upOpenUrlJs(d[i].description))
         } catch (e: dynamic) {
-            js("Common").toast("打开链接失败\n" + e)
+            js("Common").toast("打开链接失败\n$e")
         }
         js("undefined")
     }, true, callback)
@@ -317,13 +319,13 @@ private fun upChooseUpdateSource(info: dynamic, callback: dynamic) {
 private fun upGetBetaVersionInfo(): dynamic {
     val snapshotVer = updaterApi.getSnapshotVersion()
     if (upTruthy(updaterApi.checkingBeta)) return "正在检查版本……"
-    if (!upTruthy(updaterApi.latestBeta)) return "版本：" + snapshotVer
-    if (updaterApi.updateFlagBeta > 0) {
-        return "更新：" + snapshotVer + " -> " + updaterApi.latest
+    if (!upTruthy(updaterApi.latestBeta)) return "版本：$snapshotVer"
+    return if (updaterApi.updateFlagBeta > 0) {
+        "更新：" + snapshotVer + " -> " + updaterApi.latest
     } else if (updaterApi.updateFlagBeta == 0) {
-        return "您使用的是最新版本"
+        "您使用的是最新版本"
     } else {
-        return "Beta版本：" + snapshotVer
+        "Beta版本：$snapshotVer"
     }
 }
 
@@ -341,7 +343,7 @@ private fun upGetSnapshotVersion(): dynamic {
 
 private fun upCheckUpdateBeta(statusListener: dynamic, silently: dynamic): dynamic {
     if (!upTruthy(updaterApi.betaSources) || !upTruthy(updaterApi.betaSources.content) ||
-        !(upLength(updaterApi.betaSources.content) > 0)
+        upLength(updaterApi.betaSources.content) <= 0
     ) {
         if (upTruthy(statusListener)) statusListener("completed", 0)
         if (!upTruthy(silently)) js("Common").toast("未配置更新源")
@@ -360,7 +362,7 @@ private fun upCheckUpdateBeta(statusListener: dynamic, silently: dynamic): dynam
                 updaterApi.checkingBeta = false
                 if (upTruthy(err)) {
                     if (upTruthy(statusListener)) statusListener("errorGetInfo", err)
-                    js("Common").toast("检测更新失败，请检查网络连接\n(" + err + ")")
+                    js("Common").toast("检测更新失败，请检查网络连接\n($err)")
                 } else {
                     val flag = upDateParse(info.version) - upDateParse(snapshotVer)
                     updaterApi.latestBeta = info.version
@@ -373,7 +375,7 @@ private fun upCheckUpdateBeta(statusListener: dynamic, silently: dynamic): dynam
                         })
                     } else if (!upTruthy(silently)) {
                         if (flag == 0) {
-                            js("Common").toast("当前已经是最新Beta版本：" + snapshotVer)
+                            js("Common").toast("当前已经是最新Beta版本：$snapshotVer")
                         } else {
                             js("Common").toast(
                                 "目前没有更新的Beta版本，您可以在设置中关闭Beta计划以查看是否有更新的正式版"
@@ -409,7 +411,7 @@ private fun upShowBetaUpdateDialog(info: dynamic, callback: dynamic) {
             } catch (e: dynamic) {
                 js("Log").e(e)
                 error = e
-                js("Common").toast("下载更新失败\n" + e)
+                js("Common").toast("下载更新失败\n$e")
             }
             if (upTruthy(error)) updaterApi.cleanBetaFiles()
             if (upTruthy(cb)) cb(error)
@@ -540,15 +542,19 @@ private fun upShowNewVersionInfo(oldVer: dynamic) {
 }
 
 private fun upVariantLabel(): dynamic {
-    val variants = js("BuildConfig").variants
-    return if (variants == "release") {
-        "正式版本"
-    } else if (variants == "snapshot") {
-        "快照版本"
-    } else if (variants == "debug") {
-        "调试版本"
-    } else {
-        variants
+    return when (val variants = js("BuildConfig").variants) {
+        "release" -> {
+            "正式版本"
+        }
+        "snapshot" -> {
+            "快照版本"
+        }
+        "debug" -> {
+            "调试版本"
+        }
+        else -> {
+            variants
+        }
     }
 }
 
@@ -599,7 +605,7 @@ private fun upInitialize() {
     if (upIsConnected()) {
         if (js("BuildConfig").variants == "release") {
             if (!upTruthy(js("CA").settings.skipCheckUpdate) &&
-                !(js("CA").settings.nextCheckUpdate > upNow())
+                js("CA").settings.nextCheckUpdate <= upNow()
             ) {
                 updaterApi.checkUpdate({ statusMsg: dynamic ->
                     if (statusMsg == "completed") {
@@ -619,7 +625,7 @@ private fun upInitialize() {
 fun installUpdater() {
     updaterApi.toChineseDate = { d: dynamic -> upToChineseDate(d) }
     updaterApi.toAnchor = { title: dynamic, url: dynamic ->
-        "<a href=\"" + url + "\">" + title + "</a>"
+        "<a href=\"$url\">$title</a>"
     }
     updaterApi.queryFromSources = { sources: dynamic -> upQueryFromSources(sources) }
     updaterApi.getUpdateInfo = { source: dynamic, callback: dynamic ->

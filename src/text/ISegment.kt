@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.text
 
 import ca.kotlin.core.*
@@ -182,7 +184,7 @@ private fun isegAlignStringEnd(s: dynamic, len: dynamic, char: dynamic): dynamic
     var t: dynamic = ""
     var i = len - isegRawLength(s)
     while (i > 0) {
-        t = t + char
+        t += char
         i -= 1
     }
     return t + s
@@ -194,7 +196,7 @@ private fun isegIsStringEOS(strStream: dynamic): Boolean {
 
 private fun isegReadStreamStr(strStream: dynamic): dynamic {
     val c = isegCharAt(strStream.str, strStream.cur)
-    strStream.cur = strStream.cur + 1
+    strStream.cur += 1
     return c
 }
 
@@ -220,7 +222,7 @@ private fun isegReadLenientString(strStream: dynamic, options: dynamic): dynamic
     val endchars = if (isegTruthy(options.endChars)) options.endChars else ""
     while (strStream.cur < isegLength(strStream.str)) {
         val c = isegCharAt(strStream.str, strStream.cur)
-        strStream.cur = strStream.cur + 1
+        strStream.cur += 1
         when (state) {
             0 -> {
                 if (isegStrictEq(c, "\\")) {
@@ -264,7 +266,7 @@ private fun isegReadLenientString(strStream: dynamic, options: dynamic): dynamic
             }
             else -> {
                 hex = hex * 16 + isegParseIntHexJs(c)
-                hexn = hexn - 1
+                hexn -= 1
                 if (hexn <= 0) {
                     r.push(isegFromCharCodeJs(hex))
                     state = 0

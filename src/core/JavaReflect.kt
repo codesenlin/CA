@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.core
 
 
@@ -44,7 +46,7 @@ private fun parseClass(type: dynamic): dynamic {
         if (s == "void") return js("java.lang.Void").TYPE
         if (s.length >= 2 && s.substring(s.length - 2) == "[]") return parseArrayDefinition(s)
         if (!s.contains("$")) return guessSubclass(s)
-        throw js("new Error")("Unable to parse \"" + s + "\" to class")
+        throw js("new Error")("Unable to parse \"$s\" to class")
     }
     if (isClassType(type)) return type
     if (hasArrayOfJs(type)) return arrayClass(type.arrayOf, type.dimensions)
@@ -70,7 +72,7 @@ private fun guessSubclass(className: String): dynamic {
             return js("java.lang.Class").forName(parts.subList(0, i).joinToString(".") + "$" + parts.subList(i, parts.size).joinToString("$"), true, js("ctx").getClassLoader())
         } catch (e: dynamic) { }
     }
-    throw js("new Error")("Unable to parse \"" + className + "\" to class")
+    throw js("new Error")("Unable to parse \"$className\" to class")
 }
 
 private fun arrayClass(arrayOf: dynamic, dimensions: dynamic): dynamic {
@@ -84,15 +86,15 @@ private fun arrayClass(arrayOf: dynamic, dimensions: dynamic): dynamic {
         i++
     }
     if (comp.isPrimitive()) {
-        when {
-            comp.equals(js("java.lang.Boolean").TYPE) -> str += "Z"
-            comp.equals(js("java.lang.Byte").TYPE) -> str += "B"
-            comp.equals(js("java.lang.Character").TYPE) -> str += "C"
-            comp.equals(js("java.lang.Double").TYPE) -> str += "D"
-            comp.equals(js("java.lang.Float").TYPE) -> str += "F"
-            comp.equals(js("java.lang.Integer").TYPE) -> str += "I"
-            comp.equals(js("java.lang.Long").TYPE) -> str += "J"
-            comp.equals(js("java.lang.Short").TYPE) -> str += "S"
+        str += when {
+            comp.equals(js("java.lang.Boolean").TYPE) -> "Z"
+            comp.equals(js("java.lang.Byte").TYPE) -> "B"
+            comp.equals(js("java.lang.Character").TYPE) -> "C"
+            comp.equals(js("java.lang.Double").TYPE) -> "D"
+            comp.equals(js("java.lang.Float").TYPE) -> "F"
+            comp.equals(js("java.lang.Integer").TYPE) -> "I"
+            comp.equals(js("java.lang.Long").TYPE) -> "J"
+            comp.equals(js("java.lang.Short").TYPE) -> "S"
             else -> throw js("new Error")("Component type cannot be void")
         }
     } else if (comp.isArray()) {
@@ -187,10 +189,22 @@ fun installJavaReflect() {
 
     jrApi.constructor = { clazz: dynamic, argTypes: dynamic -> makeConstructor(clazz, argTypes, false) }
     jrApi.declaredConstructor = { clazz: dynamic, argTypes: dynamic -> makeConstructor(clazz, argTypes, true) }
-    jrApi.method = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes, false, false) }
-    jrApi.declaredMethod = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes, true, false) }
-    jrApi.staticMethod = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes, false, true) }
-    jrApi.declaredStaticMethod = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes, true, true) }
+    jrApi.method = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes,
+        declared = false,
+        static = false
+    ) }
+    jrApi.declaredMethod = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes,
+        declared = true,
+        static = false
+    ) }
+    jrApi.staticMethod = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes,
+        declared = false,
+        static = true
+    ) }
+    jrApi.declaredStaticMethod = { clazz: dynamic, methodName: dynamic, argTypes: dynamic -> makeMethod(clazz, methodName, argTypes,
+        declared = true,
+        static = true
+    ) }
     jrApi.field = { clazz: dynamic, fieldName: dynamic -> makeField(clazz, fieldName, false) }
     jrApi.declaredField = { clazz: dynamic, fieldName: dynamic -> makeField(clazz, fieldName, true) }
     jrApi.parseClass = { type: dynamic -> parseClass(type) }

@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.network
 
 import ca.kotlin.core.*
@@ -117,11 +119,10 @@ private fun pushGetIntent(post: dynamic): dynamic {
 
 private fun pushShowNotification(o: dynamic): dynamic {
     val id = pushParseInt(o.id)
-    val builder: dynamic
-    if (js("ScriptInterface").isNotificationChannelSupported()) {
-        builder = pushNewNotificationBuilder2Js(js("ctx"), pushApi.channel.id)
+    val builder: dynamic = if (js("ScriptInterface").isNotificationChannelSupported()) {
+        pushNewNotificationBuilder2Js(js("ctx"), pushApi.channel.id)
     } else {
-        builder = pushNewNotificationBuilder1Js(js("ctx"))
+        pushNewNotificationBuilder1Js(js("ctx"))
     }
     builder.setContentTitle(pushString(o.name))
     if (pushTruthy(o.desc)) builder.setContentText(pushString(o.desc))

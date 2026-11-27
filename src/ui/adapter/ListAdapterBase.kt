@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*

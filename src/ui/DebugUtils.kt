@@ -1,3 +1,5 @@
+@file:Suppress("DuplicatedCode", "LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -147,12 +149,12 @@ private fun dbgStatusListener(state: dynamic, status: dynamic, arg1: dynamic, ar
     } else if (dbgStrictEq(status, "disconnected")) {
         state.print("\n[Interactive Debug] Disconnected!")
     } else if (dbgStrictEq(status, "remoteExec")) {
-        state.print("\n[Interactive Debug] Remote:" + arg1)
+        state.print("\n[Interactive Debug] Remote:$arg1")
     } else if (dbgStrictEq(status, "log")) {
-        state.print("\n[Interactive Debug] [" + arg1 + "]" + arg2)
+        state.print("\n[Interactive Debug] [$arg1]$arg2")
     } else if (dbgStrictEq(status, "error")) {
         state.print(
-            "\n[Interactive Debug] Error: " + arg1,
+            "\n[Interactive Debug] Error: $arg1",
             dbgNewForegroundSpanJs(js("Common").theme.criticalcolor)
         )
     }
@@ -848,7 +850,7 @@ private fun dbgEvaluateTile(self: dynamic, type: dynamic, data: dynamic, tile: d
         }
     } catch (e: dynamic) {
         js("erp")(e, true)
-        js("Common").toast("快捷开关表达式计算出错，错误已保存至错误日志\n" + e)
+        js("Common").toast("快捷开关表达式计算出错，错误已保存至错误日志\n$e")
     }
     tile.label = tileScope.label
     tile.subtitle = tileScope.subtitle
@@ -866,7 +868,7 @@ private fun dbgBenchMatchString(nIn: dynamic, roundsIn: dynamic): dynamic {
         var i = 0
         val prefix = "minecraft:"
         while (i < n) {
-            a["minecraft:item_" + i] = "物品 " + i
+            a["minecraft:item_$i"] = "物品 $i"
             i++
         }
         js("Accel")._matchStringDirect("__warmup__", a, dbgObject())
@@ -893,7 +895,7 @@ private fun dbgBenchMatchString(nIn: dynamic, roundsIn: dynamic): dynamic {
         dbgLogI(msg)
         return msg
     } catch (e: dynamic) {
-        return "MatchStringBench error: " + e
+        return "MatchStringBench error: $e"
     }
 }
 
@@ -964,7 +966,7 @@ private fun dbgBenchCommandMatch(): dynamic {
         dbgLogI(out)
         return out
     } catch (e: dynamic) {
-        return "CommandMatchBench error: " + e
+        return "CommandMatchBench error: $e"
     }
 }
 
@@ -1016,7 +1018,7 @@ private fun dbgBenchIDListCompare(): dynamic {
         dbgLogI(result)
         return result
     } catch (e: dynamic) {
-        return "IDListCompare error: " + e
+        return "IDListCompare error: $e"
     }
 }
 
@@ -1043,7 +1045,7 @@ private fun dbgBenchQuickAccel(): dynamic {
         dbgLogI(out)
         return out
     } catch (e: dynamic) {
-        return "QuickFallback error: " + e
+        return "QuickFallback error: $e"
     }
 }
 
@@ -1144,19 +1146,19 @@ private fun dbgBenchQuickAccelLarge(roundsIn: dynamic): dynamic {
         val snap = dbgObject()
         var i = 0
         while (i < 1749) {
-            keys.push("key_" + i)
-            descs.push("描述 " + i)
-            arr.push("key_" + i)
+            keys.push("key_$i")
+            descs.push("描述 $i")
+            arr.push("key_$i")
             i++
         }
         i = 0
         while (i < 4434) {
-            texts.push(if (i % 3 != 0) "item_" + i else "block_" + i)
+            texts.push(if (i % 3 != 0) "item_$i" else "block_$i")
             i++
         }
         i = 0
         while (i < 3000) {
-            snap["cmd_" + i] = "description " + i
+            snap["cmd_$i"] = "description $i"
             i++
         }
 
@@ -1220,11 +1222,11 @@ private fun dbgBenchQuickAccelLarge(roundsIn: dynamic): dynamic {
         }
         var summary: dynamic = dbgJoinJs(out, " | ")
         if (dbgLength(dbg) != 0) summary = summary + " DEBUG " + dbgJoinJs(dbg, " ; ")
-        val result = "QuickLarge n=1749/4434/3000 " + summary
+        val result = "QuickLarge n=1749/4434/3000 $summary"
         dbgLogI(result)
         return result
     } catch (e: dynamic) {
-        return "QuickLarge error: " + e
+        return "QuickLarge error: $e"
     }
 }
 
@@ -1266,7 +1268,7 @@ private fun dbgBenchIDListAdapter(): dynamic {
         dbgLogI(result)
         return result
     } catch (e: dynamic) {
-        return "IDListAdapterBench error: " + e
+        return "IDListAdapterBench error: $e"
     }
 }
 
@@ -1305,7 +1307,7 @@ private fun dbgBenchIDList(rounds: dynamic): dynamic {
         dbgLogI(result)
         return result
     } catch (e: dynamic) {
-        return "IDListBench error: " + e
+        return "IDListBench error: $e"
     }
 }
 
@@ -1331,7 +1333,7 @@ private fun dbgBenchLargeSearch(nIn: dynamic): dynamic {
             }
             out
         }
-        var t0 = dbgNow()
+        val t0 = dbgNow()
         val js = jsSearch()
         val jsMs = dbgElapsed(t0)
         var t1 = dbgNow()
@@ -1356,7 +1358,7 @@ private fun dbgBenchLargeSearch(nIn: dynamic): dynamic {
         dbgLogI(out)
         return out
     } catch (e: dynamic) {
-        return "LargeSearch error: " + e
+        return "LargeSearch error: $e"
     }
 }
 
@@ -1418,24 +1420,24 @@ private fun dbgBenchBatchBundle(): dynamic {
         parts.push(js("[]"))
         var i = 0
         while (i < 24) {
-            parts[0].push("line_" + i + ":")
+            parts[0].push("line_$i:")
             i++
         }
         i = 0
         while (i < 16) {
-            parts[1].push("x" + i)
+            parts[1].push("x$i")
             i++
         }
         i = 0
         while (i < 24) {
-            parts[2].push("_" + i)
+            parts[2].push("_$i")
             i++
         }
 
-        var t0 = dbgNow()
+        val t0 = dbgNow()
         val rhino = dbgJsBundle(parts)
         val rhinoMs = dbgElapsed(t0)
-        var t1 = dbgNow()
+        val t1 = dbgNow()
         val quick = js("QuickAccel").bundleStrings(parts)
         val quickMs = dbgElapsed(t1)
         var same = dbgTruthy(quick) && dbgStrictEq(dbgLength(quick), dbgLength(rhino))
@@ -1482,7 +1484,7 @@ private fun dbgBenchBatchBundle(): dynamic {
         dbgLogI(out)
         return out
     } catch (e: dynamic) {
-        return "BatchBundle error: " + e
+        return "BatchBundle error: $e"
     }
 }
 
@@ -1507,10 +1509,10 @@ private fun dbgBenchIDListQuick(): dynamic {
             return "IDListQuick unavailable"
         }
         js("CA")._idListBuildCache = js("[]")
-        var t0 = dbgNow()
+        val t0 = dbgNow()
         val rhino = js("CA").buildIDList(names)
         val rhinoMs = dbgElapsed(t0)
-        var t1 = dbgNow()
+        val t1 = dbgNow()
         val quick = js("QuickAccel").buildIDList(names, enums)
         val quickMs = dbgElapsed(t1)
         var same = dbgTruthy(quick) && dbgStrictEq(dbgLength(quick.ids), dbgLength(rhino.ids))
@@ -1532,7 +1534,7 @@ private fun dbgBenchIDListQuick(): dynamic {
         dbgLogI(out)
         return out
     } catch (e: dynamic) {
-        return "IDListQuick error: " + e
+        return "IDListQuick error: $e"
     }
 }
 

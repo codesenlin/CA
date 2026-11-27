@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.network
 
 import ca.kotlin.core.*
@@ -304,7 +306,7 @@ private fun isMakeAddIssue(self: dynamic): dynamic {
                 js("Log").e(e)
                 ok = false
                 issueServiceApi.showEditIssue("issue", newIssue, retry)
-                js("Common").toast("保存话题失败\n" + e)
+                js("Common").toast("保存话题失败\n$e")
             }
             if (ok) {
                 js("G").ui({
@@ -338,7 +340,7 @@ private fun isAppendIssuesPage(self: dynamic, limit: dynamic): dynamic {
         }
     } catch (e: dynamic) {
         js("Log").e(e)
-        js("Common").toast("数据加载失败\n" + e)
+        js("Common").toast("数据加载失败\n$e")
     }
     return issues
 }
@@ -355,7 +357,7 @@ private fun isRefreshIssue(self: dynamic, pos: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("刷新列表失败\n" + e)
+            js("Common").toast("刷新列表失败\n$e")
         }
         if (ok) {
             js("G").ui({
@@ -457,10 +459,10 @@ private fun isBuildIssuesPopup(self: dynamic) {
     loader.loadingView = js("L").TextView(loadingView)
     loader.load = { callback: dynamic, session: dynamic ->
         var limit: dynamic = js("undefined")
-        if (self.lastIssuesLen > isLength(self.issues)) {
-            limit = self.lastIssuesLen - isLength(self.issues)
+        limit = if (self.lastIssuesLen > isLength(self.issues)) {
+            self.lastIssuesLen - isLength(self.issues)
         } else {
-            limit = issueServiceApi.perPage
+            issueServiceApi.perPage
         }
         js("Threads").run({
             try {
@@ -511,7 +513,7 @@ private fun isBuildIssuesPopup(self: dynamic) {
             if (pos == 0) {
                 self.addIssue()
             } else {
-                var p = pos - 1 // HeaderView的个数
+                val p = pos - 1 // HeaderView的个数
                 val issue = self.issues[p]
                 if (isTruthy(issue)) {
                     issueServiceApi.showIssueDetail(issue, {
@@ -651,7 +653,7 @@ private fun isBuildDetailContextMenu(self: dynamic): dynamic {
                 } catch (e: dynamic) {
                     js("Log").e(e)
                     ok = false
-                    js("Common").toast("保存话题失败\n" + e)
+                    js("Common").toast("保存话题失败\n$e")
                 }
                 if (ok) {
                     js("G").ui({
@@ -728,13 +730,13 @@ private fun isBuildDetailContextMenu(self: dynamic): dynamic {
             } catch (e: dynamic) {
                 js("Log").e(e)
                 ok = false
-                js("Common").toast("加载失败\n" + e)
+                js("Common").toast("加载失败\n$e")
             }
             if (ok) {
                 val translated = self.issueStateTranslation[issue.state]
                 val lines = isEmptyArray()
                 lines.push("ID: " + issue.id)
-                lines.push("创建者: " + creatorName)
+                lines.push("创建者: $creatorName")
                 lines.push("创建时间: " + js("Updater").toChineseDate(js("Date").parse(issue.create_time)))
                 lines.push("更新时间: " + js("Updater").toChineseDate(js("Date").parse(issue.update_time)))
                 lines.push("状态: " + (if (isTruthy(translated)) translated else issue.state))
@@ -801,10 +803,10 @@ private fun isBuildDetailPopup(self: dynamic) {
     loader.loadingView = js("L").TextView(loadingView)
     loader.load = { callback: dynamic, session: dynamic ->
         var limit: dynamic = js("undefined")
-        if (self.lastCommentsLen > isLength(self.comments)) {
-            limit = self.lastCommentsLen - isLength(self.comments)
+        limit = if (self.lastCommentsLen > isLength(self.comments)) {
+            self.lastCommentsLen - isLength(self.comments)
         } else {
-            limit = issueServiceApi.perPage
+            issueServiceApi.perPage
         }
         js("Threads").run({
             try {
@@ -881,7 +883,7 @@ private fun isShowIssueDetail(issue: dynamic, callback: dynamic) {
                         } catch (e: dynamic) {
                             js("Log").e(e)
                             ok = false
-                            js("Common").toast("发送失败\n" + e)
+                            js("Common").toast("发送失败\n$e")
                         }
                         if (ok) {
                             self.checkUpdate()
@@ -926,7 +928,7 @@ private fun isShowIssueDetail(issue: dynamic, callback: dynamic) {
                         } catch (e: dynamic) {
                             js("Log").e(e)
                             ok = false
-                            js("Common").toast("标记失败\n" + e)
+                            js("Common").toast("标记失败\n$e")
                         }
                         if (ok) self.checkUpdate()
                         js("undefined")
@@ -981,7 +983,7 @@ private fun isShowIssueDetail(issue: dynamic, callback: dynamic) {
                         } catch (e: dynamic) {
                             js("Log").e(e)
                             ok = false
-                            js("Common").toast("获取话题失败\n" + e)
+                            js("Common").toast("获取话题失败\n$e")
                         }
                         if (ok) {
                             js("G").ui({
@@ -1045,7 +1047,7 @@ private fun isShowIssueDetail(issue: dynamic, callback: dynamic) {
                         })
                     } catch (e: dynamic) {
                         js("Log").e(e)
-                        js("Common").toast("数据加载失败\n" + e)
+                        js("Common").toast("数据加载失败\n$e")
                     }
                     comments
                 }
@@ -1105,7 +1107,7 @@ private fun isShowIssueDetailByToken(token: dynamic, callback: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("获取话题失败\n" + e)
+            js("Common").toast("获取话题失败\n$e")
         }
         if (ok) {
             js("G").ui({

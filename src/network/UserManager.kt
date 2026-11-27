@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.network
 
 import ca.kotlin.core.*
@@ -414,13 +416,13 @@ private fun umGetActorName(creatorType: dynamic, creatorID: dynamic): dynamic {
         } catch (e: dynamic) {
             js("Log").e(e)
         }
-        if (umTruthy(userInfo)) {
-            return userInfo.name
+        return if (umTruthy(userInfo)) {
+            userInfo.name
         } else {
-            return "用户" + creatorID
+            "用户$creatorID"
         }
     }
-    return "匿名游客" + creatorID
+    return "匿名游客$creatorID"
 }
 
 private fun umIsAdmin(): Boolean {
@@ -442,14 +444,14 @@ private fun umGetOfflineReason(): dynamic {
 }
 
 private fun umGetLevelExp(level: dynamic): dynamic {
-    if (level > 0 && level <= 15) {
-        return level * 2 + 7
+    return if (level > 0 && level <= 15) {
+        level * 2 + 7
     } else if (level > 15 && level <= 30) {
-        return level * 5 - 38
+        level * 5 - 38
     } else if (level > 30) {
-        return level * 9 - 158
+        level * 9 - 158
     } else {
-        return 10000
+        10000
     }
 }
 
@@ -458,7 +460,7 @@ private fun umParseExpLevel(exp: dynamic): dynamic {
     var rest = exp
     var levExp = umGetLevelExp(1)
     while (rest >= levExp) {
-        rest = rest - levExp
+        rest -= levExp
         lev++
         levExp = umGetLevelExp(lev)
     }
@@ -505,7 +507,7 @@ private fun umSyncExp(): dynamic {
     }
     if (umLength(list) == 0) list = umSingleArray("info")
     val result = userManagerApi.addExp(list)
-    result.add = result.add + checkInExp
+    result.add += checkInExp
     result.reasons = reasons
     userManagerApi.updateUserInfo()
     return result
@@ -513,12 +515,16 @@ private fun umSyncExp(): dynamic {
 
 // ---------------- URI / UI ----------------
 private fun umProcessUriAction(type: dynamic, query: dynamic) {
-    if (type == "login") {
-        userManagerApi.showLogin()
-    } else if (type == "info") {
-        userManagerApi.showUpdateUserInfo()
-    } else if (type == "autologin") {
-        userManagerApi.showRefreshLogin(query.token, false)
+    when (type) {
+        "login" -> {
+            userManagerApi.showLogin()
+        }
+        "info" -> {
+            userManagerApi.showUpdateUserInfo()
+        }
+        "autologin" -> {
+            userManagerApi.showRefreshLogin(query.token, false)
+        }
     }
 }
 
@@ -539,7 +545,7 @@ private fun umSubmitLogin(fields: dynamic, popup: dynamic, callback: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("登录失败\n" + e)
+            js("Common").toast("登录失败\n$e")
         }
         if (ok) {
             js("CA").trySave()
@@ -662,7 +668,7 @@ private fun umSubmitRegister(fields: dynamic, popup: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("注册失败\n" + e)
+            js("Common").toast("注册失败\n$e")
         }
         if (ok) {
             js("G").ui({
@@ -748,7 +754,7 @@ private fun umShowRefreshLogin(refreshToken: dynamic, silent: dynamic) {
             } catch (e: dynamic) {
                 js("Log").e(e)
                 ok = false
-                js("Common").toast("登录失败\n" + e)
+                js("Common").toast("登录失败\n$e")
             }
             if (ok) {
                 js("CA").trySave()
@@ -766,7 +772,7 @@ private fun umShowUpdateUserInfo() {
             userManagerApi.updateUserInfo()
         } catch (e: dynamic) {
             js("Log").e(e)
-            js("Common").toast("更新用户信息失败\n" + e)
+            js("Common").toast("更新用户信息失败\n$e")
         }
         js("undefined")
     })
@@ -793,7 +799,7 @@ private fun umSubmitForgetPassword(fields: dynamic, popup: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("重置密码失败\n" + e)
+            js("Common").toast("重置密码失败\n$e")
         }
         if (ok) {
             js("G").ui({
@@ -862,7 +868,7 @@ private fun umShowAuthorize(query: dynamic) {
                 js("AndroidBridge").viewUri(query.redirect + "?token=" + umEncode(authToken))
             } catch (e: dynamic) {
                 js("Log").e(e)
-                js("Common").toast("使用命令助手登录失败\n" + e)
+                js("Common").toast("使用命令助手登录失败\n$e")
             }
             js("undefined")
         })
@@ -883,7 +889,7 @@ private fun umShowAdminAuth(callback: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("使用管理员权限登录失败\n" + e)
+            js("Common").toast("使用管理员权限登录失败\n$e")
         }
         if (ok) {
             js("G").ui({
@@ -920,7 +926,7 @@ private fun umSubmitChangePassword(fields: dynamic, popup: dynamic) {
         } catch (e: dynamic) {
             js("Log").e(e)
             ok = false
-            js("Common").toast("密码保存失败\n" + e)
+            js("Common").toast("密码保存失败\n$e")
         }
         if (ok) {
             js("G").ui({
@@ -992,7 +998,7 @@ private fun umShowChangeName(callback: dynamic) {
             } catch (e: dynamic) {
                 js("Log").e(e)
                 ok = false
-                js("Common").toast("用户名保存失败\n" + e)
+                js("Common").toast("用户名保存失败\n$e")
             }
             if (ok) {
                 js("G").ui({
@@ -1031,7 +1037,7 @@ private fun umShowSyncExp(callback: dynamic, silent: dynamic) {
                 userManagerApi.showExpManage(result, callback)
             } catch (e: dynamic) {
                 js("Log").e(e)
-                js("Common").toast("同步经验失败\n" + e)
+                js("Common").toast("同步经验失败\n$e")
             }
             js("undefined")
         })
@@ -1128,97 +1134,101 @@ private fun umShowExpManage(expAdd: dynamic, callback: dynamic) {
                 labels.children = labelChildren
                 viewList.push(js("L").LinearLayout(labels))
 
-                if (mode == "add") {
-                    umForIn(expAdd.reasons) { key: dynamic ->
-                        val reasonCount = expAdd.reasons[key]
-                        val reasonInfo = userManagerApi.reasons[key]
-                        val row = umNewObject()
-                        row.orientation = js("L").LinearLayout("horizontal")
-                        row.gravity = js("L").Gravity("center")
-                        row.layout = umNewLayout(-1, -2)
-                        val children = umEmptyArray()
+                when (mode) {
+                    "add" -> {
+                        umForIn(expAdd.reasons) { key: dynamic ->
+                            val reasonCount = expAdd.reasons[key]
+                            val reasonInfo = userManagerApi.reasons[key]
+                            val row = umNewObject()
+                            row.orientation = js("L").LinearLayout("horizontal")
+                            row.gravity = js("L").Gravity("center")
+                            row.layout = umNewLayout(-1, -2)
+                            val children = umEmptyArray()
 
-                        val nameText = umNewObject()
-                        nameText.text = reasonInfo.name
-                        nameText.padding = umNewPadding(0, umDp(10), 0, umDp(10))
-                        nameText.gravity = js("L").Gravity("left")
-                        nameText.layout = umNewLayout(-2, -2)
-                        nameText.style = "textview_default"
-                        nameText.fontSize = 3
-                        children.push(js("L").TextView(nameText))
+                            val nameText = umNewObject()
+                            nameText.text = reasonInfo.name
+                            nameText.padding = umNewPadding(0, umDp(10), 0, umDp(10))
+                            nameText.gravity = js("L").Gravity("left")
+                            nameText.layout = umNewLayout(-2, -2)
+                            nameText.style = "textview_default"
+                            nameText.fontSize = 3
+                            children.push(js("L").TextView(nameText))
 
-                        val countText = umNewObject()
-                        countText.text = "(" + reasonCount + "次)"
-                        countText.visibility = js("L").View(if (reasonCount > 1) "visible" else "gone")
-                        countText.layout = umNewLayout(-2, -2)
-                        countText.style = "textview_prompt"
-                        countText.fontSize = 1
-                        children.push(js("L").TextView(countText))
+                            val countText = umNewObject()
+                            countText.text = "(" + reasonCount + "次)"
+                            countText.visibility = js("L").View(if (reasonCount > 1) "visible" else "gone")
+                            countText.layout = umNewLayout(-2, -2)
+                            countText.style = "textview_prompt"
+                            countText.fontSize = 1
+                            children.push(js("L").TextView(countText))
 
-                        val space = umNewObject()
-                        space.layout = umNewWeightedLayout(0, -1, 1.0)
-                        children.push(js("L").Space(space))
+                            val space = umNewObject()
+                            space.layout = umNewWeightedLayout(0, -1, 1.0)
+                            children.push(js("L").Space(space))
 
-                        val expText = umNewObject()
-                        expText.text = "+" + reasonCount * reasonInfo.exp
-                        expText.layout = umNewLayout(-2, -2)
-                        expText.style = "textview_prompt"
-                        expText.fontSize = 1
-                        children.push(js("L").TextView(expText))
+                            val expText = umNewObject()
+                            expText.text = "+" + reasonCount * reasonInfo.exp
+                            expText.layout = umNewLayout(-2, -2)
+                            expText.style = "textview_prompt"
+                            expText.fontSize = 1
+                            children.push(js("L").TextView(expText))
 
-                        row.children = children
-                        viewList.push(js("L").LinearLayout(row))
+                            row.children = children
+                            viewList.push(js("L").LinearLayout(row))
+                        }
                     }
-                } else if (mode == "info") {
-                    val ways = umNewObject()
-                    ways.text = "获取途径"
-                    ways.padding = umNewPadding(0, umDp(20), 0, umDp(15))
-                    ways.layout = umNewLayout(-1, -2)
-                    ways.gravity = js("L").Gravity("center")
-                    ways.style = "textview_default"
-                    ways.fontSize = 4
-                    viewList.push(js("L").TextView(ways))
+                    "info" -> {
+                        val ways = umNewObject()
+                        ways.text = "获取途径"
+                        ways.padding = umNewPadding(0, umDp(20), 0, umDp(15))
+                        ways.layout = umNewLayout(-1, -2)
+                        ways.gravity = js("L").Gravity("center")
+                        ways.style = "textview_default"
+                        ways.fontSize = 4
+                        viewList.push(js("L").TextView(ways))
 
-                    umForIn(userManagerApi.reasons) { key: dynamic ->
-                        val reasonInfo = userManagerApi.reasons[key]
-                        val row = umNewObject()
-                        row.orientation = js("L").LinearLayout("horizontal")
-                        row.gravity = js("L").Gravity("center")
-                        row.layout = umNewLayout(-1, -2)
-                        val children = umEmptyArray()
+                        umForIn(userManagerApi.reasons) { key: dynamic ->
+                            val reasonInfo = userManagerApi.reasons[key]
+                            val row = umNewObject()
+                            row.orientation = js("L").LinearLayout("horizontal")
+                            row.gravity = js("L").Gravity("center")
+                            row.layout = umNewLayout(-1, -2)
+                            val children = umEmptyArray()
 
-                        val nameText = umNewObject()
-                        nameText.text = reasonInfo.name
-                        nameText.padding = umNewPadding(0, umDp(10), 0, umDp(10))
-                        nameText.gravity = js("L").Gravity("left")
-                        nameText.layout = umNewLayout(-2, -2)
-                        nameText.style = "textview_default"
-                        nameText.fontSize = 3
-                        children.push(js("L").TextView(nameText))
+                            val nameText = umNewObject()
+                            nameText.text = reasonInfo.name
+                            nameText.padding = umNewPadding(0, umDp(10), 0, umDp(10))
+                            nameText.gravity = js("L").Gravity("left")
+                            nameText.layout = umNewLayout(-2, -2)
+                            nameText.style = "textview_default"
+                            nameText.fontSize = 3
+                            children.push(js("L").TextView(nameText))
 
-                        val space = umNewObject()
-                        space.layout = umNewWeightedLayout(0, -1, 1.0)
-                        children.push(js("L").Space(space))
+                            val space = umNewObject()
+                            space.layout = umNewWeightedLayout(0, -1, 1.0)
+                            children.push(js("L").Space(space))
 
-                        val expText = umNewObject()
-                        expText.text = "+" + reasonInfo.exp
-                        expText.layout = umNewLayout(-2, -2)
-                        expText.style = "textview_prompt"
-                        expText.fontSize = 1
-                        children.push(js("L").TextView(expText))
+                            val expText = umNewObject()
+                            expText.text = "+" + reasonInfo.exp
+                            expText.layout = umNewLayout(-2, -2)
+                            expText.style = "textview_prompt"
+                            expText.fontSize = 1
+                            children.push(js("L").TextView(expText))
 
-                        row.children = children
-                        viewList.push(js("L").LinearLayout(row))
+                            row.children = children
+                            viewList.push(js("L").LinearLayout(row))
+                        }
                     }
-                } else {
-                    val full = umNewObject()
-                    full.text = "本日获取经验\n已到达上限"
-                    full.padding = umNewPadding(0, umDp(20), 0, umDp(15))
-                    full.layout = umNewLayout(-1, -2)
-                    full.gravity = js("L").Gravity("center")
-                    full.style = "textview_prompt"
-                    full.fontSize = 3
-                    viewList.push(js("L").TextView(full))
+                    else -> {
+                        val full = umNewObject()
+                        full.text = "本日获取经验\n已到达上限"
+                        full.padding = umNewPadding(0, umDp(20), 0, umDp(15))
+                        full.layout = umNewLayout(-1, -2)
+                        full.gravity = js("L").Gravity("center")
+                        full.style = "textview_prompt"
+                        full.fontSize = 3
+                        viewList.push(js("L").TextView(full))
+                    }
                 }
             }
 

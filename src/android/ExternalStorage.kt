@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.android
 
 import ca.kotlin.core.*
@@ -144,12 +146,12 @@ private fun esGetExternalStorageRoot(): dynamic {
 
 private fun esGetAppSpecificDirectory(name: dynamic): dynamic {
     val external = js("ctx").getExternalFilesDir(name)
-    return if (external != null) external else js("ctx").getDir(name, 0)
+    return external ?: js("ctx").getDir(name, 0)
 }
 
 private fun esGetAppSpecificCacheDirectory(): dynamic {
     val external = js("ctx").getExternalCacheDir()
-    return if (external != null) external else js("ctx").getCacheDir()
+    return external ?: js("ctx").getCacheDir()
 }
 
 private fun esHasFullStorageAccess(): Boolean = try {
@@ -278,7 +280,7 @@ private fun esRunManageStorageTask(activity: dynamic, intent: dynamic, callback:
         return task
     } catch (err: dynamic) {
         js("Log").e(err)
-        js("Common").toast("调用外部应用失败，请检查您是否授予了命令助手后台弹出界面或类似的权限\n" + err)
+        js("Common").toast("调用外部应用失败，请检查您是否授予了命令助手后台弹出界面或类似的权限\n$err")
         activity.finish()
         return js("undefined")
     }
@@ -331,14 +333,19 @@ private fun esQueryForUri(uri: dynamic, column: dynamic, columnType: dynamic, de
         cursor = resolver.query(uri, projection, null, null, null)
         if (!esTruthy(cursor)) throw esNewErrorJs("Uri is not available for query")
         if (esTruthy(cursor.moveToFirst()) && !esTruthy(cursor.isNull(0))) {
-            if (columnType == "string") {
-                r = esString(cursor.getString(0))
-            } else if (columnType == "integer") {
-                r = cursor.getLong(0)
-            } else if (columnType == "float") {
-                r = cursor.getDouble(0)
-            } else {
-                r = cursor.getBlob(0)
+            r = when (columnType) {
+                "string" -> {
+                    esString(cursor.getString(0))
+                }
+                "integer" -> {
+                    cursor.getLong(0)
+                }
+                "float" -> {
+                    cursor.getDouble(0)
+                }
+                else -> {
+                    cursor.getBlob(0)
+                }
             }
         }
     } catch (e: dynamic) { js("Log").e(e) }
@@ -941,7 +948,7 @@ private fun esOpenDocumentTree(callback: dynamic, initialUri: dynamic, showAdvan
 
 private fun esAfterDocumentTreeConfirm(documentUri: dynamic, callback: dynamic, id: dynamic) {
     if (id != 0) return
-    esApi.openDocumentTree({ ->
+    esApi.openDocumentTree({
         if (esTruthy(esApi.canRead(documentUri))) {
             if (esTruthy(callback)) callback(documentUri)
         } else {
@@ -952,7 +959,7 @@ private fun esAfterDocumentTreeConfirm(documentUri: dynamic, callback: dynamic, 
 
 private fun esRequestDocumentTreeAccess(path: dynamic, callback: dynamic) {
     val authority = "com.android.externalstorage.documents"
-    val documentId = "primary:" + path
+    val documentId = "primary:$path"
     val treeUri = js("android.provider.DocumentsContract").buildTreeDocumentUri(authority, documentId)
     val documentUri = js("android.provider.DocumentsContract").buildDocumentUriUsingTree(treeUri, documentId)
     if (esTruthy(esApi.canRead(documentUri))) {
@@ -1295,9 +1302,9 @@ private fun esShowExportActions(options: dynamic) {
     share.text = "分享至其他应用"
     share.onclick = {
         val tempFile = esApi.createTempFile(options.hint)
-        exportCallback(esApi.toUri(tempFile), {
+        exportCallback(esApi.toUri(tempFile)) {
             js("AndroidBridge").sendFile(tempFile, options.mimeType, true)
-        })
+        }
     }
     actions.push(share)
     val exportToFileManager = esEmptyObject()
@@ -1594,37 +1601,41 @@ private fun esFileChooserItemLongClick(pos: dynamic): Boolean {
 private fun esFileChooserExitClick(): Boolean {
     try {
         val options = esFileChooser.sets
-        if (options.type == 1) {
-            val fname = esString(esFileChooser.fname.getText())
-            if (esLength(fname) == 0) {
-                js("Common").toast(esFileChooser.intl.emptyFileName)
-                return true
+        when (options.type) {
+            1 -> {
+                val fname = esString(esFileChooser.fname.getText())
+                if (esLength(fname) == 0) {
+                    js("Common").toast(esFileChooser.intl.emptyFileName)
+                    return true
+                }
+                val newFile = esApi.createFile(options.stack[0], fname, options.mimeType)
+                if (!esTruthy(newFile)) {
+                    js("Common").toast(esFileChooser.intl.invaildFileName)
+                    return true
+                }
+                esFileChooserChoose(newFile)
             }
-            val newFile = esApi.createFile(options.stack[0], fname, options.mimeType)
-            if (!esTruthy(newFile)) {
-                js("Common").toast(esFileChooser.intl.invaildFileName)
-                return true
+            2 -> {
+                esFileChooserChoose(options.stack[0])
             }
-            esFileChooserChoose(newFile)
-        } else if (options.type == 2) {
-            esFileChooserChoose(options.stack[0])
-        } else if (options.type == 3) {
-            val selected = esEmptyArray()
-            val array = esFileChooser.adapter.array
-            var i = 0
-            val n = esLength(array)
-            while (i < n) {
-                if (esTruthy(array[i].selected)) selected.push(array[i])
-                i++
+            3 -> {
+                val selected = esEmptyArray()
+                val array = esFileChooser.adapter.array
+                var i = 0
+                val n = esLength(array)
+                while (i < n) {
+                    if (esTruthy(array[i].selected)) selected.push(array[i])
+                    i++
+                }
+                val uris = esEmptyArray()
+                i = 0
+                val selectedCount = esLength(selected)
+                while (i < selectedCount) {
+                    uris.push(selected[i].uri)
+                    i++
+                }
+                esFileChooserChoose(uris)
             }
-            val uris = esEmptyArray()
-            i = 0
-            val selectedCount = esLength(selected)
-            while (i < selectedCount) {
-                uris.push(selected[i].uri)
-                i++
-            }
-            esFileChooserChoose(uris)
         }
         return true
     } catch (e: dynamic) {

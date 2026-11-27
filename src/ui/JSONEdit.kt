@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -567,14 +569,14 @@ private fun jsonEditEditVmaker(self: dynamic, holder: dynamic): dynamic {
     more.setLayoutParams(jeNewLinearParamsJs(-2, -2, 0))
     more.getLayoutParams().gravity = js("G.Gravity.CENTER")
     jeApplyStyle(more, "button_secondary", 4)
-    more.setOnClickListener(jeNewClickListenerJs({ _v: dynamic ->
+    more.setOnClickListener(jeNewClickListenerJs { _v: dynamic ->
         try {
             self.showItemAction(holder.e)
         } catch (e: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     hl.addView(more)
     return hl
 }
@@ -1024,9 +1026,9 @@ private fun jsonEditShowData(msg: dynamic, data: dynamic, callback: dynamic) {
             exit.setPadding(jeDp(10), jeDp(20), jeDp(10), jeDp(20))
             jeApplyStyle(exit, "button_critical", 3)
             var popup: dynamic = js("undefined")
-            exit.setOnClickListener(jeNewClickListenerJs({ _v: dynamic ->
+            exit.setOnClickListener(jeNewClickListenerJs { _v: dynamic ->
                 jsonEditShowDataOk(data, callback, ret, popup)
-            }))
+            })
             layout.addView(exit)
             scr.addView(layout)
 
@@ -1071,7 +1073,7 @@ private fun jsonEditShowRawEditImpl(data: dynamic, callback: dynamic) {
     layout.setOrientation(js("G.LinearLayout.VERTICAL"))
     layout.setPadding(jeDp(15), jeDp(15), jeDp(15), 0)
     js("Common").applyStyle(layout, "message_bg")
-    layout.setOnTouchListener(jeNewTouchListenerJs({ _v: dynamic, _e: dynamic -> true }))
+    layout.setOnTouchListener(jeNewTouchListenerJs { _v: dynamic, _e: dynamic -> true })
 
     val ret = jeNewEditText(ctx)
     ret.setText(datastr)
@@ -1089,7 +1091,7 @@ private fun jsonEditShowRawEditImpl(data: dynamic, callback: dynamic) {
     jeApplyStyle(exit, "button_critical", 3)
 
     var popup: dynamic = js("undefined")
-    exit.setOnClickListener(jeNewClickListenerJs({ _v: dynamic ->
+    exit.setOnClickListener(jeNewClickListenerJs { _v: dynamic ->
         try {
             if (jeTruthy(callback)) {
                 try {
@@ -1103,7 +1105,7 @@ private fun jsonEditShowRawEditImpl(data: dynamic, callback: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     layout.addView(exit)
     js("Common").initEnterAnimation(layout)
     popup = jeNewPopupPage(layout, "jsonedit.BatchEdit")

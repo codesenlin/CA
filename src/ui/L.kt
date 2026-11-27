@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -477,10 +479,10 @@ private fun lCalculateConstant(state: LState, clazz: dynamic, exp: dynamic): dyn
     var j = 1
     while (j < n) {
         if (lIsNullishJs(r)) r = 0
-        if (lTypeofJs(values[j]) == "number") {
-            r = lBitOrJs(r, values[j])
+        r = if (lTypeofJs(values[j]) == "number") {
+            lBitOrJs(r, values[j])
         } else {
-            r = lOrJs(r, values[j])
+            lOrJs(r, values[j])
         }
         j++
     }

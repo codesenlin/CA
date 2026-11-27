@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -318,7 +320,7 @@ private fun caShowSourceManUi(self: dynamic, api: dynamic) {
             caSourcePromptAddSource(self, api, defaultValue)
             js("undefined")
         }
-        self.refresh = { ->
+        self.refresh = {
             self.adpt.setArray(api.Library.getSources().slice())
             js("undefined")
         }
@@ -429,7 +431,7 @@ private fun caBuildSourceManUi(self: dynamic, api: dynamic) {
     self.header.setOnClickListener(caNewClickListener({ _v: dynamic ->
         try {
             val tag = caObject()
-            tag.callback = { ->
+            tag.callback = {
                 js("G").ui({
                     try {
                         self.refresh()
@@ -550,7 +552,7 @@ private fun caSourceManItemClick(self: dynamic, api: dynamic, parent: dynamic, p
     }
     val tag = caObject()
     tag.data = src
-    tag.callback = { ->
+    tag.callback = {
         js("G").ui({
             try {
                 self.refresh()
@@ -589,7 +591,7 @@ private fun caShowLibraryManUi(self: dynamic, api: dynamic, callback: dynamic) {
             caLibraryManVbinder(api, holder, e)
             js("undefined")
         }
-        self.refresh = { ->
+        self.refresh = {
             caLibraryManRefresh(self, api)
             js("undefined")
         }
@@ -602,7 +604,7 @@ private fun caShowLibraryManUi(self: dynamic, api: dynamic, callback: dynamic) {
         )
         caBuildLibraryManUi(self, api)
         self.popup = caNewPopupPage(self.linear, "ca.LibraryManage")
-        self.popup.on("exit", { ->
+        self.popup.on("exit", {
             if (caTruthy(self.callback)) self.callback()
             js("undefined")
         })
@@ -625,7 +627,7 @@ private fun caBuildLibraryManUi(self: dynamic, api: dynamic) {
     self.header.setOnClickListener(caNewClickListener({ _v: dynamic ->
         try {
             val tag = caObject()
-            tag.callback = { ->
+            tag.callback = {
                 js("G").ui({
                     try {
                         self.refresh()
@@ -696,7 +698,7 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
         caLibraryImportFiles(self, api)
         js("undefined")
     }
-    importItem.hidden = { -> caGe(api.settings.securityLevel, 4) }
+    importItem.hidden = { caGe(api.settings.securityLevel, 4) }
 
     val openItem = caObject()
     openItem.text = "从外部存储加载"
@@ -705,7 +707,7 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
         caLibraryOpenFiles(self, api)
         js("undefined")
     }
-    openItem.hidden = { -> caLooseNe(api.settings.securityLevel, 0) }
+    openItem.hidden = { caLooseNe(api.settings.securityLevel, 0) }
 
     val createItem = caObject()
     createItem.text = "新建拓展包"
@@ -714,7 +716,7 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
         caLibraryCreateFile(self, api)
         js("undefined")
     }
-    createItem.hidden = { -> caLooseNe(api.settings.securityLevel, 0) }
+    createItem.hidden = { caLooseNe(api.settings.securityLevel, 0) }
 
     val refreshItem = caObject()
     refreshItem.text = "刷新"
@@ -722,10 +724,10 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
     refreshItem.onclick = { _v: dynamic, _tag: dynamic ->
         api.Library.clearCache()
         self.postTask({ cb: dynamic ->
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("刷新成功")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -734,7 +736,7 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
     val updateItem = caObject()
     updateItem.text = "检测更新"
     updateItem.description = "连接网络检测所有拓展包是否有更新"
-    updateItem.hidden = { -> caLooseNe(api.settings.libraryAutoUpdate, 0) }
+    updateItem.hidden = { caLooseNe(api.settings.libraryAutoUpdate, 0) }
     updateItem.onclick = { _v: dynamic, _tag: dynamic ->
         self.postTask({ cb: dynamic ->
             caLibraryUpdateLibraries(api, cb, 1)
@@ -746,7 +748,7 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
     val updateDownloadItem = caObject()
     updateDownloadItem.text = "检测更新并下载"
     updateDownloadItem.description = "连接网络检测所有拓展包是否有更新，如果有就下载更新"
-    updateDownloadItem.hidden = { -> caLooseNe(api.settings.libraryAutoUpdate, 1) }
+    updateDownloadItem.hidden = { caLooseNe(api.settings.libraryAutoUpdate, 1) }
     updateDownloadItem.onclick = { _v: dynamic, _tag: dynamic ->
         self.postTask({ cb: dynamic ->
             caLibraryUpdateLibraries(api, cb, 2)
@@ -761,13 +763,13 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
     versionItem.text = "切换版本"
     versionItem.description = "切换命令所属版本"
     versionItem.onclick = { _v: dynamic, _tag: dynamic ->
-        js("NeteaseAdapter").switchVersion({ ->
+        js("NeteaseAdapter").switchVersion({
             api.checkFeatures()
             self.postTask({ cb: dynamic ->
-                cb(true, { ->
+                cb(true) {
                     js("Common").toast(caAdd("版本已切换为", caAdd(caGetMinecraftVersion(), "。")))
                     js("undefined")
-                })
+                }
                 js("undefined")
             })
             js("undefined")
@@ -778,17 +780,17 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
     val ignoreItem = caObject()
     ignoreItem.text = "忽略版本"
     ignoreItem.description = "暂时忽略版本限制"
-    ignoreItem.hidden = { ->
+    ignoreItem.hidden = {
         caLooseNe(api.settings.securityLevel, 0) || caTruthy(api.Library.ignoreVersion)
     }
     ignoreItem.onclick = { _v: dynamic, _tag: dynamic ->
         self.postTask({ cb: dynamic ->
             api.Library.ignoreVersion = true
             api.checkFeatures()
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("版本限制已关闭")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -797,17 +799,17 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
     val restoreIgnoreItem = caObject()
     restoreIgnoreItem.text = "取消忽略版本"
     restoreIgnoreItem.description = "取消忽略版本限制"
-    restoreIgnoreItem.hidden = { ->
+    restoreIgnoreItem.hidden = {
         caLooseNe(api.settings.securityLevel, 0) || !caTruthy(api.Library.ignoreVersion)
     }
     restoreIgnoreItem.onclick = { _v: dynamic, _tag: dynamic ->
         self.postTask({ cb: dynamic ->
             api.Library.ignoreVersion = false
             api.checkFeatures()
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("版本限制已开启")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -834,10 +836,10 @@ private fun caLibraryContextMenu(self: dynamic, api: dynamic): dynamic {
                 js("undefined")
             })
             api.Library.clearCache()
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("已恢复为默认拓展包列表")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -939,7 +941,7 @@ private fun caSecurityLevelRefresh(self: dynamic, api: dynamic, item: dynamic, p
     api.settings.securityLevel = item.secLevels[progress]
     api.Library.clearCache()
     self.postTask({ cb: dynamic ->
-        cb(true, { ->
+        cb(true) {
             val d = item.secLevelDetails[api.settings.securityLevel]
             js("Common").toast(
                 caAdd(
@@ -948,7 +950,7 @@ private fun caSecurityLevelRefresh(self: dynamic, api: dynamic, item: dynamic, p
                 )
             )
             js("undefined")
-        })
+        }
         js("undefined")
     })
 }
@@ -974,11 +976,11 @@ private fun caLibraryImportFiles(self: dynamic, api: dynamic) {
                 api.Library.addLibrary(caString(js("ExternalStorage").toUri(f)))
             })
             val message = api.Library.summarizeAddResults(results)
-            val done = { ->
-                cb(true, { ->
+            val done = {
+                cb(true) {
                     js("Common").toast(message)
                     js("undefined")
-                })
+                }
                 js("undefined")
             }
             if (!caTruthy(api.Library.initLibrary(done))) done()
@@ -1003,11 +1005,11 @@ private fun caLibraryOpenFiles(self: dynamic, api: dynamic) {
                 api.Library.addLibrary(caString(uri))
             })
             val message = api.Library.summarizeAddResults(results)
-            val done = { ->
-                cb(true, { ->
+            val done = {
+                cb(true) {
                     js("Common").toast(message)
                     js("undefined")
-                })
+                }
                 js("undefined")
             }
             if (!caTruthy(api.Library.initLibrary(done))) done()
@@ -1037,10 +1039,10 @@ private fun caLibraryCreateFile(self: dynamic, api: dynamic) {
                     uri, caJsonStringify(lib, js("null"), "\t")
                 )
                 api.Library.enableLibrary(caString(uri))
-                cb(true, { ->
+                cb(true) {
                     js("Common").toast("拓展包已新建")
                     js("undefined")
-                })
+                }
             } catch (e: dynamic) {
                 js("Common").toast(caAdd("文件保存失败，无法新建\n", e))
                 cb(false)
@@ -1077,10 +1079,10 @@ private fun caLibraryItemMenu(self: dynamic, api: dynamic): dynamic {
     removeItem.onclick = { _v: dynamic, tag: dynamic ->
         self.postTask({ cb: dynamic ->
             api.Library.removeLibrary(tag.data.src)
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("该拓展包已从列表中移除")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -1223,10 +1225,10 @@ private fun caLibraryEnabledMenu(self: dynamic, api: dynamic): dynamic {
         self.postTask({ cb: dynamic ->
             api.Library.clearCache(tag.data.src)
             api.Library.disableLibrary(tag.data.src)
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("拓展包已停用")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -1244,10 +1246,10 @@ private fun caLibraryDisabledMenu(self: dynamic, api: dynamic): dynamic {
     enableItem.onclick = { _v: dynamic, tag: dynamic ->
         self.postTask({ cb: dynamic ->
             api.Library.enableLibrary(tag.data.src)
-            cb(true, { ->
+            cb(true) {
                 js("Common").toast("拓展包已启用")
                 js("undefined")
-            })
+            }
             js("undefined")
         })
         js("undefined")
@@ -1337,7 +1339,7 @@ private fun caLibraryDoUpdateCallback(
         js("Common").toast(caAdd("更新失败\n", arg1))
         cb(false)
     } else if (caLooseEq(statusMessage, "completeDownload")) {
-        cb(true, { ->
+        cb(true) {
             js("Common").toast(
                 caAdd(
                     caAdd(caAdd("更新完成：拓展包“", tag.data.name), "”已是最新版本："),
@@ -1345,7 +1347,7 @@ private fun caLibraryDoUpdateCallback(
                 )
             )
             js("undefined")
-        })
+        }
     }
 }
 
@@ -1369,17 +1371,17 @@ private fun caLibraryEdit(api: dynamic, self: dynamic, tag: dynamic) {
     val o = caObject()
     o.source = source
     o.rootname = "拓展包"
-    o.update = { ->
+    o.update = {
         self.postTask({ cb: dynamic ->
             try {
                 js("ExternalStorage").writeFileContent(
                     uri, caJsonStringify(source, js("null"), js("null"))
                 )
                 api.Library.clearCache(tag.data.src)
-                cb(true, { ->
+                cb(true) {
                     js("Common").toast("加载成功！")
                     js("undefined")
-                })
+                }
             } catch (e: dynamic) {
                 js("Common").toast(caAdd("文件保存失败\n", e))
                 cb(false)
@@ -1433,10 +1435,10 @@ private fun caLibraryCreateShortcut(api: dynamic, tag: dynamic, cb: dynamic) {
             // 旧壳子或部分启动器上 createShortcut 会失败，退回系统快捷方式接口
             caCreatePinnedShortcut(name, intent)
         }
-        cb(true, { ->
+        cb(true) {
             js("Common").toast("已向桌面请求创建快捷方式\n如果没反应，可在桌面长按空白处手动添加")
             js("undefined")
-        })
+        }
     } catch (e: dynamic) {
         js("erp")(e)
         cb(false)
@@ -1482,10 +1484,10 @@ private fun caLibraryCreateCopyTask(api: dynamic, tag: dynamic, cb: dynamic, uri
         )
         api.Library.clearCache(uriStr)
         api.Library.enableLibrary(uriStr)
-        cb(true, { ->
+        cb(true) {
             js("Common").toast(caAdd(caAdd("拓展包“", tag.data.name), "”的副本已创建"))
             js("undefined")
-        })
+        }
     } catch (e: dynamic) {
         js("Common").toast(caAdd("文件保存失败，无法创建副本\n", e))
         cb(false)
@@ -1505,10 +1507,10 @@ private fun caLibraryLock(api: dynamic, self: dynamic, tag: dynamic) {
                     val obj = js("JSON").parse(content)
                     api.Library.savePrefixed(uri, obj)
                     api.Library.clearCache(tag.data.src)
-                    cb(true, { ->
+                    cb(true) {
                         js("Common").toast(caAdd(caAdd("拓展包“", tag.data.name), "”已被锁定"))
                         js("undefined")
-                    })
+                    }
                 } catch (e: dynamic) {
                     js("Common").toast(caAdd("文件保存失败\n", e))
                     cb(false)
@@ -1548,7 +1550,7 @@ private fun caLibrarySort(api: dynamic, self: dynamic, tag: dynamic) {
                 }
                 i++
             }
-            cb(true, { -> js("undefined") })
+            cb(true) { js("undefined") }
             js("undefined")
         })
         js("undefined")
@@ -1681,10 +1683,10 @@ private fun caLibraryManPostTask(self: dynamic, api: dynamic, f: dynamic): dynam
     val progress = js("Common").showProgressDialog()
     progress.setText("正在处理……")
     self.processing = true
-    f({ success: dynamic, callback: dynamic ->
+    f { success: dynamic, callback: dynamic ->
         caLibraryPostTaskDone(self, api, progress, success, callback)
         js("undefined")
-    })
+    }
     return js("undefined")
 }
 
@@ -1705,7 +1707,7 @@ private fun caLibraryPostTaskDone(
         return
     }
     progress.setText("正在刷新命令库……")
-    val done = { ->
+    val done = {
         progress.close()
         js("G").ui({
             try {
@@ -1742,7 +1744,7 @@ private fun caLibraryManItemClick(self: dynamic, api: dynamic, parent: dynamic, 
     val tag = caObject()
     tag.pos = caParseInt(pos)
     tag.data = data
-    tag.callback = { ->
+    tag.callback = {
         js("G").ui({
             try {
                 self.refresh()
@@ -1783,7 +1785,7 @@ private fun caShowOnlineLibUi(self: dynamic, api: dynamic, callback: dynamic) {
             caOnlineVbinder(api, holder, e)
             js("undefined")
         }
-        self.reload = { ->
+        self.reload = {
             caOnlineReload(self, api)
             js("undefined")
         }
@@ -1798,7 +1800,7 @@ private fun caShowOnlineLibUi(self: dynamic, api: dynamic, callback: dynamic) {
         )
         caBuildOnlineLibUi(self, api)
         self.popup = caNewPopupPage(self.linear, "ca.OnlineLibSource")
-        self.popup.on("exit", { ->
+        self.popup.on("exit", {
             if (caTruthy(self.callback)) self.callback()
             js("undefined")
         })
@@ -1888,7 +1890,7 @@ private fun caOnlineContextMenu(self: dynamic, api: dynamic): dynamic {
 
     val sourceItem = caObject()
     sourceItem.text = "查看源信息"
-    sourceItem.hidden = { ->
+    sourceItem.hidden = {
         if (caTruthy(self.libs)) caLength(self.libs) == 0 else true
     }
     sourceItem.onclick = { _v: dynamic, _tag: dynamic ->
@@ -2098,7 +2100,7 @@ private fun caOnlineDownloadTask(self: dynamic, api: dynamic, data: dynamic, dia
     }
     val progress = js("Common").showProgressDialog()
     progress.setText("正在刷新命令库...")
-    api.Library.initLibrary({ ->
+    api.Library.initLibrary({
         progress.close()
         js("Common").toast(caAdd(caAdd("拓展包“", data.name), "”已下载并启用"))
         data.installed = true
@@ -2118,22 +2120,22 @@ private fun caOnlineDownloadTask(self: dynamic, api: dynamic, data: dynamic, dia
 
 private fun caShowModeChooser(api: dynamic, callback: dynamic) {
     js("Common").showOperateDialog(caArray(
-        caMenuItem("自动选择", { ->
+        caMenuItem("自动选择", {
             api.settings.iiMode = 3
             callback()
             js("undefined")
         }),
-        caMenuItem("初学者模式", { ->
+        caMenuItem("初学者模式", {
             api.settings.iiMode = 1
             callback()
             js("undefined")
         }),
-        caMenuItem("专家模式", { ->
+        caMenuItem("专家模式", {
             api.settings.iiMode = 2
             callback()
             js("undefined")
         }),
-        caMenuItem("关闭", { ->
+        caMenuItem("关闭", {
             api.settings.iiMode = 0
             callback()
             js("undefined")
@@ -2143,7 +2145,7 @@ private fun caShowModeChooser(api: dynamic, callback: dynamic) {
 
 private fun caShowManageBgImage(api: dynamic, callback: dynamic) {
     js("Common").showOperateDialog(caArray(
-        caMenuItem("不使用", { ->
+        caMenuItem("不使用", {
             if (caTruthy(api.settings.bgImage)) {
                 val file = caNewFile1(api.settings.bgImage)
                 js("ExternalStorage").tryReleaseImportFile(file)
@@ -2158,7 +2160,7 @@ private fun caShowManageBgImage(api: dynamic, callback: dynamic) {
             js("undefined")
         }),
         caMenuGap(caDp(10)),
-        caMenuItem("调整背景透明度", { ->
+        caMenuItem("调整背景透明度", {
             caManageBgAlpha(api, callback)
             js("undefined")
         })
@@ -2217,7 +2219,7 @@ private fun caShowIconChooserUi(
     self: dynamic, api: dynamic, callback: dynamic, onDismiss: dynamic
 ) {
     if (!caTruthy(self.addCustom)) {
-        self.addCustom = { -> caIconChooserAddCustom() }
+        self.addCustom = { caIconChooserAddCustom() }
         self.selectIcon = { cb: dynamic ->
             caIconChooserSelect(self, api, cb)
             js("undefined")
@@ -2568,8 +2570,8 @@ private fun caShowDonateDialogUi(self: dynamic, api: dynamic, donateMethods: dyn
     layout.addView(exit)
     scr.addView(layout)
     popup = js("PopupPage").showDialog("ca.DonateDialog", scr, -2, -2)
-    popup.on("exit", { ->
-        img.postDelayed({ ->
+    popup.on("exit", {
+        img.postDelayed({
             try {
                 img.setImageDrawable(js("null"))
                 state.bmp.recycle()
@@ -2636,13 +2638,12 @@ private fun caDonateGetImage(self: dynamic, api: dynamic, width: dynamic, o: dyn
     val qr = js("G.Bitmap").createBitmap(
         caMul(width, 0.8), caMul(width, 0.8), js("G.Bitmap.Config.ARGB_8888")
     )
-    val drawable: dynamic
-    if (caLooseEq(js("MapScript").host, "Android")) {
-        drawable = caCtx().getResources().getDrawable(
+    val drawable: dynamic = if (caLooseEq(js("MapScript").host, "Android")) {
+        caCtx().getResources().getDrawable(
             js("com.xero.ca.R.drawable.icon"), caCtx().getTheme()
-            )
+        )
     } else {
-        drawable = caNewColorDrawable(js("G.Color.BLACK"))
+        caNewColorDrawable(js("G.Color.BLACK"))
     }
     val decorator = caObject()
     decorator.drawable = drawable
@@ -2773,7 +2774,7 @@ fun installCaLibrary(api: dynamic) {
         caCustomIcon(api, path, size, preview)
     }
     api.Icon = caBuildIcon(api)
-    api.checkFeatures = { ->
+    api.checkFeatures = {
         caCheckFeatures(api)
         js("undefined")
     }

@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -140,8 +142,8 @@ private fun cpBuild(self: dynamic, popupKey: dynamic, optsIn: dynamic): dynamic 
         cpDp(10), cpDp(10), cpDp(10), cpDp(10)
     )
     js("Common").applyStyle(eval, "button_reactive", 3)
-    eval.setOnTouchListener(cpNewTouchListenerJs({ v: dynamic, ev: dynamic -> cpOnTouch(v, ev) }))
-    eval.setOnClickListener(cpNewClickListenerJs({ v: dynamic -> cpOnClick(self, v) }))
+    eval.setOnTouchListener(cpNewTouchListenerJs { v: dynamic, ev: dynamic -> cpOnTouch(v, ev) })
+    eval.setOnClickListener(cpNewClickListenerJs { v: dynamic -> cpOnClick(self, v) })
     bar.addView(eval)
 
     val prompt = cpNewListViewJs(js("ctx"))
@@ -149,12 +151,12 @@ private fun cpBuild(self: dynamic, popupKey: dynamic, optsIn: dynamic): dynamic 
     prompt.setLayoutParams(cpNewWeightedLayoutParamsJs(-1, 0, 1.0))
     prompt.setDividerHeight(0)
     js("Common").applyStyle(prompt, "message_bg")
-    prompt.setOnItemClickListener(cpNewItemClickListenerJs({ parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
+    prompt.setOnItemClickListener(cpNewItemClickListenerJs { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
         cpOnItemClick(self, parent, view, pos, id)
-    }))
-    prompt.setOnItemLongClickListener(cpNewItemLongClickListenerJs({ parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
+    })
+    prompt.setOnItemLongClickListener(cpNewItemLongClickListenerJs { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
         cpOnItemLongClick(self, parent, view, pos, id)
-    }))
+    })
     prompt.setAdapter(self.adapter.self)
     main.addView(prompt)
     main.addView(bar)

@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -358,7 +360,7 @@ private fun caaShowActionEditUi(
                 val tag = caaObj()
                 tag.actions = actions
                 tag.defaultActions = defaultActions
-                tag.callback = { ->
+                tag.callback = {
                     adpt.notifyChange()
                     js("undefined")
                 }
@@ -395,7 +397,7 @@ private fun caaShowActionEditUi(
                     tag.pos = caaParseInt(pos)
                     tag.data = data
                     tag.actions = actions
-                    tag.callback = { ->
+                    tag.callback = {
                         adpt.notifyChange()
                         js("undefined")
                     }
@@ -472,7 +474,7 @@ private fun caaBuildItemMenu(api: dynamic, self: dynamic): dynamic {
     }
     edit.onclick = { _v: dynamic, tag: dynamic ->
         val action = api.Actions[tag.data.action]
-        action.edit(tag.data, false, { ->
+        action.edit(tag.data, false, {
             tag.callback()
             js("undefined")
         })
@@ -564,7 +566,7 @@ private fun caaCreateAction(api: dynamic, callback: dynamic) {
         val data = if (caaTruthy(action.create)) action.create() else caaObj()
         data.action = e.key
         if (caaTruthy(action.edit)) {
-            action.edit(data, true, { ->
+            action.edit(data, true, {
                 callback(data)
                 js("undefined")
             })
@@ -582,7 +584,7 @@ private fun caaBuildActions(api: dynamic): dynamic {
 
     val exit = caaObj()
     exit.name = "关闭命令助手"
-    exit.execute = { ->
+    exit.execute = {
         api.performExit()
         js("undefined")
     }
@@ -590,10 +592,10 @@ private fun caaBuildActions(api: dynamic): dynamic {
 
     val quickPaste = caaObj()
     quickPaste.name = "快速粘贴"
-    quickPaste.execute = { ->
+    quickPaste.execute = {
         val a = caaCollectPasteItems(api.his)
         js("Common").showListChooser(a, { id: dynamic ->
-            js("gHandler").post({ ->
+            js("gHandler").post({
                 api.performPaste(caaString(a[id].cmd), true)
                 js("undefined")
             })
@@ -605,7 +607,7 @@ private fun caaBuildActions(api: dynamic): dynamic {
 
     val switchIconVisibility = caaObj()
     switchIconVisibility.name = "显示/隐藏图标"
-    switchIconVisibility.execute = { ->
+    switchIconVisibility.execute = {
         if (caaTruthy(api.icon)) {
             api.hideIcon()
         } else {
@@ -803,7 +805,7 @@ fun installCaAgreement(api: dynamic) {
     api.showAgreement = { callback: dynamic ->
         caaShowAgreement(api, callback)
     }
-    api.showAgreementSync = { ->
+    api.showAgreementSync = {
         caaShowAgreementSync(api)
     }
 }

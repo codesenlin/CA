@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -340,7 +342,7 @@ fun buildCaLibraryModule(): dynamic {
     libApi.currentLoadingLibrary = clmNull()
 
     libApi.initLibrary = { callback: dynamic -> clmInitLibrary(libApi, callback) }
-    libApi.loadBuiltinLibraries = { -> clmLoadBuiltinLibraries(libApi) }
+    libApi.loadBuiltinLibraries = { clmLoadBuiltinLibraries(libApi) }
     libApi.clearCache = { uriStr: dynamic -> clmClearCache(libApi, uriStr) }
     libApi.isLibrary = { uriStr: dynamic -> clmIsLibrary(libApi, uriStr) }
     libApi.isDeprecated = { uuid: dynamic, version: dynamic -> clmIsDeprecated(uuid, version) }
@@ -352,10 +354,10 @@ fun buildCaLibraryModule(): dynamic {
     libApi.compareLibraryVersion = { a: dynamic, b: dynamic ->
         clmCompareLibraryVersion(libApi, a, b)
     }
-    libApi.dedupeLibraries = { -> clmDedupeLibraries(libApi) }
+    libApi.dedupeLibraries = { clmDedupeLibraries(libApi) }
     libApi.addLibrary = { uriStr: dynamic -> clmAddLibrary(libApi, uriStr) }
     libApi.summarizeAddResults = { results: dynamic -> clmSummarizeAddResults(results) }
-    libApi.orderLibraries = { -> clmOrderLibraries(libApi) }
+    libApi.orderLibraries = { clmOrderLibraries(libApi) }
     libApi.loadLibrary = { uriStr: dynamic, targetLib: dynamic ->
         clmLoadLibrary(libApi, uriStr, targetLib)
     }
@@ -372,7 +374,7 @@ fun buildCaLibraryModule(): dynamic {
     libApi.testSecurityLevel = { uri: dynamic -> clmTestSecurityLevel(libApi, uri) }
     libApi.resolveLibrary = { cur: dynamic, l: dynamic -> clmResolveLibrary(libApi, cur, l) }
     libApi.onLibraryLoadFinished = { lib: dynamic -> clmOnLibraryLoadFinished(libApi, lib) }
-    libApi.processDeprecated = { -> clmProcessDeprecated(libApi) }
+    libApi.processDeprecated = { clmProcessDeprecated(libApi) }
     libApi.findByUUID = { uuid: dynamic -> clmFindByUUID(libApi, uuid) }
     libApi.isPrefixed = { uri: dynamic -> clmIsPrefixed(libApi, uri) }
     libApi.loadPrefixed = { uri: dynamic, defaultValue: dynamic, error: dynamic ->
@@ -384,7 +386,7 @@ fun buildCaLibraryModule(): dynamic {
     libApi.joinPack = { cur: dynamic, l: dynamic -> clmJoinPack(libApi, cur, l) }
     libApi.statLib = { l: dynamic -> clmStatLib(l) }
     libApi.sourceInfoCache = clmObject()
-    libApi.requestDefaultSourceInfo = { -> clmRequestDefaultSourceInfo(libApi) }
+    libApi.requestDefaultSourceInfo = { clmRequestDefaultSourceInfo(libApi) }
     libApi.requestSourceInfoCached = { url: dynamic ->
         clmRequestSourceInfoCached(libApi, url)
     }
@@ -393,23 +395,23 @@ fun buildCaLibraryModule(): dynamic {
         clmRequestSourceIndex(info, pageNo)
     }
     libApi.requestSourceMap = { info: dynamic -> clmRequestSourceMap(info) }
-    libApi.getSourceUrl = { -> clmGetSourceUrl(libApi) }
-    libApi.getOriginSourceUrl = { -> clmGetOriginSourceUrl() }
-    libApi.getSources = { -> clmGetSources(libApi) }
+    libApi.getSourceUrl = { clmGetSourceUrl(libApi) }
+    libApi.getOriginSourceUrl = { clmGetOriginSourceUrl() }
+    libApi.getSources = { clmGetSources(libApi) }
     libApi.normalizeSourceUrl = { url: dynamic -> clmNormalizeSourceUrl(url) }
     libApi.findSource = { url: dynamic -> clmFindSource(libApi, url) }
-    libApi.enabledSources = { -> clmEnabledSources(libApi) }
+    libApi.enabledSources = { clmEnabledSources(libApi) }
     libApi.addSource = { url: dynamic -> clmAddSource(libApi, url) }
     libApi.removeSource = { url: dynamic -> clmRemoveSource(libApi, url) }
     libApi.setSourceEnabled = { url: dynamic, enabled: dynamic ->
         clmSetSourceEnabled(libApi, url, enabled)
     }
-    libApi.saveState = { -> clmSaveState() }
-    libApi.saveSources = { -> clmSaveSources() }
+    libApi.saveState = { clmSaveState() }
+    libApi.saveSources = { clmSaveSources() }
     libApi.setSourceNote = { url: dynamic, note: dynamic -> clmSetSourceNote(libApi, url, note) }
     libApi.getVerify = { source: dynamic -> clmGetVerify(libApi, source) }
-    libApi.getLibraryRoot = { -> clmGetLibraryRoot() }
-    libApi.getLibraryExternalRoot = { -> clmGetLibraryExternalRoot() }
+    libApi.getLibraryRoot = { clmGetLibraryRoot() }
+    libApi.getLibraryExternalRoot = { clmGetLibraryExternalRoot() }
     libApi.arrayStartsWith = { array: dynamic, start: dynamic -> clmArrayStartsWith(array, start) }
     libApi.readAsArray = { stream: dynamic, keep: dynamic -> clmReadAsArray(stream, keep) }
     libApi.downloadAsArray = { url: dynamic -> clmDownloadAsArray(url) }
@@ -420,12 +422,12 @@ fun buildCaLibraryModule(): dynamic {
     libApi.loadSignedV1 = { uri: dynamic, defaultValue: dynamic, error: dynamic ->
         clmLoadSignedV1(libApi, uri, defaultValue, error)
     }
-    libApi.getOfficialVerify = { -> clmGetOfficialVerify(libApi) }
+    libApi.getOfficialVerify = { clmGetOfficialVerify(libApi) }
     libApi.bytesEqual = { a: dynamic, b: dynamic -> clmBytesEqual(a, b) }
-    libApi.warnLowSecurity = { -> clmWarnLowSecurity(libApi) }
+    libApi.warnLowSecurity = { clmWarnLowSecurity(libApi) }
     libApi.isCommunityLib = { uri: dynamic -> clmIsCommunityLib(uri) }
     libApi.tryReleaseLibraryFile = { uri: dynamic -> clmTryReleaseLibraryFile(libApi, uri) }
-    libApi.cleanLibrary = { -> clmCleanLibrary() }
+    libApi.cleanLibrary = { clmCleanLibrary() }
     libApi.requestUpdateUrlFromDefSrc = { uuid: dynamic ->
         clmRequestUpdateUrlFromDefSrc(libApi, uuid)
     }
@@ -634,10 +636,10 @@ private fun clmDedupeLibraries(libApi: dynamic): dynamic {
     lists.forEach({ list: dynamic ->
         list.slice().forEach({ uriStr: dynamic ->
             var rd: dynamic = clmUndefined()
-            try {
-                rd = libApi.readLibrary(clmString(uriStr))
+            rd = try {
+                libApi.readLibrary(clmString(uriStr))
             } catch (e: dynamic) {
-                rd = clmUndefined() // 读不出来的交给正常加载流程去报错
+                clmUndefined() // 读不出来的交给正常加载流程去报错
             }
             if (clmTruthy(rd) && !clmTruthy(rd.error) && clmTruthy(rd.data) &&
                 clmTruthy(rd.data.uuid)
@@ -693,10 +695,10 @@ private fun clmAddLibrary(libApi: dynamic, uriStr: dynamic): dynamic {
         clmDelete(js("CA").settings.installedInstallers, libApi.installerNameKey(uri))
     }
     var rd: dynamic = clmNull()
-    try {
-        rd = libApi.readLibrary(uri)
+    rd = try {
+        libApi.readLibrary(uri)
     } catch (e: dynamic) {
-        rd = clmNull()
+        clmNull()
     }
     // 安装器包：加载/卸载本身就会触发一次重新加载，别让它连带跑一轮全量更新检查
     if (clmTruthy(rd) && clmTruthy(rd.data) && clmTruthy(rd.data.installer)) {
@@ -773,10 +775,10 @@ private fun clmOrderLibraries(libApi: dynamic): dynamic {
     val visiting = clmObject()
     list.slice().forEach({ uri: dynamic ->
         var rd: dynamic = clmUndefined()
-        try {
-            rd = libApi.readLibrary(clmString(uri))
+        rd = try {
+            libApi.readLibrary(clmString(uri))
         } catch (e: dynamic) {
-            rd = clmUndefined()
+            clmUndefined()
         }
         if (clmTruthy(rd) && !clmTruthy(rd.error) && clmTruthy(rd.data)) {
             val key = clmString(uri)
@@ -918,10 +920,8 @@ private fun clmLoadLibrary(
 private fun clmReadLibrary(libApi: dynamic, uriStr: dynamic): dynamic {
     var t: dynamic
     var er: dynamic
-    var uri: dynamic
     var done: dynamic
     val securityLevel = js("CA").settings.securityLevel
-    var requiredSecLevel: dynamic
     // 安全级别（数字越大越严格）：
     //   0 完全加载，不使用安全机制：什么都不检查
     //   1 不允许开放拓展包：放行未签名的锁定包，但提醒一次
@@ -942,14 +942,14 @@ private fun clmReadLibrary(libApi: dynamic, uriStr: dynamic): dynamic {
         r.error = "当前安全级别为「严格」，只加载内置命令库\n可在「管理拓展包」右上角 ▼ 的「设置安全级别」里调整"
         return r
     }
-    uri = js("ExternalStorage").toUri(uriStr)
+    val uri: dynamic = js("ExternalStorage").toUri(uriStr)
     js("ExternalStorage").tryTakeUriPermission(uri)
     if (!clmTruthy(js("ExternalStorage").isFile(uri))) {
         val r = clmObject()
         r.error = "拓展包文件不存在"
         return r
     }
-    requiredSecLevel = libApi.testSecurityLevel(uri) // 2=签名 1=LIBRARY 0=裸JS
+    val requiredSecLevel: dynamic = libApi.testSecurityLevel(uri) // 2=签名 1=LIBRARY 0=裸JS
     // 按级别决定"最低要求的包类型"：0 不限，1 要 LIBRARY 以上，2 及以上要签名
     val minRequired: dynamic =
         if (clmLe(securityLevel, 0)) 0 else (if (clmLooseEq(securityLevel, 1)) 1 else 2)
@@ -1029,10 +1029,10 @@ private fun clmReadLibrary(libApi: dynamic, uriStr: dynamic): dynamic {
 /** 安装器副本的文件名（重复导入会复制到不同目录，文件名不变） */
 private fun clmInstallerNameKey(libApi: dynamic, uriStr: dynamic): dynamic {
     var name: dynamic
-    try {
-        name = js("ExternalStorage").uriToName(js("ExternalStorage").toUri(clmString(uriStr)))
+    name = try {
+        js("ExternalStorage").uriToName(js("ExternalStorage").toUri(clmString(uriStr)))
     } catch (e: dynamic) {
-        name = clmString(uriStr).split("/").pop()
+        clmString(uriStr).split("/").pop()
     }
     try {
         name = clmDecodeUri(clmString(name))
@@ -1135,12 +1135,12 @@ private fun clmSafeEval(
 }
 
 private fun clmTestSecurityLevel(libApi: dynamic, uri: dynamic): dynamic {
-    if (clmGe(libApi.shouldVerifySigned(uri), 0)) {
-        return 2
+    return if (clmGe(libApi.shouldVerifySigned(uri), 0)) {
+        2
     } else if (clmTruthy(libApi.isPrefixed(uri))) {
-        return 1
+        1
     } else {
-        return 0
+        0
     }
 }
 
@@ -2151,7 +2151,7 @@ private fun clmShouldVerifySigned(libApi: dynamic, uri: dynamic): dynamic {
         val sourceSize = buf.getInt(9)
         val hashFile = clmNewFile1(clmAdd(file.getPath(), ".hash"))
         if (!clmTruthy(hashFile.isFile())) return 0
-        var digest = clmNewMessageDigest("SHA-1")
+        val digest = clmNewMessageDigest("SHA-1")
         digest.update(
             arr, clmAdd(13, sourceSize), clmSub(clmLength(arr), clmAdd(13, sourceSize))
         )

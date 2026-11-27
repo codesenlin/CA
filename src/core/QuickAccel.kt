@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.core
 
 
@@ -192,7 +194,7 @@ private fun syncVarImpl(name: dynamic, value: dynamic, refKey: dynamic): dynamic
         else android.util.Log.w("Script", "QuickAccel syncVar 失败: " + name + " len=" + json.length)
         return ok
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel syncVar 异常: " + name + " => " + e)
+        android.util.Log.w("Script", "QuickAccel syncVar 异常: $name => $e")
         return false
     }
 }
@@ -209,7 +211,7 @@ private fun classifyImpl(keys: dynamic, descs: dynamic, ps: dynamic): dynamic {
         if (!quickTruthy(res)) android.util.Log.w("Script", "QuickAccel classifyCached 返回 null")
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel classifyCached 异常: " + e)
+        android.util.Log.w("Script", "QuickAccel classifyCached 异常: $e")
         return null
     }
 }
@@ -224,7 +226,7 @@ private fun classifyArrayImpl(arr: dynamic, ps: dynamic): dynamic {
         if (!quickTruthy(res)) android.util.Log.w("Script", "QuickAccel classifyArrayCached 返回 null")
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel classifyArrayCached 异常: " + e)
+        android.util.Log.w("Script", "QuickAccel classifyArrayCached 异常: $e")
         return null
     }
 }
@@ -239,7 +241,7 @@ private fun filterTextsImpl(texts: dynamic, ps: dynamic): dynamic {
         if (!quickTruthy(res)) android.util.Log.w("Script", "QuickAccel filterTextsCached 返回 null")
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel filterTextsCached 异常: " + e)
+        android.util.Log.w("Script", "QuickAccel filterTextsCached 异常: $e")
         return null
     }
 }
@@ -263,7 +265,7 @@ private fun matchCommandNamesImpl(snap: dynamic, prefix: dynamic): dynamic {
         val res = quickWorkerCallJs("matchCommands", quickJsonStringify(args1(prefix)))
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel.matchCommandNames 失败: " + e)
+        android.util.Log.w("Script", "QuickAccel.matchCommandNames 失败: $e")
         return null
     }
 }
@@ -285,7 +287,7 @@ private fun buildIDListImpl(names: dynamic, enums: dynamic): dynamic {
         if (!quickTruthy(res)) android.util.Log.w("Script", "QuickAccel buildIDCached 返回 null")
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel.buildIDList 异常: " + e)
+        android.util.Log.w("Script", "QuickAccel.buildIDList 异常: $e")
         return null
     }
 }
@@ -300,12 +302,16 @@ private fun bundleStringsImpl(parts: dynamic): dynamic {
             val e: dynamic = parts[i]
             if (quickIsFunction(e)) return null
             if (quickTruthy(e) && quickIsObjectType(e) && !quickIsArray(e)) {
-                if (e.type == "map" && quickIsNumber(e.index)) {
-                    // 允许
-                } else if (e.type == "syncmap" && quickIsArray(e.arr) && quickIsNumber(e.target)) {
-                    // 允许
-                } else {
-                    return null
+                when (e.type) {
+                    "map" if quickIsNumber(e.index) -> {
+                        // 允许
+                    }
+                    "syncmap" if quickIsArray(e.arr) && quickIsNumber(e.target) -> {
+                        // 允许
+                    }
+                    else -> {
+                        return null
+                    }
                 }
             } else if (quickIsArray(e)) {
                 val itemCount = quickLength(e)
@@ -321,7 +327,7 @@ private fun bundleStringsImpl(parts: dynamic): dynamic {
         val res = quickWorkerCallJs("bundleStringsCached", quickJsonStringify(args1(parts)))
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel.bundleStrings 异常: " + e)
+        android.util.Log.w("Script", "QuickAccel.bundleStrings 异常: $e")
         return null
     }
 }
@@ -336,7 +342,7 @@ private fun searchTextsImpl(texts: dynamic, query: dynamic): dynamic {
         val res = quickWorkerCallJs("searchTextsCached", quickJsonStringify(args1(quickString(query))))
         return if (quickTruthy(res)) quickJsonParse(res) else null
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel.searchTexts 异常: " + e)
+        android.util.Log.w("Script", "QuickAccel.searchTexts 异常: $e")
         return null
     }
 }
@@ -348,8 +354,8 @@ private fun runMatchBenchImpl(n: dynamic, prefix: dynamic) {
         // n 是外部传入的计数；用 dynamic 保持 JS 的 i < n 语义
         var i: dynamic = 0
         while (i < n) {
-            snap["cmd" + i] = "参数说明 " + i + " description text for command " + i
-            i = i + 1
+            snap["cmd$i"] = "参数说明 $i description text for command $i"
+            i += 1
         }
         val t0 = quickNow()
         val ks = quickObjectKeys(snap)
@@ -378,7 +384,7 @@ private fun runMatchBenchImpl(n: dynamic, prefix: dynamic) {
         android.util.Log.i("Script", "QuickAccel match n=" + n + " rhino=" + rhinoMs +
             "ms quickjs=" + quickMs + "ms same=" + same)
     } catch (e: dynamic) {
-        android.util.Log.w("Script", "QuickAccel match 基准失败: " + e)
+        android.util.Log.w("Script", "QuickAccel match 基准失败: $e")
     }
 }
 
@@ -404,7 +410,7 @@ private fun runBenchImpl(n: dynamic) {
             " quickResult=" + quickResult)
     } catch (e: dynamic) {
         val stack: dynamic = if (quickTruthy(e.stack)) e.stack else ""
-        android.util.Log.w("Script", "QuickAccel 基准失败: " + e + " | " + stack)
+        android.util.Log.w("Script", "QuickAccel 基准失败: $e | $stack")
     }
 }
 

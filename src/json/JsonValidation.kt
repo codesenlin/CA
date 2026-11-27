@@ -364,6 +364,6 @@ fun buildJsonLanguageServiceStage2(): dynamic {
  * `require(bundle).ca.kotlin.caJsonLanguageServiceStage2()`；
  * 不参与 Rhino/MapScript 的正式接入。
  */
-@OptIn(kotlin.js.ExperimentalJsExport::class)
+@OptIn(ExperimentalJsExport::class)
 @JsExport
 fun caJsonLanguageServiceStage2(): dynamic = buildJsonLanguageServiceStage2()

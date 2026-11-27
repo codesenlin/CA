@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -252,7 +254,7 @@ private fun casShowSettings(api: dynamic, self: dynamic) {
             if (!casTruthy(self.root)) casBuildSettingsRoot(api, self)
             js("Common").settingsRoot = self.root
             self.refreshed = false
-            js("Common").showSettings("设置", self.root, { ->
+            js("Common").showSettings("设置", self.root, {
                 api.trySave()
                 js("undefined")
             })
@@ -292,7 +294,7 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
         val language = casObj()
         language.name = js("Intl").get("common.language.title")
         language.type = "custom"
-        language.get = { ->
+        language.get = {
             val tag = casString(js("ScriptInterface").getApplicationLocales())
             when {
                 casStartsWith(tag, "zh") -> js("Intl").get("common.language.zh")
@@ -300,12 +302,12 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
                 else -> js("Intl").get("common.language.system")
             }
         }
-        language.onclick = { ->
+        language.onclick = {
             val actions = casArray()
             fun addLanguage(label: dynamic, tag: String) {
                 val item = casObj()
                 item.text = label
-                item.onclick = { ->
+                item.onclick = {
                     if (!casTruthy(js("ScriptInterface").setApplicationLocales(tag))) {
                         js("Common").toast(js("Intl").get("common.language.failed"))
                     } else {
@@ -339,19 +341,19 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
         js("PushService").showSettings("推送设置")
         js("undefined")
     })
-    push.hidden = { -> !casLooseEq(js("MapScript").host, "Android") }
+    push.hidden = { !casLooseEq(js("MapScript").host, "Android") }
     root.push(push)
     val access = casNavItem("辅助功能", "无障碍服务、WebSocket服务器", { _fset: dynamic ->
         js("AndroidBridge").showSettings("辅助功能设置")
         js("undefined")
     })
-    access.hidden = { -> !casLooseEq(js("MapScript").host, "Android") }
+    access.hidden = { !casLooseEq(js("MapScript").host, "Android") }
     root.push(access)
       val performance = casNavItem("性能与兼容性", "加速、缓存、侧载、扩展、广告与统计", { _fset: dynamic ->
         js("Common").showSettings("性能与兼容性", self.performance)
         js("undefined")
       })
-      performance.hidden = { -> !casLooseEq(js("MapScript").host, "Android") }
+      performance.hidden = { !casLooseEq(js("MapScript").host, "Android") }
       root.push(performance)
     root.push(casNavItem("关于命令助手", null, { _fset: dynamic ->
         js("Common").showSettings("关于", self.about)
@@ -380,7 +382,7 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
       }
       val parserDynamic = casObj()
       parserDynamic.type = "dynamic"
-      parserDynamic.provider = { -> self.intellisenseParser }
+      parserDynamic.provider = { self.intellisenseParser }
       self.intellisense = casArray()
       self.intellisense.push(parserDynamic)
       var si = 0
@@ -435,7 +437,7 @@ private fun casPerformanceBoolItem(
     o.name = name
     o.type = "boolean"
     o.description = description
-    o.get = { -> !casLooseEq(api.settings[id], false) }
+    o.get = { !casLooseEq(api.settings[id], false) }
     o.set = { v: dynamic ->
         api.settings[id] = casBool(v)
         if (casTruthy(onChange)) onChange(o)
@@ -485,7 +487,7 @@ private fun casPrefBoolItem(
     o.name = name
     o.type = "boolean"
     o.description = description
-    o.get = { -> casTruthy(getValue()) }
+    o.get = { casTruthy(getValue()) }
     o.set = { v: dynamic ->
         setValue(casBool(v))
         if (casTruthy(onChange)) onChange(o)
@@ -507,7 +509,7 @@ private fun casAnalyticsSupported(): Boolean = try {
 }
 
 private fun casPerformanceStatus(available: Boolean, reason: String): String =
-    if (available) "状态：可用" else "不可用：" + reason
+    if (available) "状态：可用" else "不可用：$reason"
 
 private fun casExtensionSupported(name: String): Boolean = try {
     casTruthy(js("ScriptInterface")[name]())
@@ -559,7 +561,7 @@ private fun casSupportItem(
     o.type = "boolean"
     o.disabled = !available
     o.description = if (available) availableDesc else unavailableDesc
-    o.get = { -> available && !casLooseEq(api.settings[id], false) }
+    o.get = { available && !casLooseEq(api.settings[id], false) }
     o.set = { v: dynamic ->
         if (available) {
             api.settings[id] = casBool(v)
@@ -576,7 +578,7 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
 
     val info = casObj()
     info.type = "text"
-    info.get = { ->
+    info.get = {
         "平台：Android SDK " + casAndroidSdk() + "\n" +
             "CPU：" + casAccelAbisJs()
     }
@@ -585,22 +587,22 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     page.push(casTagItem("集成信息"))
     val integration = casObj()
     integration.type = "text"
-    integration.get = { ->
+    integration.get = {
         val abi = casPrimaryAbi()
         val sdk = casAndroidSdk()
 
         val quickText = when {
             sdk < 23 -> "需要 SDK 23"
-            !casAccelQuickNative() -> "已达到 SDK 23\n原生库未加载 " + abi
-            else -> "已达到 SDK 23\n原生库已加载 " + abi
+            !casAccelQuickNative() -> "已达到 SDK 23\n原生库未加载 $abi"
+            else -> "已达到 SDK 23\n原生库已加载 $abi"
         }
 
         val chelperRequired = if (abi.startsWith("riscv")) 37 else 21
         val chelperText = when {
             !casExtensionSupported("isCHelperAvailable") -> "未集成"
-            sdk < chelperRequired -> "需要 SDK " + chelperRequired
-            !casCHelperRuntimeAvailable() -> "已达到 SDK " + chelperRequired + "\n原生库未加载 " + abi
-            else -> "已达到 SDK " + chelperRequired + "\n原生库已加载 " + abi
+            sdk < chelperRequired -> "需要 SDK $chelperRequired"
+            !casCHelperRuntimeAvailable() -> "已达到 SDK $chelperRequired\n原生库未加载 $abi"
+            else -> "已达到 SDK $chelperRequired\n原生库已加载 $abi"
         }
 
         val javaText = if (casAccelJavaAvailable()) "CAAccel 已集成" else "CAAccel 未集成"
@@ -649,11 +651,11 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
         api, "enableQuickWorker", "启用 QuickJS 侧载" + (if (quickAvailable) "" else " ✗"), quickDescription
     ) { item: dynamic ->
         self.performanceRestartHint = true
-        item.description = quickDescription + "\n需要重启命令助手后生效"
+        item.description = "$quickDescription\n需要重启命令助手后生效"
         casRefreshSettingsPage()
     }
     if (casTruthy(self.performanceRestartHint)) {
-        quickItem.description = quickDescription + "\n需要重启命令助手后生效"
+        quickItem.description = "$quickDescription\n需要重启命令助手后生效"
     }
     page.push(quickItem)
     page.push(casTagItem("扩展支持"))
@@ -699,11 +701,11 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
         { v: dynamic -> js("ScriptInterface").setAdsEnabled(casBool(v)) },
     ) { item: dynamic ->
         self.adRestartHint = true
-        item.description = adsDescription + "\n需要重启命令助手后生效"
+        item.description = "$adsDescription\n需要重启命令助手后生效"
         casRefreshSettingsPage()
     }
     if (casTruthy(self.adRestartHint)) {
-        adsItem.description = adsDescription + "\n需要重启命令助手后生效"
+        adsItem.description = "$adsDescription\n需要重启命令助手后生效"
     }
     page.push(adsItem)
 
@@ -743,7 +745,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
         item.maker = { _holder: dynamic ->
             casAboutPlatformMaker(aboutTitle, aboutText, api)
         }
-        item.onclick = { ->
+        item.onclick = {
             js("Updater").showCurrentVersionInfo()
             js("undefined")
         }
@@ -756,8 +758,8 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
         val item = casObj()
         item.name = "版本信息"
         item.type = "custom"
-        item.get = { -> api.versionName }
-        item.onclick = { ->
+        item.get = { api.versionName }
+        item.onclick = {
             js("Updater").showCurrentVersionInfo()
             js("undefined")
         }
@@ -767,7 +769,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val check = casObj()
     check.name = "检查更新"
     check.type = "custom"
-    check.get = { -> js("Updater").getVersionInfo() }
+    check.get = { js("Updater").getVersionInfo() }
     check.onclick = { fset: dynamic ->
         if (casLooseEq(js("BuildConfig").variants, "release")) {
             if (casLe(js("Updater").updateFlag, 0)) {
@@ -795,12 +797,11 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val share = casObj()
     share.name = "分享软件"
     share.type = "custom"
-    share.onclick = { ->
-        val t = officialProjectUrl
+    share.onclick = {
         try {
-            js("AndroidBridge").shareText("Hi，我发现一款很棒的Minecraft辅助软件，命令助手。下载链接：" + t)
+            js("AndroidBridge").shareText("Hi，我发现一款很棒的Minecraft辅助软件，命令助手。下载链接：$officialProjectUrl")
         } catch (e: dynamic) {
-            js("Common").setClipboardText(t)
+            js("Common").setClipboardText(officialProjectUrl)
             js("Common").toast("下载链接已复制到剪贴板")
         }
         js("undefined")
@@ -810,7 +811,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val feedback = casObj()
     feedback.name = "意见与反馈"
     feedback.type = "custom"
-    feedback.onclick = { ->
+    feedback.onclick = {
         js("IssueService").showIssuesWithAgreement()
         js("undefined")
     }
@@ -819,7 +820,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val site = casObj()
     site.name = "项目官网"
     site.type = "custom"
-    site.onclick = { ->
+    site.onclick = {
         try {
             js("AndroidBridge").viewUri(officialProjectUrl)
         } catch (e: dynamic) {
@@ -833,7 +834,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val afdian = casObj()
     afdian.name = "爱发电主页"
     afdian.type = "custom"
-    afdian.onclick = { ->
+    afdian.onclick = {
         try {
             if (!casTruthy(js("AndroidBridge").viewUri(
                     "afd://app/openapp?params=%7B%22url%22:%22https://ifdian.net/a/projectxero%22,%22type%22:%221%22%7D"
@@ -852,7 +853,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val betaGroup = casObj()
     betaGroup.name = "加入内测群"
     betaGroup.type = "custom"
-    betaGroup.onclick = { ->
+    betaGroup.onclick = {
         try {
             js("AndroidBridge").viewUri("https://projectxero.top/qqgroup/cabeta/")
         } catch (e: dynamic) {
@@ -865,7 +866,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val license = casObj()
     license.name = "许可协议"
     license.type = "custom"
-    license.onclick = { ->
+    license.onclick = {
         js("Common").showWebViewDialog(casUrlObj(officialLicenseUrl))
         js("undefined")
     }
@@ -874,7 +875,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val privacy = casObj()
     privacy.name = "隐私政策"
     privacy.type = "custom"
-    privacy.onclick = { ->
+    privacy.onclick = {
         js("Common").showWebViewDialog(casUrlObj(officialPrivacyUrl))
         js("undefined")
     }
@@ -883,7 +884,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val aboutEntry = casObj()
     aboutEntry.name = "关于命令助手"
     aboutEntry.type = "custom"
-    aboutEntry.onclick = { ->
+    aboutEntry.onclick = {
         try {
             js("AndroidBridge").viewUri(officialAboutUrl)
         } catch (e: dynamic) {
@@ -897,7 +898,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val autoUpdate = casObj()
     autoUpdate.name = "自动检查更新"
     autoUpdate.type = "boolean"
-    autoUpdate.get = { -> !casTruthy(api.settings.skipCheckUpdate) }
+    autoUpdate.get = { !casTruthy(api.settings.skipCheckUpdate) }
     autoUpdate.set = { v: dynamic ->
         api.settings.skipCheckUpdate = !casTruthy(v)
         js("undefined")
@@ -908,7 +909,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     diagnostics.name = "自动发送诊断信息"
     diagnostics.description = "信息将用来定位、分析命令助手中的问题，可能包含用户数据"
     diagnostics.type = "boolean"
-    diagnostics.get = { -> !casTruthy(js("erp").notReport) }
+    diagnostics.get = { !casTruthy(js("erp").notReport) }
     diagnostics.set = { vArg: dynamic ->
         var v = vArg
         if (casLooseEq(js("BuildConfig").variants, "snapshot") && !casTruthy(v)) {
@@ -930,7 +931,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     debugAction.id = "enableDebugAction"
     debugAction.name = "启用自定义动作"
     debugAction.type = "boolean"
-    debugAction.refresh = { ->
+    debugAction.refresh = {
         js("DebugUtils").updateDebugAction()
         js("undefined")
     }
@@ -947,7 +948,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val jsonEdit = casObj()
     jsonEdit.name = "JSON编辑器"
     jsonEdit.type = "custom"
-    jsonEdit.onclick = { ->
+    jsonEdit.onclick = {
         js("JSONEdit").main()
         js("undefined")
     }
@@ -956,7 +957,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     val errors = casObj()
     errors.name = "错误记录"
     errors.type = "custom"
-    errors.onclick = { ->
+    errors.onclick = {
         api.manageErrors()
         js("undefined")
     }
@@ -974,7 +975,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
     // 官方信息标签固定在最上方；社区风味在官方信息之后追加蓝色标签和条目。
     val officialLabel = casObj()
     officialLabel.type = "layout"
-    officialLabel.maker = { ->
+    officialLabel.maker = {
         val label = casNewTextView()
         label.setText("官方信息")
         label.setPadding(casDp(20), casDp(20), casDp(20), 0)
@@ -987,7 +988,7 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
         val communityRows = casArray()
         val communityLabel = casObj()
         communityLabel.type = "layout"
-        communityLabel.maker = { ->
+        communityLabel.maker = {
             val label = casNewTextView()
             label.setText("社区信息")
             label.setPadding(casDp(20), casDp(20), casDp(20), 0)
@@ -1000,14 +1001,14 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
             val item = casObj()
             item.name = "社区版本"
             item.type = "custom"
-            item.get = { -> communityVersion }
+            item.get = { communityVersion }
             communityRows.push(item)
         }
         if (casTruthy(communityMaintainer)) {
             val item = casObj()
             item.name = "维护者"
             item.type = "custom"
-            item.get = { -> communityMaintainer }
+            item.get = { communityMaintainer }
             communityRows.push(item)
         }
         var ci = 0
@@ -1053,26 +1054,22 @@ private fun casBuildSettingsAbout(api: dynamic): dynamic {
 }
 
 private fun casAboutPlatformMaker(aboutTitle: dynamic, aboutText: dynamic, api: dynamic): dynamic {
-    var linear: dynamic
-    var icon: dynamic
-    var title: dynamic
-    var desp: dynamic
-    linear = casNewLinearLayout()
+    val linear: dynamic = casNewLinearLayout()
     linear.setOrientation(js("G.LinearLayout").VERTICAL)
     linear.setPadding(0, casDp(20), 0, casDp(20))
     linear.setGravity(js("G.Gravity").CENTER)
-    icon = casNewImageView()
+    val icon: dynamic = casNewImageView()
     icon.setImageResource(js("com.xero.ca.R.drawable.icon"))
     icon.setLayoutParams(casNewLinearParams2(casDp(80), casDp(80)))
     linear.addView(icon)
-    title = casNewTextView()
+    val title: dynamic = casNewTextView()
     title.setPadding(0, casDp(15), 0, 0)
     title.setGravity(js("G.Gravity").CENTER)
     title.setText(casAdd(aboutTitle, casAdd("  ", api.getVersionLabel())))
     title.setLayoutParams(casNewLinearParams2(-1, -2))
     js("Common").applyStyle(title, "textview_default", 4)
     linear.addView(title)
-    desp = casNewTextView()
+    val desp: dynamic = casNewTextView()
     desp.setGravity(js("G.Gravity").CENTER)
     // 风味可以覆盖关于页副标题（例如社区版归属说明），默认保持作者署名
     desp.setText(aboutText)
@@ -1087,7 +1084,7 @@ private fun casCommunityRow(item: dynamic): dynamic {
     val row = casObj()
     row.name = casString(casOr(item.name, "社区信息"))
     row.type = "custom"
-    row.onclick = { ->
+    row.onclick = {
         try {
             if (casTruthy(item.copy)) {
                 js("Common").setClipboardText(casString(item.copy))
@@ -1100,7 +1097,7 @@ private fun casCommunityRow(item: dynamic): dynamic {
         js("undefined")
     }
     if (casTruthy(item.value)) {
-        row.get = { -> item.value }
+        row.get = { item.value }
     } else if (casTruthy(item.description)) {
         row.description = casString(item.description)
     }
@@ -1148,7 +1145,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     val theme = casObj()
     theme.name = "界面主题"
     theme.type = "custom"
-    theme.get = { ->
+    theme.get = {
         if (casLooseEq(api.settings.followSystemTheme, false)) {
             js("Common").theme.name
         } else if (!casLooseEq(api.settings.themeAuto, false)) {
@@ -1157,8 +1154,8 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
             "跟随系统（" + js("Common").theme.name + "）"
         }
     }
-    theme.onclick = { ->
-        js("Common").showChangeTheme({ ->
+    theme.onclick = {
+        js("Common").showChangeTheme({
             val picked = casString(js("Common").theme.id)
             val auto = casLooseEq(picked, "auto")
             api.settings.followSystemTheme = auto
@@ -1175,7 +1172,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     follow.name = "跟随系统深色模式"
     follow.type = "boolean"
     follow.description = "按 Android 系统的深色模式自动切换浅色/深色主题。"
-    follow.get = { -> !casLooseEq(api.settings.followSystemTheme, false) }
+    follow.get = { !casLooseEq(api.settings.followSystemTheme, false) }
     follow.set = { v: dynamic ->
         val enabled = casBool(v)
         api.settings.followSystemTheme = enabled
@@ -1203,9 +1200,9 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     val iconStyle = casObj()
     iconStyle.name = "图标样式"
     iconStyle.type = "custom"
-    iconStyle.get = { -> "点击以修改" }
-    iconStyle.onclick = { ->
-        api.showIconChooser({ ->
+    iconStyle.get = { "点击以修改" }
+    iconStyle.onclick = {
+        api.showIconChooser({
             if (casTruthy(api.showIcon.refresh)) api.showIcon.refreshIcon()
             js("undefined")
         })
@@ -1240,7 +1237,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     alpha.type = "seekbar"
     alpha.current = { p: dynamic -> if (casLooseEq(p, 0)) "自动" else casAdd(p, "0%") }
     alpha.max = 10
-    alpha.get = { -> if (casIsNaN(api.settings.iconAlpha)) 0 else api.settings.iconAlpha }
+    alpha.get = { if (casIsNaN(api.settings.iconAlpha)) 0 else api.settings.iconAlpha }
     alpha.set = { v: dynamic ->
         api.settings.iconAlpha = v
         if (casTruthy(api.showIcon.refresh)) api.showIcon.refreshAlpha()
@@ -1272,13 +1269,13 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     appearance.push(drag)
 
     val autoHide = casBoolSettingsItem("autoHideIcon", "自动隐藏悬浮窗", null, self)
-    autoHide.hidden = { -> !casLooseEq(js("MapScript").host, "BlockLauncher") }
+    autoHide.hidden = { !casLooseEq(js("MapScript").host, "BlockLauncher") }
     appearance.push(autoHide)
 
     val quickBar = casObj()
     quickBar.name = "快捷栏动作菜单"
     quickBar.type = "custom"
-    quickBar.get = { -> casAdd(casLength(api.settings.quickBarActions), "个动作") }
+    quickBar.get = { casAdd(casLength(api.settings.quickBarActions), "个动作") }
     quickBar.onclick = { fset: dynamic ->
         api.showActionEdit(api.settings.quickBarActions, fset, api.quickBarDefaultActions)
         js("undefined")
@@ -1292,7 +1289,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     unfocused.type = "seekbar"
     unfocused.current = { p: dynamic -> casAdd(p, "%") }
     unfocused.max = 100
-    unfocused.get = { ->
+    unfocused.get = {
         if (casIsNaN(api.settings.unfocusedAlpha)) 70 else casMul(api.settings.unfocusedAlpha, 100)
     }
     unfocused.set = { v: dynamic ->
@@ -1308,9 +1305,9 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     val bgImage = casObj()
     bgImage.name = "背景图片"
     bgImage.type = "custom"
-    bgImage.get = { -> "点击选择" }
-    bgImage.onclick = { ->
-        api.showManageBgImage({ ->
+    bgImage.get = { "点击选择" }
+    bgImage.onclick = {
+        api.showManageBgImage({
             self.refresh(true)
             js("undefined")
         })
@@ -1415,11 +1412,11 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     iiEngine.name = "命令引擎"
     iiEngine.description = "选择命令解析与补全使用的引擎。"
     iiEngine.type = "custom"
-    iiEngine.get = { ->
+    iiEngine.get = {
         if (casLooseEq(api.settings.commandEngine, "chelper")) "CHelper（Alpha）" else "内置解析器"
     }
-                            iiEngine.onclick = { ->
-        js("Common").showListChooser(casArray(
+                            iiEngine.onclick = {
+                                js("Common").showListChooser(casArray(
             casChooserItem("内置解析器", "命令助手自带的解析器"),
             casChooserItem("CHelper（Alpha）", "实验性，来自 Yancey/CHelper 的解析内核")
         ), { i: dynamic ->
@@ -1435,7 +1432,7 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
                       }
                 } catch (e: dynamic) {
                     js("erp")(e)
-                    js("Common").toast("切换失败：" + e)
+                    js("Common").toast("切换失败：$e")
                 }
             } else {
                 api.settings.commandEngine = "builtin"
@@ -1452,10 +1449,10 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     iiPack.name = "内核版本"
     iiPack.description = "CHelper 使用的命令库版本，与拓展包无关。"
     iiPack.type = "custom"
-    iiPack.hidden = { -> !casLooseEq(api.settings.commandEngine, "chelper") }
-    iiPack.get = { -> casCHelperPackInfo(api).name }
-                        iiPack.onclick = { ->
-        val packs = casCHelperPackList()
+    iiPack.hidden = { !casLooseEq(api.settings.commandEngine, "chelper") }
+    iiPack.get = { casCHelperPackInfo(api).name }
+                        iiPack.onclick = {
+                            val packs = casCHelperPackList()
         val options = casArray()
         val count = packs.length as Int
         var i = 0
@@ -1477,16 +1474,16 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     val iiMode = casObj()
     iiMode.name = "智能模式"
     iiMode.type = "custom"
-    iiMode.hidden = { -> casLooseEq(api.settings.commandEngine, "chelper") }
-    iiMode.get = { ->
+    iiMode.hidden = { casLooseEq(api.settings.commandEngine, "chelper") }
+    iiMode.get = {
         val t = api.settings.iiMode
         if (casLooseEq(t, 1)) "初学者模式"
         else if (casLooseEq(t, 2)) "专家模式"
         else if (casLooseEq(t, 3)) "自动选择"
         else "关闭"
     }
-    iiMode.onclick = { ->
-        api.showModeChooser({ ->
+    iiMode.onclick = {
+        api.showModeChooser({
             self.refresh(true)
             js("undefined")
         })
@@ -1495,7 +1492,7 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     intellisense.push(iiMode)
 
     val senseDelay = casBoolSettingsItem("senseDelay", "启用多线程", "IntelliSense将不会即时输出结果以避免卡顿。", self)
-    senseDelay.hidden = { -> casLooseEq(api.settings.commandEngine, "chelper") }
+    senseDelay.hidden = { casLooseEq(api.settings.commandEngine, "chelper") }
     intellisense.push(senseDelay)
 
     intellisense.push(casTagItem("输入框"))
@@ -1550,10 +1547,10 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     val pasteDelay = casObj()
     pasteDelay.name = "粘贴延迟"
     pasteDelay.type = "custom"
-    pasteDelay.hidden = { ->
+    pasteDelay.hidden = {
         casLooseEq(js("MapScript").host, "AutoJs") || casLooseEq(js("MapScript").host, "Android")
     }
-    pasteDelay.get = { ->
+    pasteDelay.get = {
         val v = if (casIsNaN(api.settings.pasteDelay)) 2 else casDiv(api.settings.pasteDelay, 20)
         if (casGt(v, 0)) casAdd(v, "秒") else "无"
     }
@@ -1569,7 +1566,7 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
         "粘贴文本时会自动将文本框中原来的文本替换为新的文本，而不是直接粘贴",
         self
     )
-    overwrite.hidden = { ->
+    overwrite.hidden = {
         !(casLooseEq(js("MapScript").host, "AutoJs") || casLooseEq(js("MapScript").host, "Android"))
     }
     intellisense.push(overwrite)
@@ -1579,9 +1576,9 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     val localLib = casObj()
     localLib.name = "本地拓展包"
     localLib.type = "custom"
-    localLib.get = { -> casAdd(casLength(api.settings.enabledLibrarys), "个已启用") }
+    localLib.get = { casAdd(casLength(api.settings.enabledLibrarys), "个已启用") }
     localLib.onclick = { fset: dynamic ->
-        api.showLibraryMan({ ->
+        api.showLibraryMan({
             fset()
             js("undefined")
         })
@@ -1593,9 +1590,9 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     gameVersion.name = "游戏版本"
     gameVersion.description = "命令助手只会解析适合该游戏版本的内容"
     gameVersion.type = "custom"
-    gameVersion.get = { -> js("NeteaseAdapter").getMinecraftVersion() }
+    gameVersion.get = { js("NeteaseAdapter").getMinecraftVersion() }
     gameVersion.onclick = { fset: dynamic ->
-        js("NeteaseAdapter").switchVersion({ ->
+        js("NeteaseAdapter").switchVersion({
             val progress = js("Common").showProgressDialog()
             progress.setText("正在重新加载拓展包……")
             api.checkFeatures()
@@ -1641,7 +1638,7 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     val source = casObj()
     source.name = "拓展包源"
     source.type = "custom"
-    source.get = { ->
+    source.get = {
         val srcs = api.Library.enabledSources()
         casAdd(casLength(srcs), "个已启用")
     }
@@ -1674,9 +1671,9 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val history = casObj()
     history.name = "管理历史"
     history.type = "custom"
-    history.get = { -> casAdd(casAdd("共有", casLength(api.his)), "条记录") }
+    history.get = { casAdd(casAdd("共有", casLength(api.his)), "条记录") }
     history.onclick = { fset: dynamic ->
-        api.showHistoryEdit(js("null"), { ->
+        api.showHistoryEdit(js("null"), {
             fset()
             if (casTruthy(api.history)) api.showHistory()
             js("undefined")
@@ -1688,9 +1685,9 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val favorite = casObj()
     favorite.name = "管理收藏"
     favorite.type = "custom"
-    favorite.get = { -> casAdd(casAdd("共有", casLength(api.fav)), "条记录") }
+    favorite.get = { casAdd(casAdd("共有", casLength(api.fav)), "条记录") }
     favorite.onclick = { fset: dynamic ->
-        api.showFavoriteEdit(js("null"), { ->
+        api.showFavoriteEdit(js("null"), {
             fset()
             if (casTruthy(api.history)) api.showHistory()
             js("undefined")
@@ -1721,9 +1718,9 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val customExp = casObj()
     customExp.name = "管理自定义短语"
     customExp.type = "custom"
-    customExp.get = { -> casAdd(casAdd("共有", casLength(api.settings.customExpression)), "条短语") }
+    customExp.get = { casAdd(casAdd("共有", casLength(api.settings.customExpression)), "条短语") }
     customExp.onclick = { fset: dynamic ->
-        api.showCustomExpEdit({ ->
+        api.showCustomExpEdit({
             fset()
             js("undefined")
         })
@@ -1734,7 +1731,7 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val tips = casObj()
     tips.name = "每日提示"
     tips.type = "custom"
-    tips.get = { -> casAdd(casAdd("共", casLength(api.tips)), "条") }
+    tips.get = { casAdd(casAdd("共", casLength(api.tips)), "条") }
     tips.onclick = { fset: dynamic ->
         val input = casObj()
         input.title = "每日提示"
@@ -1758,7 +1755,7 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val importData = casObj()
     importData.name = "导入用户数据"
     importData.type = "custom"
-    importData.onclick = { ->
+    importData.onclick = {
         val opts = casObj()
         opts.mimeType = "*/*"
         opts.file = { f: dynamic ->
@@ -1778,7 +1775,7 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val exportData = casObj()
     exportData.name = "导出用户数据"
     exportData.type = "custom"
-    exportData.onclick = { ->
+    exportData.onclick = {
         api.exportSettings()
         js("undefined")
     }
@@ -1787,14 +1784,14 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val importRelease = casObj()
     importRelease.name = "导入正式版数据"
     importRelease.type = "custom"
-    importRelease.hidden = { -> casLooseEq(js("BuildConfig").variants, "release") }
-    importRelease.onclick = { ->
+    importRelease.hidden = { casLooseEq(js("BuildConfig").variants, "release") }
+    importRelease.onclick = {
         val confirm = casObj()
         confirm.title = "确定导入正式版数据？"
         confirm.description = "*此操作无法撤销"
         confirm.callback = { id: dynamic ->
             if (casLooseEq(id, 0)) {
-                js("G").ui({ ->
+                js("G").ui({
                     try {
                         api.importSettings(casNewFile1(casAdd(js("MapScript").baseDir, "xero_commandassist.dat")))
                     } catch (e: dynamic) {
@@ -1813,13 +1810,13 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
     val restore = casObj()
     restore.name = "恢复默认数据"
     restore.type = "custom"
-    restore.onclick = { ->
+    restore.onclick = {
         val confirm = casObj()
         confirm.title = "确定恢复默认？"
         confirm.description = "*此操作无法撤销"
         confirm.callback = { id: dynamic ->
             if (casLooseEq(id, 0)) {
-                js("G").ui({ ->
+                js("G").ui({
                     try {
                         api.resetGUI()
                         js("SafeFileUtils").delete(casNewFile1(api.profilePath))
@@ -1832,7 +1829,7 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
                         } finally {
                             api.suppressAgreement = false
                         }
-                        api.showAgreement({ ->
+                        api.showAgreement({
                             api.trySave()
                             js("undefined")
                         })
@@ -1874,7 +1871,7 @@ private fun casExportSettings(api: dynamic) {
 
     val exportItem = casObj()
     exportItem.text = "导出"
-    exportItem.onclick = { ->
+    exportItem.onclick = {
         val opts = casObj()
         opts.mimeType = "application/octet-stream"
         opts.hint = "ca_settings.dat"
@@ -1948,21 +1945,21 @@ private fun casManageErrors(api: dynamic) {
 
     val view = casObj()
     view.text = "查看"
-    view.onclick = { ->
+    view.onclick = {
         api.listErrors()
         js("undefined")
     }
 
     val send = casObj()
     send.text = "发送"
-    send.onclick = { ->
+    send.onclick = {
         js("AndroidBridge").sendFile(f)
         js("undefined")
     }
 
     val clear = casObj()
     clear.text = "清空"
-    clear.onclick = { ->
+    clear.onclick = {
         f.delete()
         js("Common").toast("错误信息已清空")
         js("undefined")
@@ -2235,7 +2232,7 @@ private fun casShowCustomExpEdit(api: dynamic, self: dynamic, callback: dynamic)
 
 private fun casBuildCustomExpEdit(api: dynamic, self: dynamic) {
     self.adapter = js("null")
-    self.refresh = { ->
+    self.refresh = {
         if (casLength(api.settings.customExpression) == 0) {
             self.adapter = js("null")
             self.list.setAdapter(js("EmptyAdapter"))
@@ -2375,7 +2372,7 @@ private fun casBuildCustomExpEdit(api: dynamic, self: dynamic) {
     self.linear.addView(self.list)
 
     self.popup = casNewPopupPage(self.linear, "ca.CustomExpEdit")
-    self.popup.on("exit", { ->
+    self.popup.on("exit", {
         if (casTruthy(self.callback)) self.callback()
         js("undefined")
     })
@@ -2457,7 +2454,7 @@ private fun casPerformPaste(api: dynamic, cmd: dynamic, warnSvcNotRun: dynamic) 
                 js("Common").toast(
                     casAdd(casAdd("请在", casDiv(api.settings.pasteDelay, 20)), "秒内点击需要粘贴的文本框")
                 )
-                js("gHandler").postDelayed({ ->
+                js("gHandler").postDelayed({
                     try {
                         js("ctx").updateTextboxText(cmd)
                     } catch (e: dynamic) {
@@ -2468,7 +2465,7 @@ private fun casPerformPaste(api: dynamic, cmd: dynamic, warnSvcNotRun: dynamic) 
             } else if (casLooseEq(api.settings.pasteDelay, 0)) {
                 js("ctx").updateTextboxText(cmd)
             } else {
-                api.showPasteDelaySet({ ->
+                api.showPasteDelaySet({
                     api.performPaste(cmd, warnSvcNotRun)
                     js("undefined")
                 })
@@ -2579,13 +2576,13 @@ private fun casShowPaste(api: dynamic, self: dynamic) {
                 self.adapter = casSimpleGetController(
                     casNewSimpleListAdapter(api.his, self.vmaker, self.vbinder)
                 )
-                self.refresh = { ->
+                self.refresh = {
                     self.adapter.notifyChange()
                     js("undefined")
                 }
                 self.updateWidth = { width: dynamic -> casPasteUpdateWidth(self, width) }
-                self.animateShow = { -> casPasteAnimateShow(self); js("undefined") }
-                self.animateHide = { -> casPasteAnimateHide(api, self); js("undefined") }
+                self.animateShow = { casPasteAnimateShow(self); js("undefined") }
+                self.animateHide = { casPasteAnimateHide(api, self); js("undefined") }
                 self.touchListener = casNewTouchListener(
                     casTouchFactoryJs { touch: dynamic, v: dynamic, e: dynamic ->
                         casPasteTouch(api, self, touch, v, e)

@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -362,7 +364,7 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
         caMenuGap(caDp(10)),
         caMenuItemHidden(
             "切换全屏/悬浮窗",
-            { -> !caTruthy(js("PopupPage").supportResize) },
+            { !caTruthy(js("PopupPage").supportResize) },
             { _v: dynamic ->
                 js("PopupPage").setFullScreen(
                     !caTruthy(js("PopupPage").isFullScreen()),
@@ -373,7 +375,7 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
         ),
         caMenuItemHidden(
             "插件",
-            { -> caLength(api.PluginMenu) == 0 },
+            { caLength(api.PluginMenu) == 0 },
             { _v: dynamic ->
                 js("Common").showOperateDialog(api.PluginMenu)
                 js("undefined")
@@ -413,8 +415,8 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
         })
     )
 
-    self.getBgImage = { -> caGenGetBgImage(api) }
-    self.showMenu = { ->
+    self.getBgImage = { caGenGetBgImage(api) }
+    self.showMenu = {
         js("Common").showOperateDialog(self.cmdEdit, caCmdTagJs(caString(api.cmd.getText())))
         js("undefined")
     }
@@ -462,7 +464,7 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
             js("undefined")
         }
     )
-    self.tutor = if (caTruthy(api.settings.tutor_gen)) js("null") else ({ ->
+    self.tutor = if (caTruthy(api.settings.tutor_gen)) js("null") else ({
         caGenTutor(self, api)
         js("undefined")
     })
@@ -621,11 +623,11 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
     api.gen = caNewPopupPage(self.main, "ca.Generator")
     api.gen.enterAnimation(js("null"))
     api.gen.exitAnimation(js("null"))
-    api.gen.on("exit", { ->
+    api.gen.on("exit", {
         caGenExitHandler(api)
         js("undefined")
     })
-    api.gen.on("resume", { ->
+    api.gen.on("resume", {
         js("G").ui({
             try {
                 self.textUpdate(api.cmd.getText())
@@ -646,7 +648,7 @@ private fun caGenInsertJson(self: dynamic, api: dynamic) {
     js("JSONEdit").create({ data: dynamic ->
         var d = data
         var showMenu: dynamic = null
-        showMenu = { ->
+        showMenu = {
             js("Common").showOperateDialog(caArray(
                 caMenuItem("插入该JSON", { _v: dynamic ->
                     val k = js("MapScript").toSource(d)
@@ -781,7 +783,7 @@ private fun caGenCmdTouch(self: dynamic, api: dynamic, touch: dynamic, _v: dynam
             touch.stead = true
             touch.ignore = false
             if (caTruthy(api.settings.openMenuByLongClick) && !caTruthy(api.Assist.active)) {
-                touch.cbk = caNewRunnable({ ->
+                touch.cbk = caNewRunnable({
                     try {
                         self.showMenu()
                         touch.cbk = js("null")
@@ -887,8 +889,8 @@ private fun caGenPerformCopy(self: dynamic, api: dynamic, sArg: dynamic) {
     if (caLooseEq(api.settings.pasteMode, 1)) {
         if (caLength(api.his) != 0) api.showPaste(0)
     } else if (caLooseEq(api.settings.pasteMode, 2)) {
-        self.performClose({ ->
-            js("gHandler").postDelayed({ ->
+        self.performClose({
+            js("gHandler").postDelayed({
                 try {
                     api.performPaste(s, true)
                 } catch (e: dynamic) {
@@ -1017,7 +1019,7 @@ private fun caGenCHelperSuggest(api: dynamic, cmd: String, cursor: Int) {
     val hint = parts.getOrElse(1) { "" }
     val error = parts.getOrElse(2) { "" }
     val suggestions = parts.getOrElse(3) { "" }
-    val promptText = if (error.isNotEmpty()) error else hint
+    val promptText = error.ifEmpty { hint }
     val prompt = if (promptText.isEmpty()) structure else structure + "\n" + promptText
     val input = caArray()
     val output = caObject()
@@ -1220,12 +1222,12 @@ private fun caGenTutor(self: dynamic, api: dynamic) {
     val t3 = caObject()
     t3.text = "命令输入栏\n\n在此输入命令\n长按显示菜单\n向上拖动可以关闭命令生成器"
     t3.view = api.cmd
-    t3.callback = { ->
+    t3.callback = {
         api.settings.tutor_gen = true
         api.trySave()
         js("undefined")
     }
-    t3.onDismiss = { ->
+    t3.onDismiss = {
         api.cmd.setText(l)
         js("undefined")
     }
@@ -1298,7 +1300,7 @@ private fun caHistAddFavFromHistory(self: dynamic, api: dynamic, tag: dynamic) {
         thisObj.folder.children.push(thisObj.data)
         js("undefined")
     }
-    o.onDismiss = { ->
+    o.onDismiss = {
         self.refreshFavorite()
         js("undefined")
     }
@@ -1327,7 +1329,7 @@ private fun caHistFavHeaderClick(self: dynamic, api: dynamic) {
         thisObj.folder.children.push(thisObj.data)
         js("undefined")
     }
-    o.onDismiss = { ->
+    o.onDismiss = {
         self.refreshFavorite()
         js("undefined")
     }
@@ -1501,7 +1503,7 @@ private fun caHistScrollerTouch(
             self.vscr = false
             self.stead = false
             // 计算当前偏移量（当前点X - 上个点X）
-            self.tx = self.tx + (e.getRawX() - t)
+            self.tx += (e.getRawX() - t)
             if (self.tx > 0) {
                 self.tx = 0
             } else if (self.tx < caNeg(self.screenWidth)) {
@@ -1630,17 +1632,16 @@ private fun caHistScrollToRight(self: dynamic, api: dynamic, noani: dynamic) {
 }
 
 private fun caHistDrawCursor(api: dynamic, height: dynamic): dynamic {
-    val width = height
-    val bmp = caBitmapCreate(width, height, js("G.Bitmap.Config.ARGB_8888"))
+    val bmp = caBitmapCreate(height, height, js("G.Bitmap.Config.ARGB_8888"))
     val cv = caNewCanvas(bmp)
     val pa = caNewPaint()
     pa.setStyle(js("G.Paint.Style.FILL"))
     js("IntColor").Paint.setColor(pa, js("Common").theme.promptcolor)
     pa.setAntiAlias(true)
     val ph = caNewPath()
-    ph.moveTo(caMul(0.3, width), caMul(0.3, height))
-    ph.lineTo(caMul(0.7, width), caMul(0.5, height))
-    ph.lineTo(caMul(0.3, width), caMul(0.7, height))
+    ph.moveTo(caMul(0.3, height), caMul(0.3, height))
+    ph.lineTo(caMul(0.7, height), caMul(0.5, height))
+    ph.lineTo(caMul(0.3, height), caMul(0.7, height))
     ph.close()
     cv.drawPath(ph, pa)
     return bmp
@@ -1771,7 +1772,7 @@ private fun caHistTutor(self: dynamic, api: dynamic) {
     val t1 = caObject()
     t1.text = "左侧这里是使用命令的历史记录列表"
     t1.view = if (caTruthy(api.settings.splitScreenMode)) self.history else self.linear
-    t1.callback = { ->
+    t1.callback = {
         self.scrollToLeft()
         js("undefined")
     }
@@ -1785,7 +1786,7 @@ private fun caHistTutor(self: dynamic, api: dynamic) {
     val t3 = caObject()
     t3.text = "右侧这里是使用命令的收藏夹"
     t3.view = if (caTruthy(api.settings.splitScreenMode)) self.favorite else self.linear
-    t3.callback = { ->
+    t3.callback = {
         self.scrollToRight()
         js("undefined")
     }
@@ -1794,7 +1795,7 @@ private fun caHistTutor(self: dynamic, api: dynamic) {
     val t4 = caObject()
     t4.text = "收藏夹类似于文件夹，您可以轻松分类命令"
     t4.view = self.favorite
-    t4.callback = { ->
+    t4.callback = {
         self.favAdapter.expandAll()
         js("undefined")
     }
@@ -1803,12 +1804,12 @@ private fun caHistTutor(self: dynamic, api: dynamic) {
     val t5 = caObject()
     t5.text = "点击条目进入编辑状态\n点击组展开或折叠收藏夹\n长按打开上下文菜单"
     t5.view = self.favorite
-    t5.callback = { ->
+    t5.callback = {
         api.settings.tutor_his = true
         api.trySave()
         js("undefined")
     }
-    t5.onDismiss = { ->
+    t5.onDismiss = {
         api.his = lhis
         api.fav = lfav
         self.refreshHistory(true)
@@ -1838,7 +1839,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
             js("undefined")
         }),
         caMenuItem("批量编辑", { _v: dynamic, tag: dynamic ->
-            api.showHistoryEdit(tag.pos, { ->
+            api.showHistoryEdit(tag.pos, {
                 self.refreshHistory()
                 js("undefined")
             })
@@ -1874,7 +1875,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
             o.mode = 1
             o.data = tag.data
             o.folder = tag.folder
-            o.onDismiss = { ->
+            o.onDismiss = {
                 self.refreshFavorite()
                 js("undefined")
             }
@@ -1891,7 +1892,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
                 api.addFavorite(thisObj.data, thisObj.folder.children)
                 js("undefined")
             }
-            o.onDismiss = { ->
+            o.onDismiss = {
                 self.refreshFavorite()
                 js("undefined")
             }
@@ -1905,7 +1906,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
             js("undefined")
         }),
         caMenuItem("批量编辑", { _v: dynamic, tag: dynamic ->
-            api.showFavoriteEdit(tag.data, { ->
+            api.showFavoriteEdit(tag.data, {
                 self.refreshFavorite()
                 js("undefined")
             })
@@ -1950,7 +1951,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
                 api.addFavorite(thisObj.data, thisObj.folder.children)
                 js("undefined")
             }
-            o.onDismiss = { ->
+            o.onDismiss = {
                 self.refreshFavorite()
                 js("undefined")
             }
@@ -1964,7 +1965,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
             js("undefined")
         }),
         caMenuItem("批量编辑", { _v: dynamic, tag: dynamic ->
-            api.showFavoriteEdit(tag.data, { ->
+            api.showFavoriteEdit(tag.data, {
                 self.refreshFavorite()
                 js("undefined")
             })
@@ -2011,7 +2012,7 @@ private fun caBuildHistoryUi(self: dynamic, api: dynamic) {
         caHistScrollToRight(self, api, noani)
         js("undefined")
     }
-    self.tutor = if (caTruthy(api.settings.tutor_his)) js("null") else ({ ->
+    self.tutor = if (caTruthy(api.settings.tutor_his)) js("null") else ({
         caHistTutor(self, api)
         js("undefined")
     })
@@ -2136,14 +2137,14 @@ fun installCaMain(api: dynamic) {
     api.showGen = caShowGenFactoryJs { self: dynamic, args: dynamic ->
         caShowGen(self, api, args[0])
     }
-    api.hideGen = { ->
+    api.hideGen = {
         caHideGen(api)
         js("undefined")
     }
     api.showHistory = caShowHistoryFactoryJs { self: dynamic, args: dynamic ->
         caShowHistory(self, api)
     }
-    api.hideHistory = { ->
+    api.hideHistory = {
         caHideHistory(api)
         js("undefined")
     }

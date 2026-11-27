@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.android
 
 import ca.kotlin.core.*
@@ -59,8 +61,7 @@ private fun manageDrawOverlays() {
 }
 
 private fun manageDrawOverlaysForRom(): Boolean {
-    val handler = settingsApi.ShowManager[settingsApi.rom]
-    if (handler == null) return false
+    val handler = settingsApi.ShowManager[settingsApi.rom] ?: return false
     return handler()
 }
 
@@ -68,7 +69,7 @@ private fun getProp(key: String): String? {
     var ln: dynamic = null
     var ins: dynamic = null
     try {
-        val p = js("java.lang.Runtime").getRuntime().exec("getprop " + key)
+        val p = js("java.lang.Runtime").getRuntime().exec("getprop $key")
         ins = js("new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()), 1024)")
         ln = ins.readLine()
     } catch (e: dynamic) { js("Log").e(e) }
@@ -82,8 +83,7 @@ private fun showMiui(): Boolean {
     intent.setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.AppPermissionsEditorActivity")
     if (startSafely(intent)) return true
     intent.setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
-    if (startSafely(intent)) return true
-    return false
+    return startSafely(intent)
 }
 
 private fun showEmui(): Boolean {
@@ -143,7 +143,7 @@ private fun show360(): Boolean {
 fun installSettingsCompat() {
     settingsApi.SYSVER = js("ScriptInterface").getAndroidSdk()
     settingsApi.ensureCanFloat = { silent: dynamic ->
-        var ok = canDrawOverlays() || setMode(js("ctx"), 24, true)
+        val ok = canDrawOverlays() || setMode(js("ctx"), 24, true)
         if (!ok && !silent) {
             try {
                 js("G").ui({

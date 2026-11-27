@@ -56,22 +56,20 @@ fun installThreads() {
 
     threadsApi.awaitPromise = { promise: dynamic, timeout: dynamic, defaultValue: dynamic ->
         val lock = js("new java.util.concurrent.Semaphore(0)")
-        var released = false
-        var result: dynamic = defaultValue
-        var err: dynamic = js("null")
+        val state = js("({ released: false, result: defaultValue, error: null })")
 
         promise(
             { v: dynamic ->
-                if (!released) {
-                    result = v
-                    released = true
+                if (!state.released) {
+                    state.result = v
+                    state.released = true
                     lock.release()
                 }
             },
             { e: dynamic ->
-                if (!released) {
-                    err = e
-                    released = true
+                if (!state.released) {
+                    state.error = e
+                    state.released = true
                     lock.release()
                 }
             }
@@ -82,8 +80,8 @@ fun installThreads() {
         } else {
             lock.acquire()
         }
-        if (js("!defaultValue && err !== null")) js("throw err")
-        result
+        if (state.error !== null && !js("Boolean(defaultValue)")) js("throw state.error")
+        state.result
     }
 
     if (js("typeof MapScript !== 'undefined'")) {

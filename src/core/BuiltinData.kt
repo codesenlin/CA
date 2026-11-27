@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.core
 
 
@@ -32,7 +34,7 @@ fun installBuiltinData() {
     val keyCount = keys.length as Int
     while (i < keyCount) {
         val id = keys[i]
-        if (!(recommended.indexOf(id) >= 0) && !(defaultDisabled.indexOf(id) >= 0)) defaultDisabled.push(id)
+        if (recommended.indexOf(id) < 0 && defaultDisabled.indexOf(id) < 0) defaultDisabled.push(id)
         i++
     }
     lib.recommended = recommended

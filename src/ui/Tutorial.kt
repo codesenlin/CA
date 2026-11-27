@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -190,8 +192,7 @@ private fun tutShowList(self: dynamic, callback: dynamic): dynamic {
                 self.linear.addView(self.title, tutNewLinearParamsJs(-1, -2))
 
                 self.list = tutNewListViewJs()
-                self.list.setOnItemClickListener(tutNewItemClickListenerJs({
-                    parent: dynamic, _view: dynamic, pos: dynamic, _id: dynamic ->
+                self.list.setOnItemClickListener(tutNewItemClickListenerJs { parent: dynamic, _view: dynamic, pos: dynamic, _id: dynamic ->
                     try {
                         val data = parent.getAdapter().getItem(pos)
                         tutorialApi.showIntro(data.source, {
@@ -202,7 +203,7 @@ private fun tutShowList(self: dynamic, callback: dynamic): dynamic {
                         js("erp")(e)
                     }
                     js("undefined")
-                }))
+                })
                 self.linear.addView(self.list, tutNewWeightedLinearParamsJs(-1, 0, 1.0))
 
                 self.exit = tutNewTextViewJs()
@@ -210,15 +211,14 @@ private fun tutShowList(self: dynamic, callback: dynamic): dynamic {
                 self.exit.setGravity(js("G.Gravity.CENTER"))
                 self.exit.setPadding(tutDp(10), tutDp(20), tutDp(10), tutDp(20))
                 js("Common").applyStyle(self.exit, "button_critical", 3)
-                self.exit.setOnClickListener(tutNewClickListenerJs({
-                    _v: dynamic ->
+                self.exit.setOnClickListener(tutNewClickListenerJs { _v: dynamic ->
                     try {
                         self.popup.exit()
                     } catch (e: dynamic) {
                         js("erp")(e)
                     }
                     js("undefined")
-                }))
+                })
                 self.linear.addView(self.exit, tutNewLinearParamsJs(-1, -2))
 
                 self.popup = tutNewPopupPageJs(self.linear, "tutorial.List")
@@ -268,8 +268,7 @@ private fun tutShowIntro(o: dynamic, callback: dynamic): dynamic {
             enter.setGravity(js("G.Gravity.RIGHT"))
             enter.setPadding(0, tutDp(10), tutDp(20), tutDp(20))
             js("Common").applyStyle(enter, "button_critical", 3)
-            enter.setOnClickListener(tutNewClickListenerJs({
-                _v: dynamic ->
+            enter.setOnClickListener(tutNewClickListenerJs { _v: dynamic ->
                 try {
                     popup.exit()
                     if (tutLooseEq(o.type, "tutorial")) {
@@ -279,7 +278,7 @@ private fun tutShowIntro(o: dynamic, callback: dynamic): dynamic {
                     js("erp")(e)
                 }
                 js("undefined")
-            }))
+            })
             linear.addView(enter, tutNewLinearParamsJs(-1, -2))
 
             popup = js("PopupPage").showDialog("tutorial.Intro", linear, -1, -1)
@@ -422,7 +421,7 @@ private fun tutOnTutorialItemClick(self: dynamic, parent: dynamic, pos: dynamic)
                 try {
                     tutOpenUrlJs(e.url)
                 } catch (err: dynamic) {
-                    js("Common").toast("打开链接失败\n" + err)
+                    js("Common").toast("打开链接失败\n$err")
                 }
             }
             tutStrictEq(e.type, "step.manual") -> {
@@ -479,10 +478,9 @@ private fun tutShowTutorial(self: dynamic, o: dynamic, callback: dynamic): dynam
 
                 self.list = tutNewListViewJs()
                 js("Common").applyStyle(self.list, "message_bg")
-                self.list.setOnItemClickListener(tutNewItemClickListenerJs({
-                    parent: dynamic, _view: dynamic, pos: dynamic, _id: dynamic ->
+                self.list.setOnItemClickListener(tutNewItemClickListenerJs { parent: dynamic, _view: dynamic, pos: dynamic, _id: dynamic ->
                     tutOnTutorialItemClick(self, parent, pos)
-                }))
+                })
 
                 self.popup = tutNewPopupPageJs(self.list, "tutorial.Tutorial")
                 self.popup.on("exit", {

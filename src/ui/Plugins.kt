@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -205,7 +207,7 @@ private fun plgFillInfo(o: dynamic): dynamic {
             js("undefined")
         }
         o.menu.unshift(item)
-        o.name = o.name + "[出错]"
+        o.name += "[出错]"
     }
     o.info = plgBuildInfoJs(o)
     if (!plgTruthy(CA.settings.moduleSettings)) CA.settings.moduleSettings = plgObject()
@@ -249,7 +251,7 @@ private fun plgUnregisterObserver(self: dynamic, args: dynamic): dynamic {
         }
     } else if (plgTruthy(type)) {
         o = self.observers[type]
-        if (!plgTruthy(o)) plgThrowError("Invalid event type: " + type)
+        if (!plgTruthy(o)) plgThrowError("Invalid event type: $type")
         plgForIn(o, { i: dynamic ->
             self.unregisterObserver(module, type, i)
             js("undefined")
@@ -268,7 +270,7 @@ private fun plgGetObservers(self: dynamic, args: dynamic): dynamic {
     var o = self.observers
     val type = args[0]
     val target = args[1]
-    if (!plgIn(type, o)) plgThrowError("Invalid event type: " + type)
+    if (!plgIn(type, o)) plgThrowError("Invalid event type: $type")
     o = o[type]
     if (!plgTruthy(o[target])) o[target] = js("[]")
     return o[target]

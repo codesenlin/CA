@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.android
 
 import ca.kotlin.core.*
@@ -107,16 +109,22 @@ private fun dbReadCursorRow(cursor: dynamic): dynamic {
     val n = dbLength(columnNames)
     while (i < n) {
         val columnType = cursor.getType(i)
-        if (columnType == 0) { // FIELD_TYPE_NULL
-            columnValue = null
-        } else if (columnType == 1) { // FIELD_TYPE_INTEGER
-            columnValue = dbNewLong(cursor.getLong(i))
-        } else if (columnType == 2) { // FIELD_TYPE_FLOAT
-            columnValue = cursor.getDouble(i)
-        } else if (columnType == 3) { // FIELD_TYPE_STRING
-            columnValue = cursor.getString(i)
-        } else if (columnType == 4) { // FIELD_TYPE_BLOB
-            columnValue = cursor.getBlob(i)
+        when (columnType) {
+            0 -> { // FIELD_TYPE_NULL
+                columnValue = null
+            }
+            1 -> { // FIELD_TYPE_INTEGER
+                columnValue = dbNewLong(cursor.getLong(i))
+            }
+            2 -> { // FIELD_TYPE_FLOAT
+                columnValue = cursor.getDouble(i)
+            }
+            3 -> { // FIELD_TYPE_STRING
+                columnValue = cursor.getString(i)
+            }
+            4 -> { // FIELD_TYPE_BLOB
+                columnValue = cursor.getBlob(i)
+            }
         }
         ret[columnNames[i]] = columnValue
         i++
@@ -484,7 +492,7 @@ private fun dbCheckFieldType(value: dynamic) {
         || type == "bigint"
         || type == "symbol"
         || type == "function") {
-        throw dbNewError("DBSettings cannot storage " + type)
+        throw dbNewError("DBSettings cannot storage $type")
     }
 }
 
@@ -754,7 +762,7 @@ private fun dbNamespaceProxySet(
 ): Boolean {
     val converted = dbApi.convertToDBValue(storeName, value)
     if (!dbTruthy(converted)) {
-        throw dbNewError("Cannot set " + key + " to " + value)
+        throw dbNewError("Cannot set $key to $value")
     }
     val item = dbEmptyObject()
     item.parent = startId

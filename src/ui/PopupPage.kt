@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -141,7 +143,7 @@ private val ppGravityLeftTopJs: dynamic = js(
 private fun ppInit(self: dynamic, mainView: dynamic, name: dynamic, modal: dynamic) {
     val currentId = ppNextId
     self.mainView = mainView
-    self.name = if (ppTruthyJs(name)) name else "Unnamed@" + currentId
+    self.name = if (ppTruthyJs(name)) name else "Unnamed@$currentId"
     self.id = currentId
     ppNextId = currentId + 1
     self.modal = modal
@@ -323,7 +325,7 @@ private fun ppBuildDefaultUi(): dynamic {
     val longPressTimeout = vcfg.getLongPressTimeout()
     val touchSlop = vcfg.getScaledTouchSlop()
 
-    ppApi.baseTouchListener = ppNewTouchListenerJs({ v: dynamic, e: dynamic ->
+    ppApi.baseTouchListener = ppNewTouchListenerJs { v: dynamic, e: dynamic ->
         try {
             if (ppLooseEqJs(e.getAction(), e.ACTION_DOWN)) ppApi.onPageMissing(v)
             false
@@ -331,7 +333,7 @@ private fun ppBuildDefaultUi(): dynamic {
             js("erp")(err)
             false
         }
-    })
+    }
 
     val defaultWindowCallbacks = js("({})")
     defaultWindowCallbacks.dispatchKeyEvent = { event: dynamic, thisObj: dynamic ->
@@ -344,7 +346,7 @@ private fun ppBuildDefaultUi(): dynamic {
     ppApi.defaultWindow.setRoundRectRadius(ppDp(8), 2)
     ppApi.defaultWindow.setContentDescription("DefaultWindow")
 
-    ppApi.longClick = ppNewRunnableJs({
+    ppApi.longClick = ppNewRunnableJs {
         try {
             if (ppTruthyJs(ppApi.longClicked)) ppApi.setFullScreen(false, true)
             ppApi.longClicked = false
@@ -352,7 +354,7 @@ private fun ppBuildDefaultUi(): dynamic {
             js("erp")(e)
         }
         js("undefined")
-    })
+    }
 
     ppApi.defaultDecorLinear = ppNewLinearLayoutJs()
     ppApi.defaultDecorLinear.setOrientation(js("G.LinearLayout.VERTICAL"))
@@ -367,9 +369,14 @@ private fun ppBuildDefaultUi(): dynamic {
     ppApi.titleView.setPadding(ppDp(5), ppDp(5), ppDp(5), ppDp(5))
     ppApi.titleView.setSingleLine(true)
     ppApi.titleView.setLayoutParams(ppNewWeightedLayoutParamsJs(-2, -2, 1))
-    ppApi.titleView.setOnTouchListener(ppNewTouchListenerJs(ppMakeTouchJs(
-        { touch: dynamic, v: dynamic, e: dynamic -> ppTitleTouch(touch, v, e, touchSlop) }
-    )))
+    ppApi.titleView.setOnTouchListener(ppNewTouchListenerJs(ppMakeTouchJs { touch: dynamic, v: dynamic, e: dynamic ->
+        ppTitleTouch(
+            touch,
+            v,
+            e,
+            touchSlop
+        )
+    }))
     ppApi.headerView.addView(ppApi.titleView)
 
     ppApi.resizeView = ppNewTextViewJs()
@@ -378,11 +385,9 @@ private fun ppBuildDefaultUi(): dynamic {
     ppApi.resizeView.setSingleLine(true)
     ppApi.resizeView.setGravity(js("G.Gravity.RIGHT"))
     ppApi.resizeView.setLayoutParams(ppNewLinearLayoutParamsJs(-2, -2))
-    ppApi.resizeView.setOnTouchListener(ppNewTouchListenerJs(ppMakeTouchJs(
-        { touch: dynamic, v: dynamic, e: dynamic ->
-            ppResizeTouch(touch, v, e, touchSlop, longPressTimeout)
-        }
-    )))
+    ppApi.resizeView.setOnTouchListener(ppNewTouchListenerJs(ppMakeTouchJs { touch: dynamic, v: dynamic, e: dynamic ->
+        ppResizeTouch(touch, v, e, touchSlop, longPressTimeout)
+    }))
     ppApi.headerView.addView(ppApi.resizeView)
     ppApi.headerView.measure(0, 0)
     ppApi.minWidth = ppApi.headerView.getMeasuredWidth()
@@ -392,18 +397,17 @@ private fun ppBuildDefaultUi(): dynamic {
     ppApi.defaultContainer = ppNewFrameLayoutJs()
     ppApi.defaultContainer.setLayoutParams(ppNewLinearLayoutParamsJs(-1, -1))
     ppApi.defaultContainer.setOnTouchListener(ppApi.baseTouchListener)
-    ppApi.defaultContainer.addOnLayoutChangeListener(ppNewLayoutChangeListenerJs({
-        view: dynamic,
-        left: dynamic,
-        top: dynamic,
-        right: dynamic,
-        bottom: dynamic,
-        oldLeft: dynamic,
-        oldTop: dynamic,
-        oldRight: dynamic,
-        oldBottom: dynamic ->
+    ppApi.defaultContainer.addOnLayoutChangeListener(ppNewLayoutChangeListenerJs { view: dynamic,
+                                                                                   left: dynamic,
+                                                                                   top: dynamic,
+                                                                                   right: dynamic,
+                                                                                   bottom: dynamic,
+                                                                                   oldLeft: dynamic,
+                                                                                   oldTop: dynamic,
+                                                                                   oldRight: dynamic,
+                                                                                   oldBottom: dynamic ->
         ppDefaultLayoutChange(view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
-    }))
+    })
     ppApi.defaultDecorLinear.addView(ppApi.defaultContainer)
 
     ppApi.defaultStub = ppNewTextViewJs()
@@ -426,18 +430,17 @@ private fun ppBuildDefaultUi(): dynamic {
     ppApi.floatContainer = ppApi.floatWindow
     ppApi.floatWindow.setContentDescription("FloatWindow")
     ppApi.floatContainer.setOnTouchListener(ppApi.baseTouchListener)
-    ppApi.floatContainer.addOnLayoutChangeListener(ppNewLayoutChangeListenerJs({
-        view: dynamic,
-        left: dynamic,
-        top: dynamic,
-        right: dynamic,
-        bottom: dynamic,
-        oldLeft: dynamic,
-        oldTop: dynamic,
-        oldRight: dynamic,
-        oldBottom: dynamic ->
+    ppApi.floatContainer.addOnLayoutChangeListener(ppNewLayoutChangeListenerJs { view: dynamic,
+                                                                                 left: dynamic,
+                                                                                 top: dynamic,
+                                                                                 right: dynamic,
+                                                                                 bottom: dynamic,
+                                                                                 oldLeft: dynamic,
+                                                                                 oldTop: dynamic,
+                                                                                 oldRight: dynamic,
+                                                                                 oldBottom: dynamic ->
         ppFloatLayoutChange(view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
-    }))
+    })
     ppApi.thread = js("java.lang.Thread.currentThread()")
     return js("undefined")
 }
@@ -732,7 +735,7 @@ private fun ppHidePage(self: dynamic, page: dynamic, notRemoveWindow: dynamic): 
         js("Log").throwError(ppNewErrorJs(page + " was removed."))
     }
     if (ppLooseNeJs(page.mainView.getParent(), page.currentContainer)) {
-        js("Log").throwError(ppNewErrorJs("This view has been moved unexpectedly: " + page))
+        js("Log").throwError(ppNewErrorJs("This view has been moved unexpectedly: $page"))
     }
     if (ppTruthyJs(page.currentAnimation)) page.currentAnimation.cancel()
     page.currentContainer.removeView(page.mainView)
@@ -763,7 +766,7 @@ private fun ppPushPage(self: dynamic, name: dynamic, page: dynamic): dynamic {
     val stack = if (ppLooseEqJs(page.currentContainer, self.floatContainer)) self.floatStack else self.defaultStack
     self.checkThread()
     if (ppTruthyJs(self.busy)) {
-        js("Log").d("pushPage(" + name + "," + page + ") cancelled")
+        js("Log").d("pushPage($name,$page) cancelled")
         return js("undefined")
     }
     if (ppLength(stack) > 0) {
@@ -789,7 +792,7 @@ private fun ppPopPage(self: dynamic, page: dynamic): dynamic {
     val stack = if (ppLooseEqJs(page.currentContainer, self.floatContainer)) self.floatStack else self.defaultStack
     self.checkThread()
     if (ppTruthyJs(self.busy)) {
-        js("Log").d("popPage(" + page + ") cancelled")
+        js("Log").d("popPage($page) cancelled")
         return js("undefined")
     }
     var i = ppLength(stack) - 1
@@ -1024,7 +1027,7 @@ private fun ppGetActiveContainer(self: dynamic): dynamic {
 
 private fun ppOtherInit(self: dynamic): dynamic {
     self.popup = ppNewPopupWindowFullJs(self.mainView, -1, -1)
-    self.popup.setOnDismissListener(ppNewDismissListenerJs({
+    self.popup.setOnDismissListener(ppNewDismissListenerJs {
         try {
             ppApi.popPage(self)
             self.showing = false
@@ -1032,7 +1035,7 @@ private fun ppOtherInit(self: dynamic): dynamic {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     if (!ppTruthyJs(self.modal)) {
         self.popup.setBackgroundDrawable(ppNewColorDrawableJs(js("G.Color.TRANSPARENT")))
     }
@@ -1235,14 +1238,14 @@ private fun ppFadeInAnimation(v: dynamic, callback: dynamic): dynamic {
     if (js("G.style") == "Material") {
         aniSet.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
     }
-    aniSet.setAnimationListener(ppNewAnimationListenerJs({ _: dynamic ->
+    aniSet.setAnimationListener(ppNewAnimationListenerJs { _: dynamic ->
         try {
             if (ppTruthyJs(callback)) callback()
         } catch (e: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     aniSet.addAnimation(ppNewAlphaAnimationJs(0, 1))
     aniSet.addAnimation(ppNewScaleAnimationJs(
         0.95,
@@ -1264,7 +1267,7 @@ private fun ppFadeOutAnimation(v: dynamic, callback: dynamic): dynamic {
     if (js("G.style") == "Material") {
         aniSet.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
     }
-    aniSet.setAnimationListener(ppNewAnimationListenerJs({ _: dynamic ->
+    aniSet.setAnimationListener(ppNewAnimationListenerJs { _: dynamic ->
         try {
             v.post({
                 try {
@@ -1278,7 +1281,7 @@ private fun ppFadeOutAnimation(v: dynamic, callback: dynamic): dynamic {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     aniSet.addAnimation(ppNewAlphaAnimationJs(1, 0))
     return ppNewControllerJs(ppApi.ViewAnimationController, v, aniSet).start()
 }
@@ -1298,14 +1301,14 @@ private fun ppDialogEnterAnimation(param: dynamic, v: dynamic, callback: dynamic
         0.5
     )
     scaleAni.setDuration(200)
-    scaleAni.setAnimationListener(ppNewAnimationListenerJs({ _: dynamic ->
+    scaleAni.setAnimationListener(ppNewAnimationListenerJs { _: dynamic ->
         try {
             if (ppTruthyJs(callback)) callback()
         } catch (e: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     if (js("G.style") == "Material") {
         alphaAni.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
         scaleAni.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
@@ -1341,14 +1344,14 @@ private fun ppSideBarEnterAnimation(param: dynamic, v: dynamic, callback: dynami
         offsets[3]
     )
     transAni.setDuration(200)
-    transAni.setAnimationListener(ppNewAnimationListenerJs({ _: dynamic ->
+    transAni.setAnimationListener(ppNewAnimationListenerJs { _: dynamic ->
         try {
             if (ppTruthyJs(callback)) callback()
         } catch (e: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     if (js("G.style") == "Material") {
         alphaAni.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
         transAni.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
@@ -1384,14 +1387,14 @@ private fun ppSideBarExitAnimation(param: dynamic, v: dynamic, callback: dynamic
         offsets[3]
     )
     transAni.setDuration(200)
-    transAni.setAnimationListener(ppNewAnimationListenerJs({ _: dynamic ->
+    transAni.setAnimationListener(ppNewAnimationListenerJs { _: dynamic ->
         try {
             if (ppTruthyJs(callback)) callback()
         } catch (e: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     if (js("G.style") == "Material") {
         alphaAni.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
         transAni.setInterpolator(js("ctx"), js("G.R.interpolator.fast_out_slow_in"))
@@ -1431,7 +1434,7 @@ private fun ppControllerCancel(self: dynamic): dynamic {
 
 // ---------------- 对话框 / 侧栏 ----------------
 
-private fun ppDialogResize(state: dynamic, layout: dynamic, w: dynamic, h: dynamic): Unit {
+private fun ppDialogResize(state: dynamic, layout: dynamic, w: dynamic, h: dynamic) {
     val newHasMargins = w > ppDp(40) && h > ppDp(40)
     if (ppLooseEqJs(state.hasMargins, newHasMargins)) return
     state.hasMargins = newHasMargins
@@ -1454,7 +1457,7 @@ private fun ppShowDialog(
     val state = js("({ hasMargins: false })")
     val frame = ppNewFrameLayoutJs()
     frame.setBackgroundColor(js("Common").argbInt(0x80, 0, 0, 0))
-    frame.setOnTouchListener(ppNewTouchListenerJs({ v: dynamic, e: dynamic ->
+    frame.setOnTouchListener(ppNewTouchListenerJs { v: dynamic, e: dynamic ->
         try {
             if (ppLooseEqJs(e.getAction(), e.ACTION_DOWN) && !ppTruthyJs(modal)) {
                 if (e.getX() < layout.getLeft() || e.getX() >= layout.getRight() ||
@@ -1468,7 +1471,7 @@ private fun ppShowDialog(
             js("erp")(err)
             true
         }
-    }))
+    })
     layout.setLayoutParams(ppNewFrameLayoutParamsGravityJs(width, height, js("G.Gravity.CENTER")))
     frame.addView(layout)
     if (js("G.style") == "Material") layout.setElevation(ppDp(16))
@@ -1511,7 +1514,7 @@ private fun ppShowSideBar(
     val linear = ppNewLinearLayoutJs()
     linear.setWeightSum(1.0)
     linear.setLayoutParams(ppNewFrameLayoutParamsJs(-1, -1))
-    linear.setOnTouchListener(ppNewTouchListenerJs({ v: dynamic, e: dynamic ->
+    linear.setOnTouchListener(ppNewTouchListenerJs { v: dynamic, e: dynamic ->
         try {
             if (ppLooseEqJs(e.getAction(), e.ACTION_DOWN) && !ppTruthyJs(modal)) {
                 if (e.getX() < layout.getLeft() || e.getX() >= layout.getRight() ||
@@ -1525,7 +1528,7 @@ private fun ppShowSideBar(
             js("erp")(err)
             true
         }
-    }))
+    })
     if (ppLooseEqJs(direction, "left")) {
         linear.setOrientation(js("G.LinearLayout.HORIZONTAL"))
         linear.setGravity(js("G.Gravity.LEFT"))
@@ -1785,10 +1788,10 @@ private fun ppExit(self: dynamic, noAnimation: dynamic): dynamic {
 
 private fun ppVisible(self: dynamic): dynamic {
     if (ppLooseNeJs(self.mainView.getVisibility(), js("G.View.VISIBLE"))) return false
-    if (ppLooseEqJs(self.currentContainer, ppApi.floatContainer)) {
-        return ppApi.floatVisible
+    return if (ppLooseEqJs(self.currentContainer, ppApi.floatContainer)) {
+        ppApi.floatVisible
     } else {
-        return ppTruthyJs(ppApi.defaultVisible) && ppTruthyJs(ppApi.visible)
+        ppTruthyJs(ppApi.defaultVisible) && ppTruthyJs(ppApi.visible)
     }
 }
 
@@ -1800,13 +1803,13 @@ private fun ppProcessHide(self: dynamic): dynamic {
 }
 
 private fun ppRequestShow(self: dynamic): dynamic {
-    if (ppTruthyJs(ppApi.debugPrint)) js("Log").d("Show " + self)
+    if (ppTruthyJs(ppApi.debugPrint)) js("Log").d("Show $self")
     self.mainView.setVisibility(js("G.View.VISIBLE"))
     return self
 }
 
 private fun ppRequestHide(self: dynamic): dynamic {
-    if (ppTruthyJs(ppApi.debugPrint)) js("Log").d("Hide " + self)
+    if (ppTruthyJs(ppApi.debugPrint)) js("Log").d("Hide $self")
     self.mainView.setVisibility(js("G.View.GONE"))
     return self
 }
@@ -1847,12 +1850,10 @@ fun installPopupPage() {
     }
 
     ppApi.overlays = js("[]")
-    ppApi.Overlay = ppMakeOverlayCtorJs(
-        { self: dynamic, view: dynamic, width: dynamic, height: dynamic, gravity: dynamic, x: dynamic, y: dynamic ->
-            ppOverlayInit(self, view, width, height, gravity, x, y)
-            js("undefined")
-        }
-    )
+    ppApi.Overlay = ppMakeOverlayCtorJs { self: dynamic, view: dynamic, width: dynamic, height: dynamic, gravity: dynamic, x: dynamic, y: dynamic ->
+        ppOverlayInit(self, view, width, height, gravity, x, y)
+        js("undefined")
+    }
     val overlayProto = js("({})")
     overlayProto.attach = ppThisJs { self: dynamic, args: dynamic -> ppOverlayAttach(self, args[0]) }
     overlayProto.detach = ppThisJs { self: dynamic, _: dynamic -> ppOverlayDetach(self) }
@@ -1895,14 +1896,12 @@ fun installPopupPage() {
         ppSideBarExitAnimation(param, v, callback)
     }
 
-    ppApi.ViewAnimationController = ppMakeControllerCtorJs(
-        { self: dynamic, v: dynamic, ani: dynamic ->
-            self.views = js("[]")
-            self.animations = js("[]")
-            if (ppTruthyJs(v) || ppTruthyJs(ani)) self.addAnimation(v, ani)
-            js("undefined")
-        }
-    )
+    ppApi.ViewAnimationController = ppMakeControllerCtorJs { self: dynamic, v: dynamic, ani: dynamic ->
+        self.views = js("[]")
+        self.animations = js("[]")
+        if (ppTruthyJs(v) || ppTruthyJs(ani)) self.addAnimation(v, ani)
+        js("undefined")
+    }
     val controllerProto = js("({})")
     controllerProto.addAnimation = ppThisJs { self: dynamic, args: dynamic ->
         ppControllerAdd(self, args[0], args[1])

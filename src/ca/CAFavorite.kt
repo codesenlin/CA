@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -501,7 +503,7 @@ private fun cafAssistTouch(
             }
             self.vscr = false
             self.stead = false
-            self.tx = self.tx + (e.getRawX() - t)
+            self.tx += (e.getRawX() - t)
             if (self.tx > 0) {
                 self.tx = 0
             } else if (self.tx < cafNeg(self.screenWidth)) {
@@ -720,7 +722,7 @@ private fun cafHistoryAddFavoriteCallback(api: dynamic, self: dynamic, thisObj: 
         if (cafTruthy(self.selection[i])) {
             c++
             val entry = js("({})")
-            entry.key = "历史记录(" + c + ")"
+            entry.key = "历史记录($c)"
             entry.value = api.his[i]
             api.addFavorite(entry, z)
         }
@@ -766,7 +768,7 @@ private fun cafHistoryImportUri(api: dynamic, self: dynamic, uri: dynamic) {
         js("Common").toast("历史已成功导入")
     } catch (e: dynamic) {
         js("erp")(e, true)
-        js("Common").toast("历史导入失败\n" + e)
+        js("Common").toast("历史导入失败\n$e")
     }
 }
 
@@ -1146,7 +1148,7 @@ private fun cafFavoriteImportUri(api: dynamic, self: dynamic, fd: dynamic, uri: 
         js("Common").toast("收藏已成功导入")
     } catch (e: dynamic) {
         js("erp")(e, true)
-        js("Common").toast("收藏夹导入失败\n" + e)
+        js("Common").toast("收藏夹导入失败\n$e")
     }
 }
 

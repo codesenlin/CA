@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -210,7 +212,7 @@ private fun cbThrow(e: dynamic) {
     cbThrowJs(e)
 }
 
-private val cbDollarBrace: String = "$" + "{"
+private const val cbDollarBrace: String = "$" + "{"
 
 private val cbReplaceDollarSpaceJs: dynamic = js(
     """function (s) { return s.replace(/\$ /g, "$"); }"""
@@ -567,7 +569,7 @@ private fun cbInitBatchBuilder(api: dynamic, self: dynamic) {
         self.clipboard.dataStr = type.stringify(variable.data)
         js("undefined")
     }
-    self.pasteVariable = { -> cbBatchPasteVariable(api, self) }
+    self.pasteVariable = { cbBatchPasteVariable(api, self) }
     self.buildSpan = { o: dynamic -> cbBatchBuildSpan(api, self, o) }
     self.findVariableBySpan = { span: dynamic ->
         var i = 0
@@ -607,13 +609,13 @@ private fun cbInitBatchBuilder(api: dynamic, self: dynamic) {
         self.setContent(self.getDefaultContent())
         js("undefined")
     }
-    self.getVariables = { -> cbBatchGetVariables(self) }
-    self.flatten = { -> cbBatchFlatten(api, self) }
+    self.getVariables = { cbBatchGetVariables(self) }
+    self.flatten = { cbBatchFlatten(api, self) }
     self.concatStrBundle = { target: dynamic, string: dynamic ->
         cbBatchConcatStrBundle(target, string)
     }
     self.bundleStrings = { array: dynamic -> cbBatchBundleStrings(array) }
-    self.export = { -> cbBatchExport(api, self) }
+    self.export = { cbBatchExport(api, self) }
 
     val varsController = cbObj()
     varsController.create = cbThis3Js { ctl: dynamic, a: dynamic, b: dynamic, c: dynamic ->
@@ -719,7 +721,7 @@ private fun cbInitBatchBuilder(api: dynamic, self: dynamic) {
         }))
         list
     }
-    self.getDefaultContent = { -> cbBatchDefaultContent(api, self) }
+    self.getDefaultContent = { cbBatchDefaultContent(api, self) }
     self.addExp = {
         if (cbGt(cbLength(self.getVariables()), 0)) js("UserManager").enqueueExp("createTemplate")
         js("undefined")
@@ -1280,7 +1282,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val addItem = cbObj()
     addItem.text = "添加/粘贴变量……"
-    addItem.onclick = { ->
+    addItem.onclick = {
         self.makeVariable({ variable: dynamic ->
             self.insertVariable(variable, true)
             js("undefined")
@@ -1291,7 +1293,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val chooseItem = cbObj()
     chooseItem.text = "选择变量……"
-    chooseItem.onclick = { ->
+    chooseItem.onclick = {
         self.chooseVariable({ o: dynamic ->
             self.selectLink(o.span)
             self.showVariableMenu(o)
@@ -1303,7 +1305,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val previewItem = cbObj()
     previewItem.text = "预览"
-    previewItem.onclick = { ->
+    previewItem.onclick = {
         if (!cbTruthy(self.edit.length())) {
             js("Common").toast("模板为空")
         } else {
@@ -1315,7 +1317,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val historyItem = cbObj()
     historyItem.text = "保存至历史"
-    historyItem.onclick = { ->
+    historyItem.onclick = {
         if (!cbTruthy(self.edit.length())) {
             js("Common").toast("模板为空")
             js("undefined")
@@ -1334,7 +1336,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val fileItem = cbObj()
     fileItem.text = "保存至函数文件"
-    fileItem.onclick = { ->
+    fileItem.onclick = {
         if (!cbTruthy(self.edit.length())) {
             js("Common").toast("模板为空")
             js("undefined")
@@ -1366,7 +1368,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val favItem = cbObj()
     favItem.text = "收藏模板"
-    favItem.onclick = { ->
+    favItem.onclick = {
         if (!cbTruthy(self.edit.length())) {
             js("Common").toast("模板为空")
             js("undefined")
@@ -1384,7 +1386,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
                 self.addExp()
                 js("undefined")
             }
-            opts.onDismiss = { ->
+            opts.onDismiss = {
                 if (cbTruthy(api.history)) api.showHistory()
                 js("undefined")
             }
@@ -1396,7 +1398,7 @@ private fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
 
     val clearItem = cbObj()
     clearItem.text = "清空并关闭"
-    clearItem.onclick = { ->
+    clearItem.onclick = {
         self.edit.setText("")
         self.popup.exit()
         js("undefined")
@@ -1816,7 +1818,7 @@ private fun cbBuildPatternGeometric(api: dynamic): dynamic {
     }
     p.export = { o: dynamic, controller: dynamic ->
         p.update(o)
-        var start: dynamic = o.start
+        val start: dynamic = o.start
         var count: dynamic = o.count
         var scale: dynamic = o.scale
         var syncLabel: dynamic = o.syncLabel
@@ -2355,7 +2357,7 @@ private fun cbShowActionsClick(l: dynamic, popup: dynamic, pos: dynamic): dynami
 
 fun installCaBatch(api: dynamic) {
     api.SpecialTips = cbBuildSpecialTips()
-    api.getTip = { -> cbGetTip(api) }
+    api.getTip = { cbGetTip(api) }
     api.showBatchBuilder = cbMakeSelf2Js { self: dynamic, text: dynamic, reset: dynamic ->
         cbShowBatchBuilder(api, self, text, reset)
         js("undefined")

@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -548,7 +550,7 @@ private fun cLoadTheme(self: dynamic, id: dynamic): dynamic {
         js("CA").settings.alpha = 1
     }
     i = cParseFloat(js("CA").settings.textSize)
-    if (!(i > 0)) {
+    if (i <= 0) {
         js("CA").settings.textSize = 1
         i = 1
     }
@@ -857,16 +859,13 @@ private fun cShowDialog(layout: dynamic, width: dynamic, height: dynamic, onExit
 private fun cShowTextDialog(s: dynamic, onDismiss: dynamic): dynamic {
     js("G").ui({
         try {
-            val layout: dynamic
-            val scr: dynamic
             var text: dynamic = js("null")
-            val exit: dynamic
             var popup: dynamic = js("null")
-            layout = cNewLinearLayout()
+            val layout: dynamic = cNewLinearLayout()
             layout.setOrientation(js("G.LinearLayout.VERTICAL"))
             layout.setPadding(cDp(10), cDp(10), cDp(10), 0)
             commonApi.applyStyle(layout, "message_bg")
-            scr = cNewScrollView()
+            val scr: dynamic = cNewScrollView()
             scr.setLayoutParams(cNewLinearParams3(-2, 0, 1))
             text = cNewTextView()
             text.setLayoutParams(cNewFrameParams2(-2, -2))
@@ -876,7 +875,7 @@ private fun cShowTextDialog(s: dynamic, onDismiss: dynamic): dynamic {
             commonApi.applyStyle(text, "textview_default", 2)
             scr.addView(text)
             layout.addView(scr)
-            exit = cNewTextView()
+            val exit: dynamic = cNewTextView()
             exit.setLayoutParams(cNewLinearParams2(-1, -2))
             exit.setText(commonApi.intl.close)
             exit.setGravity(js("G.Gravity.CENTER"))

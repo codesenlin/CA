@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.text
 
 import ca.kotlin.core.*
@@ -153,18 +155,18 @@ private fun fcTokenizeParse(o: dynamic, s: dynamic) {
                 fcReset(o)
             } else if (fcLooseEq(c, fcApi.BEGIN)) {
                 o.result.push(fcApi.BEGIN)
-                o.index = o.index + 1
+                o.index += 1
             } else {
                 o.result.push(fcApi.BEGIN)
                 o.result.push(c)
-                o.index = o.index + 2
+                o.index += 2
             }
             f = false
         } else if (fcLooseEq(c, fcApi.BEGIN)) {
             f = true
         } else {
             o.result.push(c)
-            o.index = o.index + 1
+            o.index += 1
         }
         i++
     }
@@ -180,20 +182,20 @@ private fun fcTokenizeColor(o: dynamic, s: dynamic) {
         val c = fcSliceChar(s, i)
         if (f) {
             if (fcKeyIn(fcApi.COLOR, c)) {
-                o.index = o.index - 1
+                o.index -= 1
                 if (fcTruthy(fcApi.JAVA_EDITION)) fcReset(o)
                 fcStartColor(o, c)
                 fcColorTag(o, 2)
             } else if (fcKeyIn(o.style, c)) {
-                o.index = o.index - 1
+                o.index -= 1
                 fcStartStyle(o, c)
                 fcColorTag(o, 2)
             } else if (fcLooseEq(c, fcApi.RESET)) {
-                o.index = o.index - 1
+                o.index -= 1
                 fcReset(o)
                 fcColorTag(o, 2)
             } else if (fcLooseEq(c, fcApi.BEGIN)) {
-                o.index = o.index - 1
+                o.index -= 1
                 fcColorTag(o, 1)
             }
             f = false
@@ -204,9 +206,9 @@ private fun fcTokenizeColor(o: dynamic, s: dynamic) {
         o.index = i
     }
     if (f) {
-        o.index = o.index - 1
+        o.index -= 1
         fcColorTag(o, 1)
-        o.index = o.index + 1
+        o.index += 1
     }
     fcReset(o)
 }

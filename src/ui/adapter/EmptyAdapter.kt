@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*
@@ -39,7 +41,7 @@ private val eaBuildJs: dynamic = js(
 
 /**
  * 原实现按 parent 缓存视图：第一次遇到 parent 时 build()，
- * 之后直接从 v[i] 复用。convert 参数会被局部覆盖，不写回调用方。
+ * 之后直接从 `v[i]` 复用。convert 参数会被局部覆盖，不写回调用方。
  */
 private fun eaGetView(k: dynamic, v: dynamic, pos: dynamic, convertArg: dynamic, parent: dynamic): dynamic {
     var convert = convertArg

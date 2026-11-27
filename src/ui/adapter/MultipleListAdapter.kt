@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*
@@ -182,18 +184,14 @@ private fun mlMakeProto(): dynamic {
     return p
 }
 
-private val mlControllerCtor: dynamic = mlMakeCtorJs(
-    { self: dynamic, array: dynamic, holders: dynamic, dso: dynamic, types: dynamic,
-      vtypes: dynamic, getType: dynamic, params: dynamic ->
-        mlInitController(self, array, holders, dso, types, vtypes, getType, params)
-    }
-)
+private val mlControllerCtor: dynamic = mlMakeCtorJs { self: dynamic, array: dynamic, holders: dynamic, dso: dynamic, types: dynamic,
+                                                       vtypes: dynamic, getType: dynamic, params: dynamic ->
+    mlInitController(self, array, holders, dso, types, vtypes, getType, params)
+}
 
-private val mlFactory: dynamic = mlMakeFactoryJs(
-    { arr: dynamic, types: dynamic, getType: dynamic, params: dynamic ->
-        mlCreate(arr, types, getType, params)
-    }
-)
+private val mlFactory: dynamic = mlMakeFactoryJs { arr: dynamic, types: dynamic, getType: dynamic, params: dynamic ->
+    mlCreate(arr, types, getType, params)
+}
 
 private fun mlGetController(adapter: dynamic): dynamic {
     val r = adapter.getItem(-1)

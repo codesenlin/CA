@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.network
 
 import ca.kotlin.core.*
@@ -66,12 +68,12 @@ private fun wssDp(n: Int): dynamic = wssDpJs(n)
 private fun wssToInt(v: dynamic): Int = wssToIntJs(v)
 
 private fun wssIntegrationAvailable(): Boolean {
-    try {
-        return wssTruthy(js("ScriptInterface").isPewsAvailable()) &&
-            !wssLooseEq(js("CA").settings.enablePewsSupport, false) &&
-            wssTruthy(js("BuildConfig").myagentEnabled)
+    return try {
+        wssTruthy(js("ScriptInterface").isPewsAvailable()) &&
+                !wssLooseEq(js("CA").settings.enablePewsSupport, false) &&
+                wssTruthy(js("BuildConfig").myagentEnabled)
     } catch (e: dynamic) {
-        return false
+        false
     }
 }
 
@@ -89,10 +91,10 @@ private fun wssOnError(message: dynamic, bindFailure: Boolean) {
         if (bindFailure && wssApi.port < wssApi.endPort) {
             js("Log").e(message)
             js("Common").toast("在端口" + wssApi.port + "上建立服务器失败，正在尝试其他端口")
-            wssApi.port = wssApi.port + 1
+            wssApi.port += 1
             wssApi.start()
         } else {
-            js("Common").toast("WebSocket服务器出错，连接已终止\n" + message)
+            js("Common").toast("WebSocket服务器出错，连接已终止\n$message")
             js("erp")(message, true)
             if (wssTruthy(wssApi.server)) wssStop()
         }
@@ -173,7 +175,7 @@ private fun wssStop() {
     try {
         wssApi.server.stop()
     } catch (e: dynamic) {
-        js("Common").toast("无法停止WebSocket服务器\n" + e)
+        js("Common").toast("无法停止WebSocket服务器\n$e")
         js("Log").e(e)
     }
     wssApi.server = null

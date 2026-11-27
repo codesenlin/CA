@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -404,12 +406,12 @@ private fun caIconRefreshAlpha(self: dynamic, api: dynamic) {
 private fun caIconRefreshPos(self: dynamic, api: dynamic) {
     if (ciLooseEq(api.settings.iconDragMode, 1)) {
         if (ciGt(ciMul(self.cx, 2), self.scrWidth)) {
-            self.animateToPos(self.scrWidth, self.cy, 150, ciNewAccelerate(2.0), { ->
+            self.animateToPos(self.scrWidth, self.cy, 150, ciNewAccelerate(2.0), {
                 self.animateTranslation(ciMul(0.6, self.view.getMeasuredWidth()))
                 js("undefined")
             })
         } else {
-            self.animateToPos(0, self.cy, 150, ciNewAccelerate(2.0), { ->
+            self.animateToPos(0, self.cy, 150, ciNewAccelerate(2.0), {
                 self.animateTranslation(ciMul(-0.6, self.view.getMeasuredWidth()))
                 js("undefined")
             })
@@ -470,7 +472,7 @@ private fun caIconTutor(self: dynamic, api: dynamic) {
     t2.text = "点击图标进入命令生成器\n长按图标打开快捷栏"
     t2.offset = off
     t2.view = self.view
-    t2.callback = { ->
+    t2.callback = {
         api.settings.tutor_icon = true
         api.trySave()
         js("undefined")
@@ -529,7 +531,7 @@ private fun caBuildIconUi(self: dynamic, api: dynamic) {
         _ol: dynamic, _ot: dynamic, _or: dynamic, _ob: dynamic ->
         caIconLayoutChange(self)
     }))
-    self.longClick = ciNewRunnable({ ->
+    self.longClick = ciNewRunnable({
         caIconLongClick(self, api)
         js("undefined")
     })
@@ -537,7 +539,7 @@ private fun caBuildIconUi(self: dynamic, api: dynamic) {
         caIconLayoutChanged(self, api, updateIcon)
         js("undefined")
     }
-    self.updateScreenInfo = { ->
+    self.updateScreenInfo = {
         caIconUpdateScreenInfo(self)
         js("undefined")
     }
@@ -545,7 +547,7 @@ private fun caBuildIconUi(self: dynamic, api: dynamic) {
         caIconAnimateToPos(self, api, x, y, dur, interpolator, callback)
         js("undefined")
     }
-    self.cancelAnimator = { ->
+    self.cancelAnimator = {
         caIconCancelAnimator(self)
         js("undefined")
     }
@@ -553,38 +555,38 @@ private fun caBuildIconUi(self: dynamic, api: dynamic) {
         caIconAnimateTranslation(self, offset, delay)
         js("undefined")
     }
-    self.open = { ->
+    self.open = {
         caIconOpen(self, api)
         js("undefined")
     }
-    self.refreshAlpha = { ->
+    self.refreshAlpha = {
         caIconRefreshAlpha(self, api)
         js("undefined")
     }
-    self.refreshPos = { ->
+    self.refreshPos = {
         caIconRefreshPos(self, api)
         js("undefined")
     }
-    self.refreshIcon = { ->
+    self.refreshIcon = {
         caIconRefreshIcon(self, api)
         js("undefined")
     }
-    self.refresh = { ->
+    self.refresh = {
         caIconRefresh(self, api)
         js("undefined")
     }
-    self.iconUpdate = { ->
+    self.iconUpdate = {
         caIconIconUpdate(self, api)
         js("undefined")
     }
-    self.tutor = if (ciTruthy(api.settings.tutor_icon)) js("null") else ({ ->
+    self.tutor = if (ciTruthy(api.settings.tutor_icon)) js("null") else ({
         caIconTutor(self, api)
         js("undefined")
     })
     // 原实现注册的是 CA 对象本身（不是 CA.icon），resetUICache 会把 CA.icon 置回原值。
     js("PWM").registerResetFlag(api, "icon")
     js("PWM").registerResetFlag(self, "view")
-    js("PopupPage").on("addPopup", { ->
+    js("PopupPage").on("addPopup", {
         caIconAddPopup(self, api)
         js("undefined")
     }).on("removePopup", self.iconUpdate)
@@ -676,7 +678,7 @@ fun installCaIcon(api: dynamic) {
     api.showIcon = ciSelf0Js { self: dynamic ->
         caShowIcon(self, api)
     }
-    api.hideIcon = { ->
+    api.hideIcon = {
         caHideIcon(api)
         js("undefined")
     }

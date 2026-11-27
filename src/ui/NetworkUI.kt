@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -185,7 +187,7 @@ private fun nuCreateListPage(self: dynamic, title: dynamic, onItemClick: dynamic
     self.header = nuNewLinearLayout(ctx)
     self.header.setOrientation(js("G.LinearLayout.HORIZONTAL"))
     self.header.setPadding(0, 0, 0, nuDp(10))
-    self.header.setOnClickListener(nuNewClickListenerJs({ v: dynamic -> nuHeaderClick(self, v) }))
+    self.header.setOnClickListener(nuNewClickListenerJs { v: dynamic -> nuHeaderClick(self, v) })
 
     self.title = nuNewTextView(ctx)
     self.title.setText(if (nuTruthy(title)) title else "")
@@ -212,9 +214,9 @@ private fun nuCreateListPage(self: dynamic, title: dynamic, onItemClick: dynamic
     self.list.setAdapter(self.adpt.self)
     if (nuTruthy(opts.headerView)) self.list.addHeaderView(opts.headerView)
     if (nuNotUndefined(opts.dividerHeight)) self.list.setDividerHeight(opts.dividerHeight)
-    self.list.setOnItemClickListener(nuNewItemClickListenerJs({ parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
+    self.list.setOnItemClickListener(nuNewItemClickListenerJs { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
         nuListItemClick(self, onItemClick, parent, view, pos, id)
-    }))
+    })
     self.linear.addView(self.list, nuNewLinearParamsJs(-1, 0, 1.0))
 
     self.exit = nuNewTextView(ctx)
@@ -222,7 +224,7 @@ private fun nuCreateListPage(self: dynamic, title: dynamic, onItemClick: dynamic
     self.exit.setGravity(js("G.Gravity.CENTER"))
     self.exit.setPadding(nuDp(10), nuDp(20), nuDp(10), nuDp(20))
     nuApplyStyle(self.exit, "button_critical", 3)
-    self.exit.setOnClickListener(nuNewClickListenerJs({ v: dynamic -> nuExitClick(self, v) }))
+    self.exit.setOnClickListener(nuNewClickListenerJs { v: dynamic -> nuExitClick(self, v) })
     self.linear.addView(self.exit, nuNewLinearParamsJs(-1, -2))
 
     self.popup = nuNewPopupPageJs(self.linear, if (nuTruthy(opts.popupKey)) opts.popupKey else "feedback.Issues")
@@ -439,7 +441,7 @@ private fun nuCommentBar(optsIn: dynamic): dynamic {
 private fun nuEditIssueDialog(opts: dynamic) {
     js("G").ui({
         try {
-            var data = if (nuTruthy(opts.data)) opts.data else nuObject()
+            val data = if (nuTruthy(opts.data)) opts.data else nuObject()
             val field = if (nuTruthy(opts.contentField)) opts.contentField else "content"
 
             val titleConfig = nuObject()

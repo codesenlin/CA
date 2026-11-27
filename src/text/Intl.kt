@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.text
 
 import ca.kotlin.core.*
@@ -138,12 +140,12 @@ private fun intlGetNamespace(path: dynamic, createIfNotExist: dynamic): dynamic 
 
 private fun intlMapNamespace(obj: dynamic, propertyName: dynamic, path: dynamic) {
     var cache: dynamic = intlUndefined
-    intlDefineGetterJs(obj, intlString(propertyName), {
+    intlDefineGetterJs(obj, intlString(propertyName)) {
         if (!intlTruthy(cache)) {
             cache = intlApi.getNamespace(path, true)
         }
         cache
-    })
+    }
 }
 
 private fun intlGetRes(name: dynamic): dynamic {

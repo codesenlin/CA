@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.android
 
 import ca.kotlin.core.*
@@ -329,39 +331,44 @@ private fun abBridgeOnRemoteMessage(msg: dynamic) {
             return
         }
         val action = abString(data.getString("action"))
-        if (action == "init") {
-            js("MCAdapter").client = msg.replyTo
-            js("MCAdapter").connInit = true
-            js("MCAdapter").version = data.getInt("version", 0)
-            abApi.notifySettings()
-            js("Common").toast(
-                "已连接至Minecraft适配器，终端：" + data.getString("platform") + "\n" +
-                    (if (js("MCAdapter").targetVersion > js("MCAdapter").version) {
-                        "此适配器版本较旧，可能不支持部分提示，请在设置中重新加载适配器"
-                    } else {
-                        "当前适配器为最新版本"
-                    })
-            )
-        } else if (action == "info") {
-            js("MCAdapter").updateInfo(data.getBundle("info"))
-        } else if (action == "event") {
-            try {
-                js("MCAdapter").callHook(data.getString("name"), abJsonParse(data.getString("param")))
-            } catch (e: dynamic) {
-                js("erp")(e, true)
+        when (action) {
+            "init" -> {
+                js("MCAdapter").client = msg.replyTo
+                js("MCAdapter").connInit = true
+                js("MCAdapter").version = data.getInt("version", 0)
+                abApi.notifySettings()
+                js("Common").toast(
+                    "已连接至Minecraft适配器，终端：" + data.getString("platform") + "\n" +
+                            (if (js("MCAdapter").targetVersion > js("MCAdapter").version) {
+                                "此适配器版本较旧，可能不支持部分提示，请在设置中重新加载适配器"
+                            } else {
+                                "当前适配器为最新版本"
+                            })
+                )
             }
-        } else if (action == "resetMCV") {
-            js("NeteaseAdapter").mcVersion = abString(data.getString("version"))
-            js("Common").toast("正在切换拓展包版本，请稍候……")
-            js("CA").checkFeatures()
-            js("CA").Library.initLibrary({ flag: dynamic ->
-                if (abTruthy(flag)) {
-                    js("Common").toast("拓展包加载完毕")
-                } else {
-                    js("Common").toast("有拓展包未能加载，可在「管理拓展包」里查看原因")
+            "info" -> {
+                js("MCAdapter").updateInfo(data.getBundle("info"))
+            }
+            "event" -> {
+                try {
+                    js("MCAdapter").callHook(data.getString("name"), abJsonParse(data.getString("param")))
+                } catch (e: dynamic) {
+                    js("erp")(e, true)
                 }
-                js("undefined")
-            })
+            }
+            "resetMCV" -> {
+                js("NeteaseAdapter").mcVersion = abString(data.getString("version"))
+                js("Common").toast("正在切换拓展包版本，请稍候……")
+                js("CA").checkFeatures()
+                js("CA").Library.initLibrary({ flag: dynamic ->
+                    if (abTruthy(flag)) {
+                        js("Common").toast("拓展包加载完毕")
+                    } else {
+                        js("Common").toast("有拓展包未能加载，可在「管理拓展包」里查看原因")
+                    }
+                    js("undefined")
+                })
+            }
         }
     } catch (e: dynamic) {
         js("erp")(e)
@@ -406,9 +413,6 @@ private fun abBridgeOnTileClick(config: dynamic) {
 private fun abOnNewIntent(intent: dynamic, startByIntent: dynamic) {
     fun onReturn() {
         if (!abTruthy(js("CA").trySave())) return
-        if (abTruthy(startByIntent)) {
-            //CA.performExit();
-        }
     }
     if (!abTruthy(intent)) return
     val action = intent.getAction()
@@ -495,7 +499,7 @@ private fun abAddLibraryConfirm(t: dynamic, onReturn: dynamic, id: dynamic) {
         })
     } catch (e: dynamic) {
         js("Log").e(e)
-        js("Common").toast("无法导入该拓展包\n" + e)
+        js("Common").toast("无法导入该拓展包\n$e")
         js("CA").showLibraryMan(onReturn)
     }
 }
@@ -628,7 +632,7 @@ private fun abOpenUriAction(uri: dynamic, extras: dynamic) {
                     extras
                 )
             } else {
-                js("Common").toast("未知的调用：" + path)
+                js("Common").toast("未知的调用：$path")
             }
         }
     }
@@ -698,7 +702,7 @@ private fun abShowSettings(title: dynamic) {
             try {
                 js("ScriptInterface").goToAccessibilitySetting()
             } catch (e: dynamic) {
-                js("Common").toast("无法打开无障碍设置\n" + e)
+                js("Common").toast("无法打开无障碍设置\n$e")
             }
             js("undefined")
         }
@@ -1013,7 +1017,7 @@ private fun abStartActivity(intent: dynamic): dynamic {
     } catch (e: dynamic) {
         js("Log").e(e)
         js("Common").toast(
-            "打开外部应用失败，请检查您是否授予了命令助手后台弹出界面或类似的权限\n" + e
+            "打开外部应用失败，请检查您是否授予了命令助手后台弹出界面或类似的权限\n$e"
         )
     }
     return false
@@ -1035,7 +1039,7 @@ private fun abStartActivityForResult(intent: dynamic, callback: dynamic) {
     } catch (e: dynamic) {
         js("Log").e(e)
         js("Common").toast(
-            "调用外部应用失败，请检查您是否授予了命令助手后台弹出界面或类似的权限\n" + e
+            "调用外部应用失败，请检查您是否授予了命令助手后台弹出界面或类似的权限\n$e"
         )
     }
 }
@@ -1050,7 +1054,7 @@ private fun abBeginForegroundTask(name: dynamic, callback: dynamic) {
     } catch (e: dynamic) {
         js("Log").e(e)
         js("Common").toast(
-            "无法切换至前台，请检查您是否授予了命令助手后台弹出界面或类似的权限\n" + e
+            "无法切换至前台，请检查您是否授予了命令助手后台弹出界面或类似的权限\n$e"
         )
     }
 }
@@ -1108,14 +1112,14 @@ private fun abRequestPermissions(permissions: dynamic, explanation: dynamic, cal
         data.callback = callback
         data.mode = mode
         abApi.permissionRequestData[abApi.permissionRequestData.end] = data
-        abApi.permissionRequestData.end = abApi.permissionRequestData.end + 1
+        abApi.permissionRequestData.end += 1
         if (!abTruthy(abApi.permissionRequest)) {
             try {
                 js("ScriptInterface").beginPermissionRequest()
             } catch (e: dynamic) {
                 js("Log").e(e)
                 js("Common").toast(
-                    "打开授权界面失败，可能造成部分App功能无法使用，请检查您是否授予了命令助手后台弹出界面或类似的权限\n" + e
+                    "打开授权界面失败，可能造成部分App功能无法使用，请检查您是否授予了命令助手后台弹出界面或类似的权限\n$e"
                 )
             }
         }
@@ -1518,8 +1522,7 @@ private fun abStartAccessibilitySvcByRoot(): dynamic {
         if (p.getErrorStream().available() > 0) return false
         p = abRuntimeExecJs(abMethodArgs("su", "root", "settings", "put", "secure", "accessibility_enabled", "1"))
         p.waitFor()
-        if (p.getErrorStream().available() > 0) return false
-        return true
+        return p.getErrorStream().available() <= 0
     } catch (e: dynamic) {
         js("Log").e(e)
     }
@@ -1880,7 +1883,6 @@ private fun abShowEditTileTask(data0: dynamic, callback: dynamic) {
     var curIndex: dynamic = null
     var curKey: dynamic = null
     var curTile: dynamic = null
-    val curData = data0
     var keys = js("Object").keys(abApi.Tiles)
     curIndex = keys.indexOf(data0.tile)
     if (curIndex >= 0) {
@@ -1909,7 +1911,7 @@ private fun abShowEditTileTask(data0: dynamic, callback: dynamic) {
         val tile = e.data
         var newData: dynamic
         if (abTruthy(e.current)) {
-            newData = curData
+            newData = data0
         } else {
             newData = if (abTruthy(tile.create)) tile.create() else abEmptyObject()
             newData.tile = e.key

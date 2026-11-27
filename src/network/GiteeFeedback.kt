@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.network
 
 import ca.kotlin.core.*
@@ -513,7 +515,7 @@ private fun gfIssuesFetchPage(): dynamic {
         state.issueData.pages[state.issueData.next] = page
     }
     if (gfLength(page) != 0) {
-        state.issueData.next = state.issueData.next + 1
+        state.issueData.next += 1
         if (state.issueData.next >= gfLength(state.issueData.pages)) {
             state.issueData.pages[state.issueData.next] =
                 giteeApi.getIssues(state.issueState, state.issueData.next)
@@ -715,13 +717,13 @@ private fun gfIssueDetailAppendPage(sync: dynamic) {
         if (gfLooseEq(state.viewOrder, "desc")) {
             page.reverse()
             if (state.commentData.next > 1) {
-                state.commentData.next = state.commentData.next - 1
+                state.commentData.next -= 1
             } else {
                 state.commentData.next = js("NaN")
             }
         } else {
             if (state.commentData.next < state.commentData.totalPages) {
-                state.commentData.next = state.commentData.next + 1
+                state.commentData.next += 1
             } else {
                 state.commentData.next = js("NaN")
             }
@@ -1317,15 +1319,14 @@ private fun gfFeedbackAppendPage(sync: dynamic) {
 
 private fun gfFeedbackApplyPage(page: dynamic) {
     val state = giteeFeedbackDetailState
-    var i: Int
     if (state.commentData.next > 1) {
-        state.commentData.next = state.commentData.next - 1
+        state.commentData.next -= 1
     } else {
         state.commentData.next = js("NaN")
     }
     val off = gfLength(state.comments)
     state.comments.length = off + gfLength(page)
-    i = gfLength(state.comments) - 1
+    var i: Int = gfLength(state.comments) - 1
     while (i >= gfLength(page)) {
         state.comments[i] = state.comments[i - gfLength(page)]
         i--
@@ -1443,7 +1444,7 @@ private fun gfCheckLoginAuto(dia: dynamic, callback: dynamic) {
             giteeApi.accessType = null
             giteeApi.accessData = null
             giteeApi.save(null)
-            js("Common").toast("登录失败\n" + e)
+            js("Common").toast("登录失败\n$e")
             return
         }
     }
@@ -1548,7 +1549,7 @@ private fun gfLoginWithPasswordTask(dia: dynamic, formFields: dynamic, popup: dy
         giteeApi.save(giteeApi.getUserInfo())
     } catch (e: dynamic) {
         js("Log").e(e)
-        js("Common").toast("登录失败，请检查您是否已连接互联网且用户名与密码正确\n" + e)
+        js("Common").toast("登录失败，请检查您是否已连接互联网且用户名与密码正确\n$e")
         return
     }
     js("G").ui({
@@ -1576,7 +1577,7 @@ private fun gfLoginAnonymousTask(dia: dynamic, popup: dynamic, callback: dynamic
         giteeApi.save(null)
     } catch (e: dynamic) {
         js("erp")(e, true)
-        js("Common").toast("登录失败\n" + e)
+        js("Common").toast("登录失败\n$e")
         return
     }
     js("G").ui({
@@ -1632,7 +1633,7 @@ private fun gfCallbackOAuthTask(dia: dynamic, code: dynamic) {
         giteeApi.save(giteeApi.getUserInfo())
     } catch (e: dynamic) {
         js("Log").e(e)
-        js("Common").toast("登录失败\n" + e)
+        js("Common").toast("登录失败\n$e")
         return
     }
     js("G").ui({

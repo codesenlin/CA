@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*
@@ -219,15 +221,16 @@ private fun moreMakeProto(): dynamic {
     return p
 }
 
-private val moreControllerCtor: dynamic = moreMakeCtorJs(
-    { self: dynamic, baseAdapter: dynamic, dso: dynamic, loader: dynamic ->
-        moreInitController(self, baseAdapter, dso, loader)
-    }
-)
+private val moreControllerCtor: dynamic = moreMakeCtorJs { self: dynamic, baseAdapter: dynamic, dso: dynamic, loader: dynamic ->
+    moreInitController(self, baseAdapter, dso, loader)
+}
 
-private val moreFactory: dynamic = moreMakeFactoryJs(
-    { baseAdapter: dynamic, loader: dynamic -> moreCreate(baseAdapter, loader) }
-)
+private val moreFactory: dynamic = moreMakeFactoryJs { baseAdapter: dynamic, loader: dynamic ->
+    moreCreate(
+        baseAdapter,
+        loader
+    )
+}
 
 private fun moreGetController(adapter: dynamic): dynamic {
     val r = adapter.getItem(-1)

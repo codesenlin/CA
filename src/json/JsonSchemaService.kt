@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.json
 
 import ca.kotlin.core.*
@@ -340,7 +342,7 @@ internal class JsonSchemaRegistry {
         var include = false
         var index = 0
         while (index < jsxLength(fileMatch)) {
-            var pattern = fileMatch[index]
+            val pattern = fileMatch[index]
             if (!jsxIsString(pattern)) {
                 index++
                 continue
@@ -426,7 +428,7 @@ internal class JsonSchemaCollector(
         if (focusOffset != -1) {
             val start = node.offset as Int
             val end = start + (node.length as Int)
-            if (!(focusOffset >= start && focusOffset < end)) return false
+            if (focusOffset !in start..<end) return false
         }
         if (!jsxIsUndefined(exclude) && jsxStrictEq(node, exclude)) return false
         return true
@@ -698,7 +700,7 @@ private fun validateNodeKeywords(
                     result,
                     node.offset as Int,
                     node.length as Int,
-                    jsxErrorMessage(schema, "Incorrect type. Expected one of " + joined + ".")
+                    jsxErrorMessage(schema, "Incorrect type. Expected one of $joined.")
                 )
             }
         } else if (!jsxMatchesType(node, type)) {
@@ -779,7 +781,7 @@ private fun validateNodeKeywords(
                 node.length as Int,
                 jsxErrorMessage(
                     schema,
-                    "Value is not accepted. Valid values: " + joined + "."
+                    "Value is not accepted. Valid values: $joined."
                 ),
                 1
             )

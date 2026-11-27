@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.game
 
 import ca.kotlin.core.*
@@ -59,7 +61,7 @@ private fun mcComponentPackage(intent: dynamic): dynamic = intent.getComponent()
 private fun mcGetInfoModPE(id: dynamic): dynamic {
     var p: dynamic = null
     // 原实现 levelbiome 分支引用了未赋值的 b；保留 undefined 语义。
-    var b: dynamic = js("undefined")
+    val b: dynamic = js("undefined")
     try {
         if (id === "playernames") return js("Server").getAllPlayerNames()
         if (id === "playerposition") return mcArray3Js(js("Player").getX(), js("Player").getY(), js("Player").getZ())
@@ -130,7 +132,7 @@ private fun mcOnCreate() {
 }
 
 private fun mcModTick() {
-    mcAdapterApi.ticker = mcAdapterApi.ticker - 1
+    mcAdapterApi.ticker -= 1
     if (mcAdapterApi.ticker > 0) return
     mcAdapterApi.notifyInfoUpdate()
     mcAdapterApi.ticker = 5
@@ -138,7 +140,7 @@ private fun mcModTick() {
 
 private fun mcNotifyInfoUpdate() {
     try {
-        mcForInJs(mcAdapterApi.updateListener, { k: dynamic -> mcAdapterApi.updateListener[k]() })
+        mcForInJs(mcAdapterApi.updateListener) { k: dynamic -> mcAdapterApi.updateListener[k]() }
     } catch (e: dynamic) {
         js("erp")(e, true)
     }
@@ -181,9 +183,9 @@ private fun mcOnWSPlayerTravelled(json: dynamic) {
     var o: dynamic = mcAdapterApi.wsdata.playerpos
     if (mcTruthyJs(o)) {
         val d: dynamic = obj.MetersTravelled / mcAdapterApi.distance(x - o[0], y - o[1], z - o[2])
-        x = x + (x - o[0]) * d
-        y = y + (y - o[1]) * d
-        z = z + (z - o[2]) * d
+        x += (x - o[0]) * d
+        y += (y - o[1]) * d
+        z += (z - o[2]) * d
     } else {
         o = js("[]")
         mcAdapterApi.wsdata.playerpos = o
@@ -352,7 +354,7 @@ private fun mcUnpackIcmod(fn: dynamic, destDir: dynamic) {
             val buf: dynamic = mcNewByteArrayJs(8192)
             while (true) {
                 hr = zis.read(buf)
-                if (!(hr > 0)) break
+                if (hr <= 0) break
                 os.write(buf, 0, hr)
             }
             os.close()
@@ -372,7 +374,7 @@ private fun mcUnpackAssets(fn: dynamic, path: dynamic) {
     var hr: dynamic
     while (true) {
         hr = ins.read(buf)
-        if (!(hr > 0)) break
+        if (hr <= 0) break
         os.write(buf, 0, hr)
     }
     ins.close()

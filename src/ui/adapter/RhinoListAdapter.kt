@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*
@@ -134,11 +136,11 @@ private fun rhFilter(self: dynamic, f: dynamic, thisArg: dynamic) {
 }
 
 private fun rhForEach(self: dynamic, f: dynamic, thisArg: dynamic) {
-    rhForInJs(self.src, { i: dynamic ->
+    rhForInJs(self.src) { i: dynamic ->
         if (rhTruthy(rhCallFilterJs(f, thisArg, self.src[i], i, self.src))) {
             self.views[i] = rhCallVmakerJs(self, self.src[i], i, self.src, self.params)
         }
-    })
+    }
     rhNotifyChange(self)
 }
 
@@ -222,7 +224,7 @@ private fun rhGetArray(self: dynamic): dynamic = rhSliceJs(self.src)
 private fun rhSetArray(self: dynamic, a: dynamic) {
     self.views.length = 0
     self.src.length = 0
-    rhForInJs(a, { i: dynamic -> self.src.push(a[i]) })
+    rhForInJs(a) { i: dynamic -> self.src.push(a[i]) }
     self.views.length = rhLength(self.src)
     if (rhTruthy(self.preload)) {
         self.respawnAll()
@@ -288,16 +290,12 @@ private fun rhMakeProto(): dynamic {
 }
 
 private val rhControllerProto: dynamic = rhMakeProto()
-private val rhControllerCtor: dynamic = rhMakeCtorJs(
-    { self: dynamic, src: dynamic, views: dynamic, dso: dynamic, vmaker: dynamic, params: dynamic, preload: dynamic ->
-        rhInitController(self, src, views, dso, vmaker, params, preload)
-    }
-)
-private val rhFactory: dynamic = rhMakeFactoryJs(
-    { arr: dynamic, vmaker: dynamic, params: dynamic, preload: dynamic ->
-        rhCreate(arr, vmaker, params, preload)
-    }
-)
+private val rhControllerCtor: dynamic = rhMakeCtorJs { self: dynamic, src: dynamic, views: dynamic, dso: dynamic, vmaker: dynamic, params: dynamic, preload: dynamic ->
+    rhInitController(self, src, views, dso, vmaker, params, preload)
+}
+private val rhFactory: dynamic = rhMakeFactoryJs { arr: dynamic, vmaker: dynamic, params: dynamic, preload: dynamic ->
+    rhCreate(arr, vmaker, params, preload)
+}
 
 private fun rhCreate(arr: dynamic, vmaker: dynamic, params: dynamic, preload: dynamic): dynamic {
     // arr 是列表数组，vmaker(element, index, array, params) 从 item 生成指定 view。

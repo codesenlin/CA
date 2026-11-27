@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*
@@ -139,9 +141,9 @@ private fun faGetRealPosition(self: dynamic, pos: dynamic): dynamic =
     if (faTruthy(self._filter)) faOrZeroJs(self._pos[pos]) else pos
 
 private fun faNotifyDataSetChanged(self: dynamic) {
-    faForInJs(self._dso, { i: dynamic ->
+    faForInJs(self._dso) { i: dynamic ->
         self._dso[i].onChanged()
-    })
+    }
 }
 
 private fun faMakeProto(): dynamic {
@@ -164,7 +166,7 @@ private fun faMakeProto(): dynamic {
 }
 
 private val faProto: dynamic = faMakeProto()
-private val faCtor: dynamic = faMakeCtorJs({ self: dynamic, wrap: dynamic -> faInit(self, wrap) })
+private val faCtor: dynamic = faMakeCtorJs { self: dynamic, wrap: dynamic -> faInit(self, wrap) }
 
 fun installFilterListAdapter() {
     faCtor.prototype = faProto

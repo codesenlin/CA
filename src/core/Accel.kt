@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.core
 
 
@@ -350,7 +352,7 @@ private fun rangeIndicesImpl(n: dynamic): dynamic {
     var i: dynamic = 0
     while (i < n) {
         out.push(i)
-        i = i + 1
+        i += 1
     }
     return out
 }

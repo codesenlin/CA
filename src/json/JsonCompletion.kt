@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.json
 
 import ca.kotlin.core.*
@@ -719,8 +721,8 @@ private fun jcAddDefaultValueCompletions(
                 var indent = ""
                 var depth = arrayDepth
                 while (depth > 0) {
-                    prefix += indent + "[\n"
-                    suffix += "\n" + indent + "]"
+                    prefix += "$indent[\n"
+                    suffix += "\n$indent]"
                     indent += "\t"
                     type = "array"
                     depth--
@@ -821,7 +823,7 @@ private fun jcGetInsertTextForProperty(
 ): String {
     val propertyText = jcHelpers.insertTextForValue(key, "") as String
     if (!addValue) return propertyText
-    val resultText = propertyText + ": "
+    val resultText = "$propertyText: "
     var value: String? = null
     var valueProposals = 0
 
@@ -876,18 +878,18 @@ private fun jcGetInsertTextForProperty(
                     type = "array"
                 }
             }
-            if (jcStrictEq(type, "boolean")) {
-                value = $$"$1"
+            value = if (jcStrictEq(type, "boolean")) {
+                $$"$1"
             } else if (jcStrictEq(type, "string")) {
-                value = $$"\"$1\""
+                $$"\"$1\""
             } else if (jcStrictEq(type, "object")) {
-                value = $$"{$1}"
+                $$"{$1}"
             } else if (jcStrictEq(type, "array")) {
-                value = $$"[$1]"
+                $$"[$1]"
             } else if (jcStrictEq(type, "number") || jcStrictEq(type, "integer")) {
-                value = $$"${1:0}"
+                $$"${1:0}"
             } else if (jcStrictEq(type, "null")) {
-                value = $$"${1:null}"
+                $$"${1:null}"
             } else {
                 return propertyText
             }
@@ -905,7 +907,7 @@ private fun jcAddPropertySuggestionCommand(
     separatorAfter: String
 ) {
     val insertText = proposal.insertText
-    if (jcTruthy(insertText) && (insertText as String).endsWith($$"$1" + separatorAfter)) {
+    if (jcTruthy(insertText) && (insertText as String).endsWith("\$1$separatorAfter")) {
         val command = jsxNewObject()
         command.title = "Suggest"
         command.command = "editor.action.triggerSuggest"
@@ -1118,7 +1120,7 @@ private fun jcAddNullValueCompletion(
     val suggestion = jsxNewObject()
     suggestion.kind = jcSuggestionKind("null")
     suggestion.label = "null"
-    suggestion.insertText = "null" + separatorAfter
+    suggestion.insertText = "null$separatorAfter"
     suggestion.insertTextFormat = 2
     suggestion.documentation = ""
     collector.add(suggestion)
@@ -1295,9 +1297,7 @@ private fun jcGetValueCompletions(
         }
         // `$schema` 自动补全依赖 schema service 的 getRegisteredSchemaIds；阶段 2 的
         // registry 还没有暴露该列表，CA 也不会触发（文档根只有 rawtext 等业务字段）。
-        if (jcStrictEq(parentKey, $$"$schema") && !jcTruthy(node.parent)) {
-            // 旧实现会在这里加入内置 draft schema 候选；CA 场景下没有注册的 $schema id。
-        }
+        // 旧实现会在这里加入内置 draft schema 候选；CA 场景下没有注册的 $schema id。
         if (jcTruthy(types["boolean"])) {
             jcAddBooleanValueCompletion(true, separatorAfter, collector)
             jcAddBooleanValueCompletion(false, separatorAfter, collector)
@@ -1428,7 +1428,7 @@ private fun jcGetSchemaLessValueCompletions(
             if (jcTruthy(parentNode)) {
                 val start = jcNodeOffset(parentNode)
                 val end = jcNodeEnd(parentNode)
-                val contains = (offset >= start && offset < end) ||
+                val contains = (offset in start..<end) ||
                     (offset == end)
                 if (!contains || jcStrictEq(value.type, "object") ||
                     jcStrictEq(value.type, "array")
@@ -1486,7 +1486,7 @@ private fun jcCollectSchemaLessValue(
     if (jcTruthy(parent)) {
         val start = jcNodeOffset(parent)
         val end = jcNodeEnd(parent)
-        if (offset >= start && offset < end) return
+        if (offset in start..<end) return
     }
     val suggestion = jsxNewObject()
     suggestion.kind = jcSuggestionKind(value.type)
@@ -1608,7 +1608,7 @@ private fun jcDoComplete(
             jcAddSchemaLessPropertyCompletions(jsonDocument, node, collector)
         }
 
-        if (!jcTruthy(schema) && currentWord.length > 0 &&
+        if (!jcTruthy(schema) && currentWord.isNotEmpty() &&
             (jcHelpers.charAt(text, offset - currentWord.length - 1) as String) != "\""
         ) {
             val suggestion = jsxNewObject()
@@ -1711,6 +1711,6 @@ fun buildJsonLanguageServiceStage3(): dynamic {
  * `require(bundle).ca.kotlin.caJsonLanguageServiceStage3()`；
  * 不参与 Rhino/MapScript 的正式接入。
  */
-@OptIn(kotlin.js.ExperimentalJsExport::class)
+@OptIn(ExperimentalJsExport::class)
 @JsExport
 fun caJsonLanguageServiceStage3(): dynamic = buildJsonLanguageServiceStage3()

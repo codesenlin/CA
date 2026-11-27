@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ca
 
 import ca.kotlin.core.*
@@ -494,7 +496,7 @@ private fun iiCallDelay(self: dynamic, s: dynamic): dynamic {
             js("new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy()")
         )
     }
-    self.pool.execute({ ->
+    self.pool.execute({
         js("CA").IntelliSense.proc(s)
         js("undefined")
     })
@@ -847,10 +849,10 @@ private fun iiProcParams(api: dynamic, c: dynamic): dynamic {
                         iiTruthy(ps[i].description) || iiTruthy(cm.description)
                     ) {
                         var desc: dynamic = js("null")
-                        if (iiTruthy(t.description)) desc = iiString(t.description)
-                        else if (iiTruthy(cp.description)) desc = iiString(cp.description)
-                        else if (iiTruthy(ps[i].description)) desc = iiString(ps[i].description)
-                        else desc = iiString(cm.description)
+                        desc = if (iiTruthy(t.description)) iiString(t.description)
+                        else if (iiTruthy(cp.description)) iiString(cp.description)
+                        else if (iiTruthy(ps[i].description)) iiString(ps[i].description)
+                        else iiString(cm.description)
                         js("appendSSB")(
                             pp,
                             iiAdd("\n", desc),
@@ -994,7 +996,7 @@ private fun iiMatchParam(api: dynamic, cp: dynamic, ps: dynamic, parsedParams: d
         r = iiObject()
         r.input = iiArrayOf("插入JSON")
         val menu = iiObject()
-        menu["插入JSON"] = { ->
+        menu["插入JSON"] = {
             js("CA").IntelliSense.assistJSON(cp)
             js("undefined")
         }
@@ -1282,14 +1284,14 @@ private fun iiMatchParamJsonPro(api: dynamic, cp: dynamic, ps: dynamic): dynamic
                 item.insertText
             }
             var cursorInParam: dynamic = start
-            if (!iiIsUndefined(item._selectorCursor)) {
-                cursorInParam = item._selectorCursor
+            cursorInParam = if (!iiIsUndefined(item._selectorCursor)) {
+                item._selectorCursor
             } else {
                 val snippetPos = if (iiTruthy(snippetText)) iiIndexOf(snippetText, "$1") else -1
                 if (iiTruthy(snippetText) && iiGe(snippetPos, 0)) {
-                    cursorInParam = iiAdd(start, snippetPos)
+                    iiAdd(start, snippetPos)
                 } else {
-                    cursorInParam = iiAdd(start, iiLength(newText))
+                    iiAdd(start, iiLength(newText))
                 }
             }
 
@@ -1596,12 +1598,7 @@ private fun iiMatchParamStatus(
     ps: dynamic,
     parsedParams: dynamic
 ): dynamic {
-    var selResult: dynamic
-    var contextValue: dynamic
-    var curInput: dynamic
     var stateSchema: dynamic
-    var pathArr: dynamic
-    var selKeys: dynamic
     var subParam: dynamic
     var subRec: dynamic
     var prefix: dynamic
@@ -1622,7 +1619,7 @@ private fun iiMatchParamStatus(
         return r
     }
 
-    selResult = api.parseSelectorPath(ps)
+    val selResult: dynamic = api.parseSelectorPath(ps)
     if (iiLooseEq(selResult.state, "complete")) {
         r.length = selResult.debug.selectorEnd
         r.canFinish = true
@@ -1630,19 +1627,19 @@ private fun iiMatchParamStatus(
     }
 
     // 上下文取上一个参数的原始值（比如 setblock 的方块 id）
-    contextValue = if (iiTruthy(parsedParams) && iiGt(iiLength(parsedParams), 0)) {
+    val contextValue: dynamic = if (iiTruthy(parsedParams) && iiGt(iiLength(parsedParams), 0)) {
         parsedParams[iiSub(iiLength(parsedParams), 1)]
     } else {
         ""
     }
-    curInput = iiOr(selResult.currentInput, "")
+    val curInput: dynamic = iiOr(selResult.currentInput, "")
     stateSchema = api.getSchemaByContext(contextValue, cp.subject)
     if (!iiTruthy(stateSchema)) {
         stateSchema = iiObject()
         r.description = "无法找到该命令的状态参数信息"
     }
-    pathArr = if (iiTruthy(selResult.stack)) selResult.stack.slice() else iiArray()
-    selKeys = selResult.keys
+    val pathArr: dynamic = if (iiTruthy(selResult.stack)) selResult.stack.slice() else iiArray()
+    val selKeys: dynamic = selResult.keys
 
     if (iiLooseEq(selResult.state, "wait_key")) {
         recommendEnums = api.getSelectorParamCompletions(
@@ -2300,17 +2297,17 @@ private fun iiShowHelp(api: dynamic): dynamic {
     api.hasSlash = true
     api.strParam = ""
     api.output = iiObject()
-    api.output["设置"] = { ->
+    api.output["设置"] = {
         js("CA").showSettings()
         js("undefined")
     }
-    api.output["关于命令助手..."] = { ->
+    api.output["关于命令助手..."] = {
         iiShowAssistAbout()
     }
-    api.output["查看中文Wiki"] = { ->
+    api.output["查看中文Wiki"] = {
         iiShowWiki()
     }
-    api.output["意见反馈"] = { ->
+    api.output["意见反馈"] = {
         js("GiteeFeedback").showFeedbacks()
         js("undefined")
     }
@@ -2358,10 +2355,10 @@ private fun iiShowWiki(): dynamic {
 }
 
 private fun iiShow(self: dynamic, api: dynamic): dynamic {
-    iiUiJs({ ->
+    iiUiJs {
         iiShowUi(self, api)
         js("undefined")
-    })
+    }
     return js("undefined")
 }
 
@@ -2383,22 +2380,16 @@ private fun iiShowUi(self: dynamic, api: dynamic): dynamic {
             self.prompt.setLineSpacing(10, 1)
             js("Common").applyStyle(self.prompt, "textview_default", 2)
             self.list = iiNewListViewJs()
-            self.list.setOnItemClickListener(iiNewItemClickListenerJs(
-                { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
-                    iiShowItemClick(api, parent, view, pos, id)
-                }
-            ))
-            self.list.setOnItemLongClickListener(iiNewItemLongClickListenerJs(
-                { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
-                    iiShowItemLongClick(self, api, parent, view, pos, id)
-                }
-            ))
-            self.list.addOnLayoutChangeListener(iiNewLayoutChangeListenerJs(
-                { v: dynamic, l: dynamic, t: dynamic, r: dynamic, b: dynamic,
-                  ol: dynamic, ot: dynamic, or: dynamic, ob: dynamic ->
-                    iiShowLayoutChange(self, api, v, l, t, r, b, ol, ot, or, ob)
-                }
-            ))
+            self.list.setOnItemClickListener(iiNewItemClickListenerJs { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
+                iiShowItemClick(api, parent, view, pos, id)
+            })
+            self.list.setOnItemLongClickListener(iiNewItemLongClickListenerJs { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
+                iiShowItemLongClick(self, api, parent, view, pos, id)
+            })
+            self.list.addOnLayoutChangeListener(iiNewLayoutChangeListenerJs { v: dynamic, l: dynamic, t: dynamic, r: dynamic, b: dynamic,
+                                                                              ol: dynamic, ot: dynamic, or: dynamic, ob: dynamic ->
+                iiShowLayoutChange(self, api, v, l, t, r, b, ol, ot, or, ob)
+            })
             self.list.addHeaderView(self.prompt)
             self.list.setLayoutParams(iiNewFrameParams2Js(-1, -1))
             if (iiLooseEq(js("G").style, "Material")) {
@@ -2419,10 +2410,10 @@ private fun iiShowUi(self: dynamic, api: dynamic): dynamic {
 }
 
 private fun iiShowApply(self: dynamic, api: dynamic, z: dynamic): dynamic {
-    iiUiJs({ ->
+    iiUiJs {
         iiShowApplyUi(self, api, z)
         js("undefined")
-    })
+    }
     return js("undefined")
 }
 
@@ -2566,10 +2557,10 @@ private fun iiShowLayoutChange(
         } else {
             self.prompt.setPadding(iiDp(20), iiDp(2), iiDp(20), iiDp(2))
         }
-        iiPostJs(v, { ->
+        iiPostJs(v) {
             js("CA").IntelliSense.apply()
             js("undefined")
-        })
+        }
     } catch (e: dynamic) {
         js("erp")(e)
     }
@@ -2577,10 +2568,10 @@ private fun iiShowLayoutChange(
 }
 
 private fun iiHide(api: dynamic): dynamic {
-    iiUiJs({ ->
+    iiUiJs {
         iiHideUi(api)
         js("undefined")
-    })
+    }
     return js("undefined")
 }
 
@@ -2924,12 +2915,12 @@ private fun iiRecursiveParse(
 
         // 如果最后一个元素为空
         if (iiStrictEq(activeItem, "")) {
-            if (iiStrictEq(stack[iiSub(iiLength(stack), 1)], "{...}")) {
+            return if (iiStrictEq(stack[iiSub(iiLength(stack), 1)], "{...}")) {
                 // 对象上下文：等待键
-                return iiSelectorPathResult(stack, "wait_key", "", keyStore)
+                iiSelectorPathResult(stack, "wait_key", "", keyStore)
             } else {
                 // 数组上下文：等待数组元素
-                return iiSelectorPathResult(stack, "wait_value_array", "", keyStore)
+                iiSelectorPathResult(stack, "wait_value_array", "", keyStore)
             }
         }
 
@@ -2968,14 +2959,14 @@ private fun iiRecursiveParse(
         // === 处理没有等号的字符串 ===
         // 如果是空字符串
         if (iiStrictEq(str, "")) {
-            if (iiGt(iiLength(stack), 0) &&
+            return if (iiGt(iiLength(stack), 0) &&
                 iiStrictEq(stack[iiSub(iiLength(stack), 1)], "[...]")
             ) {
                 // 在数组中等待元素
-                return iiSelectorPathResult(stack, "wait_value_array", "", keyStore)
+                iiSelectorPathResult(stack, "wait_value_array", "", keyStore)
             } else {
                 // 等待键
-                return iiSelectorPathResult(stack, "wait_key", "", keyStore)
+                iiSelectorPathResult(stack, "wait_key", "", keyStore)
             }
         }
 
@@ -2993,7 +2984,6 @@ private fun iiRecursiveParse(
         // 分割键和值
         val key = iiTrim(iiSubstring(str, 0, equalIndex))
         val value = iiTrim(iiSubstring(str, iiAdd(equalIndex, 1), iiLength(str)))
-        val currentInput = value
 
         // 如果栈顶是对象占位符，替换为实际键名
         if (iiGt(iiLength(stack), 0) &&
@@ -3010,7 +3000,7 @@ private fun iiRecursiveParse(
         } else {
             // 等待值输入
             stack.push("...")
-            return iiSelectorPathResult(stack, "wait_value", currentInput, keyStore)
+            return iiSelectorPathResult(stack, "wait_value", value, keyStore)
         }
     }
 }
@@ -3055,12 +3045,12 @@ private fun iiGetSelectorParamCompletions(
         val key = sortedKeys[i]
         var displayText: dynamic
         val value = selectors[key]
-        if (iiStrictEq(iiTypeof(value), "object") && iiTruthy(value.name)) {
+        displayText = if (iiStrictEq(iiTypeof(value), "object") && iiTruthy(value.name)) {
             // 如果值是一个对象并且有 name 属性
-            displayText = iiAdd(iiAdd(key, " - "), value.name)
+            iiAdd(iiAdd(key, " - "), value.name)
         } else {
             // 如果值是一个字符串
-            displayText = iiAdd(iiAdd(key, " - "), value)
+            iiAdd(iiAdd(key, " - "), value)
         }
         if (iiTruthy(input) && iiLt(iiIndexOf(displayText, input), 0)) {
             i++
@@ -3156,7 +3146,7 @@ fun buildCaIntelliSenseModule(): dynamic {
     isApi.callDelay = iiCallDelayFactoryJs { self: dynamic, s: dynamic ->
         iiCallDelay(self, s)
     }
-    isApi.apply = { -> iiApply(isApi) }
+    isApi.apply = { iiApply(isApi) }
     isApi.proc = { s: dynamic -> iiProc(isApi, s) }
     isApi.procCmd = { s: dynamic -> iiProcCmd(isApi, s) }
     isApi.procParams = { c: dynamic -> iiProcParams(isApi, c) }
@@ -3170,10 +3160,10 @@ fun buildCaIntelliSenseModule(): dynamic {
     isApi.procPosition = { cp: dynamic, ps: dynamic -> iiProcPosition(isApi, cp, ps) }
     isApi.matchString = { ps: dynamic, a: dynamic, r: dynamic -> iiMatchString(ps, a, r) }
     isApi.assistJSON = { param: dynamic -> iiAssistJson(param) }
-    isApi.showHelp = { -> iiShowHelp(isApi) }
+    isApi.showHelp = { iiShowHelp(isApi) }
     isApi.show = iiShowFactoryJs { self: dynamic -> iiShow(self, isApi) }
-    isApi.hide = { -> iiHide(isApi) }
-    isApi.showMoreUsage = { -> iiShowMoreUsage(isApi) }
+    isApi.hide = { iiHide(isApi) }
+    isApi.showMoreUsage = { iiShowMoreUsage(isApi) }
     isApi.getParserCompletions =
         { parserType: dynamic, ps: dynamic, cursorOffset: dynamic, node: dynamic ->
             iiGetParserCompletions(isApi, parserType, ps, cursorOffset, node)

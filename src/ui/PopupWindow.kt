@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui
 
 import ca.kotlin.core.*
@@ -75,7 +77,7 @@ private val pwLayoutParamJs: dynamic = js(
 private fun pwInit(self: dynamic, mainView: dynamic, name: dynamic) {
     val currentId = pwNextId
     self.mainView = mainView
-    self.name = if (pwTruthyJs(name)) name else "Unnamed@" + currentId
+    self.name = if (pwTruthyJs(name)) name else "Unnamed@$currentId"
     self.id = currentId
     pwNextId = currentId + 1
     self.listener = js("({})")
@@ -273,14 +275,14 @@ private fun pwUpdateView(self: dynamic, view: dynamic, attributes: dynamic): dyn
 
 private fun pwOtherInit(self: dynamic) {
     self.popupWnd = pwNewPopupWindowJs(js("ctx"))
-    self.popup.setOnDismissListener(pwNewDismissListenerJs({
+    self.popup.setOnDismissListener(pwNewDismissListenerJs {
         try {
             self.trigger("hide")
         } catch (e: dynamic) {
             js("erp")(e)
         }
         js("undefined")
-    }))
+    })
     js("undefined")
 }
 
@@ -400,7 +402,7 @@ private fun pwShowDialog(
     var popup: dynamic = js("null")
     val frame = pwNewFrameLayoutJs(js("ctx"))
     frame.setBackgroundColor(js("Common").argbInt(0x80, 0, 0, 0))
-    frame.setOnTouchListener(pwNewTouchListenerJs({ v: dynamic, e: dynamic ->
+    frame.setOnTouchListener(pwNewTouchListenerJs { v: dynamic, e: dynamic ->
         try {
             if (pwLooseEqJs(e.getAction(), e.ACTION_DOWN) && !pwTruthyJs(modal)) {
                 if (e.getX() < layout.getLeft() || e.getX() >= layout.getRight() ||
@@ -414,7 +416,7 @@ private fun pwShowDialog(
             js("erp")(err)
             true
         }
-    }))
+    })
     layout.setLayoutParams(pwNewFrameLayoutParamsGravityJs(width, height, js("G.Gravity.CENTER")))
     layout.getLayoutParams().setMargins(pwDp(20), pwDp(20), pwDp(20), pwDp(20))
     frame.addView(layout)

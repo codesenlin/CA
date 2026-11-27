@@ -1,3 +1,5 @@
+@file:Suppress("LocalVariableName")
+
 package ca.kotlin.ui.adapter
 
 import ca.kotlin.core.*
@@ -342,8 +344,7 @@ private fun expInitController(
 }
 
 private fun expBindListView(self: dynamic, lv: dynamic, o: dynamic) {
-    val adpt = self
-    lv.setAdapter(adpt.self)
+    lv.setAdapter(self.self)
 
     val click = js("({})")
     click.onItemClick = { parent: dynamic, view: dynamic, pos: dynamic, id: dynamic ->
@@ -357,14 +358,14 @@ private fun expBindListView(self: dynamic, lv: dynamic, o: dynamic) {
                 if (expTruthy(o.onFooterClick)) o.onFooterClick(pos - c + fn)
             } else {
                 val p = pos - hn
-                val e = adpt.extend[p]
-                val args = expArray5Js(e.data, p, parent, view, adpt)
+                val e = self.extend[p]
+                val args = expArray5Js(e.data, p, parent, view, self)
                 if (expTruthy(e.group)) {
                     if (expTruthy(e.expanded)) {
-                        adpt.collapse(p)
+                        self.collapse(p)
                         if (expTruthy(o.onGroupCollapse)) o.onGroupCollapse.apply(o, args)
                     } else {
-                        adpt.expand(p)
+                        self.expand(p)
                         if (expTruthy(o.onGroupExpand)) o.onGroupExpand.apply(o, args)
                     }
                     if (expTruthy(o.onGroupClick)) o.onGroupClick.apply(o, args)
@@ -397,8 +398,8 @@ private fun expBindListView(self: dynamic, lv: dynamic, o: dynamic) {
                     if (expTruthy(o.onFooterLongClick)) o.onFooterLongClick(pos - c + fn)
                 } else {
                     val p = pos - hn
-                    val e = adpt.extend[p]
-                    val args = expArray5Js(e.data, p, parent, view, adpt)
+                    val e = self.extend[p]
+                    val args = expArray5Js(e.data, p, parent, view, self)
                     if (expTruthy(e.group)) {
                         if (expTruthy(o.onGroupLongClick)) o.onGroupLongClick.apply(o, args)
                     } else {
@@ -641,7 +642,7 @@ private fun expUpdate(self: dynamic, pos: dynamic) {
     val target = js("[]")
     target.push(pos + 1)
     target.push(expGetLastNodePos(self.extend[pos]) - pos)
-    expUpdateNode(self, self.extend[pos], target, false, false)
+    expUpdateNode(self, self.extend[pos], target, isRoot = false, silent = false)
     expSpliceApplyJs(self.extend, target)
     expMakePointer(self)
     self.notifyChange()
@@ -651,7 +652,7 @@ private fun expUpdateAll(self: dynamic) {
     val target = js("[]")
     target.push(0)
     target.push(expLength(self.extend))
-    expUpdateNode(self, self.root, target, true, false)
+    expUpdateNode(self, self.root, target, isRoot = true, silent = false)
     expSpliceApplyJs(self.extend, target)
     expMakePointer(self)
     self.notifyChange()
@@ -818,23 +819,19 @@ private fun expMakeProto(): dynamic {
     return p
 }
 
-private val expControllerCtor: dynamic = expMakeCtorJs(
-    { self: dynamic, root: dynamic, extend: dynamic, getChildren: dynamic, groupholders: dynamic,
-      itemholders: dynamic, itemMaker: dynamic, groupMaker: dynamic, itemBinder: dynamic,
-      groupBinder: dynamic, dso: dynamic, idHolder: dynamic, params: dynamic ->
-        expInitController(
-            self, root, extend, getChildren, groupholders, itemholders, itemMaker, groupMaker,
-            itemBinder, groupBinder, dso, idHolder, params
-        )
-    }
-)
+private val expControllerCtor: dynamic = expMakeCtorJs { self: dynamic, root: dynamic, extend: dynamic, getChildren: dynamic, groupholders: dynamic,
+                                                         itemholders: dynamic, itemMaker: dynamic, groupMaker: dynamic, itemBinder: dynamic,
+                                                         groupBinder: dynamic, dso: dynamic, idHolder: dynamic, params: dynamic ->
+    expInitController(
+        self, root, extend, getChildren, groupholders, itemholders, itemMaker, groupMaker,
+        itemBinder, groupBinder, dso, idHolder, params
+    )
+}
 
-private val expFactory: dynamic = expMakeFactoryJs(
-    { arr: dynamic, getChildren: dynamic, itemMaker: dynamic, itemBinder: dynamic,
-      groupMaker: dynamic, groupBinder: dynamic, params: dynamic ->
-        expCreate(arr, getChildren, itemMaker, itemBinder, groupMaker, groupBinder, params)
-    }
-)
+private val expFactory: dynamic = expMakeFactoryJs { arr: dynamic, getChildren: dynamic, itemMaker: dynamic, itemBinder: dynamic,
+                                                     groupMaker: dynamic, groupBinder: dynamic, params: dynamic ->
+    expCreate(arr, getChildren, itemMaker, itemBinder, groupMaker, groupBinder, params)
+}
 
 private fun expControl(adapter: dynamic): dynamic {
     val r = adapter.getItem(-1)

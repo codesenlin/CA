@@ -49,9 +49,9 @@ private val jlsFindNodeAtOffsetFactoryJs: dynamic = js(
 
 private fun jlsBuildFindNodeAtOffset(): dynamic {
     val factory = jlsFindNodeAtOffsetFactoryJs
-    return factory({ node: dynamic, offset: dynamic, includeRightBound: dynamic ->
+    return factory { node: dynamic, offset: dynamic, includeRightBound: dynamic ->
         jsonFindNodeAtOffset(node, offset as Int, (includeRightBound as Int) != 0)
-    })
+    }
 }
 
 private fun jlsBuildLanguageService(options: dynamic): dynamic {
@@ -98,6 +98,6 @@ fun buildJsonLanguageServiceCore(): dynamic {
  * `require(bundle).ca.kotlin.caJsonLanguageServiceStage1Core()`；
  * 不参与 Rhino/MapScript 的正式接入。
  */
-@OptIn(kotlin.js.ExperimentalJsExport::class)
+@OptIn(ExperimentalJsExport::class)
 @JsExport
 fun caJsonLanguageServiceStage1Core(): dynamic = buildJsonLanguageServiceCore()
