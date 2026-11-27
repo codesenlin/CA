@@ -28,7 +28,7 @@ function flattenDir(o) {
 		let parent;
 		while (1) {
 			parent = path.resolve(nodes[0], "../");
-			if (parent && parent != nodes[0]) {
+			if (parent && parent !== nodes[0]) {
 				nodes.unshift(parent);
 			} else {
 				break;

@@ -15,10 +15,10 @@ const Tasks = {};
 
 // CLI / 流水线共用的任务日志格式，避免 execute 与 procArgs 各写一份
 function logTaskStart(task) {
-	if (task != "help") console.log("Process " + task);
+	if (task !== "help") console.log("Process " + task);
 }
 function logTaskSuccess(task, startTime) {
-	if (task == "help") return;
+	if (task === "help") return;
 	console.log("Success " + task + (startTime ? " in " + ((Date.now() - startTime) / 1000).toFixed(2) + "s" : ""));
 }
 function logTaskFailure(task, reason) {
@@ -71,7 +71,7 @@ function procArgs() {
 	logTaskStart(task);
 	try {
 		if (!(task in Tasks)) throw new Error("Task not found: " + task);
-		if (Tasks[task].input != "cli") throw new Error("Task is not available in CLI: " + task);
+		if (Tasks[task].input !== "cli") throw new Error("Task is not available in CLI: " + task);
 		executeTask(task, taskArgs)
 			.then(result => {
 				logTaskSuccess(task, time);
@@ -96,7 +96,7 @@ async function initTasks(path) {
 		} else {
 			ext = pathUtils.extname(e);
 			fn = pathUtils.basename(e, ext);
-			if (ext.toLowerCase() == ".mjs" && fn.length != 0) {
+			if (ext.toLowerCase() === ".mjs" && fn.length !== 0) {
 				try {
 					const mod = await import(pathToFileURL(e).href);
 					const task = mod.default;

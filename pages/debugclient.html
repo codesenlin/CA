@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8">
@@ -80,10 +80,10 @@
 
 <body>
     <div id="login">
-        <input id="address" type="text" /><button onclick="connect()">连接</button>
+        <label for="address">地址</label><input id="address" type="text" /><button onclick="connect()">连接</button>
     </div>
     <div id="exec" style="display: none">
-        <input id="command" type="text" /><button onclick="exec()">&gt;</button>
+        <label for="command">命令</label><input id="command" type="text" /><button onclick="exec()">&gt;</button>
     </div>
     <div id="log">
     </div>
@@ -127,7 +127,7 @@
         }
         function exec() {
             const cmd = get("command").value;
-            if (cmd.toLowerCase() == "cls") {
+            if (cmd.toLowerCase() === "cls") {
                 get("log").innerHTML = "";
                 return;
             }

@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import loader from "../../lib/loader-ast.mjs";
 import postprocess from "../../lib/postprocess.mjs";
 import buildKotlinJs from "./buildKotlinJs.mjs";

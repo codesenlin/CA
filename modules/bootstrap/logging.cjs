@@ -1,3 +1,4 @@
+//noinspection JSDuplicatedDeclaration
 MapScript.loadModule("Log", (function () {
 	const proto = {
 		nullFunc: function (v) {
@@ -34,14 +35,18 @@ MapScript.loadModule("Log", (function () {
 		},
 		c: function (f, scope) { //尝试调用函数
 			try {
-				for (var i = 2, s = []; i < arguments.length; i++) s.push(arguments[i]);
+				let s = [];
+				let i = 2;
+				for (; i < arguments.length; i++) s.push(arguments[i]);
 				return this.d(f.apply(scope, s), s);
 			} catch (e) {
 				this.e(e);
 			}
 		},
-		d: function (v) { //打印多个信息
-			for (var i = 0, s = []; i < arguments.length; i++) s.push(arguments[i]);
+		d: function (v) { let s = [];
+			let i = 0;
+//打印多个信息
+			for (; i < arguments.length; i++) s.push(arguments[i]);
 			this.println("Debug", s.join("; "));
 			return v;
 		},
@@ -49,8 +54,10 @@ MapScript.loadModule("Log", (function () {
 			const s = [e, e.stack];
 			this.println("Error", s.join("\n"));
 		},
-		f: function (name, args) { //记录函数
-			for (var i = 0, s = []; i < args.length; i++) s.push(args[i]);
+		f: function (name, args) { let s = [];
+			let i = 0;
+//记录函数
+			for (; i < args.length; i++) s.push(args[i]);
 			this.println("Verbose", name + "(" + s.join(", ") + ")");
 		},
 		r: function captureStack() { //查看堆栈
@@ -59,7 +66,8 @@ MapScript.loadModule("Log", (function () {
 			return this.println("Debug", k.stack);
 		},
 		s: function (s) { //树状解析对象
-			return (this.println("Debug", this.debug("D", s, 0).join("\n")), s);
+			this.println("Debug", this.debug("D", s, 0).join("\n"));
+			return s;
 		},
 		t: function self(s) { //显示Toast
 			gHandler.post(function () {
@@ -123,7 +131,7 @@ MapScript.loadModule("erp", function self(error, silent, extra) {
 		"\n制造商:", android.os.Build.MANUFACTURER,
 		"\n堆栈:", error.stack
 	].join("");
-	if (MapScript.host == "BlockLauncher") tech += "\nMinecraft版本: " + ModPE.getMinecraftVersion();
+	if (MapScript.host === "BlockLauncher") tech += "\nMinecraft版本: " + ModPE.getMinecraftVersion();
 	if (error.javaException) {
 		const strw = new java.io.StringWriter(), strp = new java.io.PrintWriter(strw);
 		error.javaException.printStackTrace(strp);
@@ -171,7 +179,7 @@ MapScript.loadModule("erp", function self(error, silent, extra) {
 			}
 		}).start();
 	}
-	if (MapScript.host == "Android") {
+	if (MapScript.host === "Android") {
 		ScriptInterface.reportError(tech);
 		return;
 	}

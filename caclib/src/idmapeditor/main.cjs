@@ -70,10 +70,10 @@
 			let i;
 			const entities = {};
 			let e;
-			const hasMinecraftNamespace = CA.Library.checkPackVer({minSupportVer: "1.8"}) == 0;
+			const hasMinecraftNamespace = CA.Library.checkPackVer({minSupportVer: "1.8"}) === 0;
 			for (i in z.entity) {
 				e = z.entity[i];
-				if (z.entity_summonable[i] == "unsummonable") {
+				if (z.entity_summonable[i] === "unsummonable") {
 					e += "(无法用summon生成)";
 				}
 				if (hasMinecraftNamespace && z.entity_minecraft[i]) {
@@ -137,16 +137,18 @@
 						return e != null;
 					}),
 					particles = Log.d([].concat(listAssetFiles(zf, "assets/particles/"), listAssetFiles(zf, "assets/resource_packs/" + resPack + "/particles/"))).map(function (e) {
-						var k;
+						let k;
 						try {
-							var k = readAssetJSON(zf, e, null);
+							k = readAssetJSON(zf, e, null);
 							if (k.particles) return Object.keys(k.particles);
 							return k.particle_effect.description.identifier;
 						} catch (e) {
 							Log.e(e)
 						}
 					}).reduce(function (acc, e) {
-						return Array.isArray(e) ? acc.concat(e) : (acc.push(e), acc);
+						if (Array.isArray(e)) return acc.concat(e);
+						acc.push(e);
+						return acc;
 					}, []),
 					imports = loadFilter();
 				const ret = {
@@ -506,7 +508,8 @@
 						total: 0
 					};
 					a = self.data.items;
-					b = self.data.sources, c = self.data.suggestion;
+					b = self.data.sources;
+					c = self.data.suggestion;
 					for (i in b) {
 						e = {
 							name: i,
@@ -544,7 +547,7 @@
 							name: data.name,
 							suggestion: self.data.suggestion
 						},
-						text: data.state == "notranslation" ? "" : data.translation
+						text: data.state === "notranslation" ? "" : data.translation
 					}, function (s) {
 						data.translation = s;
 						data.state = "filter";
@@ -625,7 +628,7 @@
 						}
 					}
 				}));
-				if (G.style == "Material") {
+				if (G.style === "Material") {
 					self.list.setFastScrollEnabled(true);
 					self.list.setFastScrollAlwaysVisible(false);
 				}

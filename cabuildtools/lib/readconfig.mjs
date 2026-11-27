@@ -12,7 +12,7 @@ function readConfig(content) {
 	let spacePos, multiline = "";
 	for (i = 0; i < a.length; i++) {
 		if (a[i].startsWith("@")) {
-			if (multiline && a[i] == "@end " + multiline) {
+			if (multiline && a[i] === "@end " + multiline) {
 				result[multiline] = parseNative(lastData.join("\n"));
 			} else {
 				spacePos = a[i].indexOf(" ");

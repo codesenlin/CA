@@ -68,7 +68,7 @@ const MapScript = {
 				if (typeof obj.onCreate == "function") obj.onCreate();
 				sn = this.toSource(name);
 				for (i in obj)
-					if (typeof obj[i] == "function" && this.hooks.indexOf(i) >= 0 && this.global[i].length == obj[i].length)
+					if (typeof obj[i] == "function" && this.hooks.indexOf(i) >= 0 && this.global[i].length === obj[i].length)
 						this.addCode.call(this.global, i, "this[" + sn + "]." + i + ".apply(this[" + sn + "],arguments);");
 			}
 		} else return false;
@@ -85,7 +85,7 @@ const MapScript = {
 				for (i = 0; i < strtok.length; i++) x = x.replace(new RegExp(strtok[i], "g"), strtok[i]);
 				return "\"" + x + "\"";
 			} else if (Array.isArray(x)) {
-				r = new Array();
+				r = [];
 				for (i = 0; i < x.length; i++) r.push(toJSON(x[i], lev - 1));
 				p = "[" + r.join(",") + "]";
 			} else if (x instanceof Error) {
@@ -97,7 +97,7 @@ const MapScript = {
 			} else if (x instanceof Function) {
 				p = x.toString();
 			} else if (x instanceof Object) {
-				r = new Array();
+				r = [];
 				for (i in x) r.push(toJSON(i, lev) + ":" + toJSON(x[i], lev - 1));
 				p = "{" + r.join(",") + "}";
 			} else if (typeof x == "object" && x != null) {

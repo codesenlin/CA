@@ -24,7 +24,7 @@ export default function (context, args) {
 		.then(context.pipe("writeSnapshot"))
 		.then(context.pipe("writeSnapshotLib"))
 		.then(function (r) {
-			return context.buildConfig.variants == "snapshot" ? context.execute("writeUpdateSnapshot") : r;
+			return context.buildConfig.variants === "snapshot" ? context.execute("writeUpdateSnapshot") : r;
 		});
 }
 export const input = "cli";

@@ -29,16 +29,19 @@ const server = http.createServer((request, response) => {
 function buildFilePage(path) {
 	return (url, request, response) => {
 		fs.readFile(path, (err, data) => {
-			if (err) throw err;
+			if (err) {
+				response.writeHead(500);
+				response.end(String(err));
+				return;
+			}
 			response.end(data);
 		});
 	}
 }
 
 function addFilePath(pages, path, target) {
-	let e;
 	const files = fs.readdirSync(path);
-	for (e of files) {
+	for (const e of files) {
 		if (fs.statSync(path + '/' + e).isDirectory()) {
 			addFilePath(pages, path + '/' + e, target + e + '/');
 		} else {
@@ -49,7 +52,7 @@ function addFilePath(pages, path, target) {
 
 function buildEditableFilePage(path) {
 	return (url, request, response) => {
-		if (request.method == 'POST') {
+		if (request.method === 'POST') {
 			let body = "";
 			request.on('data', (chunk) => {
 				body += chunk;
@@ -68,9 +71,8 @@ function buildEditableFilePage(path) {
 }
 function buildIndexPage() {
 	return (url, request, response) => {
-		let i;
 		response.write('<!doctype html><html><body><ul>');
-		for (i in pages) {
+		for (const i in pages) {
 			response.write('<li><a href="' + i + '">' + i + '</a></li>');
 		}
 		response.write('</ul></body></html>');

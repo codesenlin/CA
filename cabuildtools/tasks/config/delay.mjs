@@ -1,3 +1,5 @@
+// @ts-nocheck
+//noinspection JSReferencedUmdGlobalVariable
 export default function (context, args) {
 	return new Promise(function (resolve, reject) {
 		const ms = parseInt(Array.isArray(args) ? args[0] : args);

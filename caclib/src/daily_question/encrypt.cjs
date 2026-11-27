@@ -1,3 +1,4 @@
+//noinspection DuplicatedCode
 function random(seed) {
 	return (seed[0] = (seed[0] * 9301 + 49297) % 233280) / 233280;
 }
@@ -8,7 +9,7 @@ function hash(s) {
 }
 function wind(str, p) {
 	const seed = [str.length * p], randoms = [], seq = [];
-	let j, t;
+	let i, j, t;
 	for (i = 0; i < str.length; i++) {
 		randoms[str.length - i - 1] = random(seed);
 		seq[i] = str.charAt(i);
@@ -39,11 +40,11 @@ function tokenize(s) {
 				};
 				while (++i < s.length) {
 					ch2 = s.charAt(i);
-					if (ch2 == "\\") {
+					if (ch2 === "\\") {
 						i++;
 						continue;
 					}
-					if (ch2 == ch) {
+					if (ch2 === ch) {
 						token.end = i + 1;
 						r.push(token);
 						break;
@@ -57,25 +58,25 @@ function tokenize(s) {
 				};
 				ch2 = s.charAt(++i);
 				token.type = ch2;
-				if (ch2 == "/") {
+				if (ch2 === "/") {
 					while (++i < s.length) {
 						ch2 = s.charAt(i);
-						if (ch2 == "\r" || ch2 == "\n") {
+						if (ch2 === "\r" || ch2 === "\n") {
 							token.end = i;
 							r.push(token);
 							break;
 						}
 					}
-				} else if (ch2 == "*") {
+				} else if (ch2 === "*") {
 					fl = 0;
 					while (++i < s.length) {
 						ch2 = s.charAt(i);
-						if (fl == 1 && ch2 == "/") {
+						if (fl === 1 && ch2 === "/") {
 							token.end = i + 1;
 							r.push(token);
 							break;
 						}
-						fl = ch2 == "*" ? 1 : 0;
+						fl = ch2 === "*" ? 1 : 0;
 					}
 				} else {
 					continue;
@@ -91,7 +92,7 @@ function encryptString(str) {
 	return "unwind(" + JSON.stringify(wind(str, seed)) + ", " + seed + ")";
 }
 function encrypt(source) {
-	let tokens = tokenize(source).filter((e) => e.kind == "string"), i, e, result = [], lastEnd = 0;
+	let tokens = tokenize(source).filter((e) => e.kind === "string"), i, e, result = [], lastEnd = 0;
 	if (!tokens.length) return source;
 	for (i = 0; i < tokens.length; i++) {
 		e = tokens[i];

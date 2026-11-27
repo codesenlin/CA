@@ -1,3 +1,4 @@
+//noinspection DuplicatedCode
 /**
  * Async/Await Transform 测试套件
  * 运行: node tests/async-transform.test.mjs

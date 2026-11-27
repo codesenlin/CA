@@ -3,7 +3,7 @@ MapScript.loadModule("Loader", {
 	modules: {},
 	load: function (f) {
 		let lto, lm, lmb;
-		if (MapScript.host == "Android") {
+		if (MapScript.host === "Android") {
 			lm = MapScript.loadModule;
 			lmb = lm.bind(MapScript);
 			MapScript.loadModule = function (name, obj, ignoreHook) {
@@ -13,7 +13,7 @@ MapScript.loadModule("Loader", {
 		}
 		this.loading = true;
 		this.enableCache();
-		if (MapScript.host != "Android") {
+		if (MapScript.host !== "Android") {
 			gHandler.post(function () {
 				try {
 					const startupText = (BuildConfig.flavorData && BuildConfig.flavorData.startupText) || "命令助手 by ProjectXero";
@@ -53,7 +53,7 @@ MapScript.loadModule("Loader", {
 		if (this.cache) this.cache = null;
 	},
 	open: function (path) {
-		if (MapScript.host == "Android") {
+		if (MapScript.host === "Android") {
 			const manager = ScriptInterface.getScriptManager();
 			return manager.open(path);
 		} else if (MapScript.global.modulePath) {
@@ -95,7 +95,7 @@ MapScript.loadModule("Loader", {
 		let s, t;
 		path = file.path;
 		if (path in this.modules) return this.modules[path].exports;
-		if (arguments.length == 2) {
+		if (arguments.length === 2) {
 			t = {
 				exports: module,
 				file: file,

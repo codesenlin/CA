@@ -8,7 +8,7 @@ export default function flavorOf(args) {
 	let i;
 	for (i = 0; i < list.length; i++) {
 		if (/^--?huangyxhutao$/i.test(list[i])) return "huangyxHUTAO";
-		if ((list[i] == "-flavor" || list[i] == "--flavor") && list[i + 1]) return String(list[i + 1]);
+		if ((list[i] === "-flavor" || list[i] === "--flavor") && list[i + 1]) return String(list[i + 1]);
 	}
 	return "default";
 };

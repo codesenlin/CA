@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * cabuildtools 的全局路径配置。
  *

@@ -1,3 +1,4 @@
+//noinspection DuplicatedCode
 /**
  * AST Loader 测试套件
  * 运行: node tests/loader-ast.test.mjs

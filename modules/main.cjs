@@ -1,3 +1,4 @@
+//noinspection JSDuplicatedDeclaration
 "ui";
 
 let globalThis = this;

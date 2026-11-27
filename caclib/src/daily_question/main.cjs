@@ -107,7 +107,7 @@ Plugins.inject(function (host) {
 	function updateView() {
 		contentView.problem.setText(curq.question);
 		contentView.answer.setText(ans);
-		contentView.answer.setHint(curq.answerType == "number" ? "请使用一个数字来解答以下问题（允许使用1.203e56这样的科学表示法）" : "请使用一句命令来解答以下问题（如非必要，请不要使用嵌套命令）");
+		contentView.answer.setHint(curq.answerType === "number" ? "请使用一个数字来解答以下问题（允许使用1.203e56这样的科学表示法）" : "请使用一句命令来解答以下问题（如非必要，请不要使用嵌套命令）");
 		contentView.about.setText("下次更换问题于" + toChineseDateTime(Verify.getNextUpdateTime()) + "\n题库:" + Verify.getCount() + "题 | " + Verify.getLastUpdateAt() + "\n\n命令助手讨论区 @ ProjectXero");
 	}
 	function checkAnswer(answer) {

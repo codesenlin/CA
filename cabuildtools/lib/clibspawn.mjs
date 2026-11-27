@@ -1,3 +1,4 @@
+//noinspection JSCheckFunctionSignatures
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -98,7 +99,7 @@ function loadClibSource(sourcePath) {
 
 function compileLibIfNeeded(info, config, lockfile) {
 	let source;
-	if (!lockfile[info.id] || lockfile[info.id].version != info.version) { // 文件改变了
+	if (!lockfile[info.id] || lockfile[info.id].version !== info.version) { // 文件改变了
 		console.log("Compiling " + info.name);
 		source = Buffer.from(loadClibSource(info.sourcePath));
 		if (config.signKey) {
@@ -114,7 +115,7 @@ function compileLibIfNeeded(info, config, lockfile) {
 }
 
 function toIndex(o, config) {
-	const r = {
+	return {
 		"name": o.name,
 		"author": o.author,
 		"description": o.description,
@@ -125,11 +126,10 @@ function toIndex(o, config) {
 		"updateurl": o.updateUrl,
 		"sha1": o.sha1
 	};
-	return r;
 }
 
 function toUpdate(o, config) {
-	const r = {
+	return {
 		"uuid": o.uuid,
 		"version": o.versionCode,
 		"url": o.outputUrl,
@@ -137,7 +137,6 @@ function toUpdate(o, config) {
 		"source": config.outputUrl,
 		"sha1": o.sha1
 	};
-	return r;
 }
 
 function writeIndex(index, config) {

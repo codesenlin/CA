@@ -52,14 +52,14 @@ export default function (context, args) {
 	} else {
 		publishCfg = context.publishConfig;
 	}
-	if (publishCfg.method == "local") {
+	if (publishCfg.method === "local") {
 		return Promise.resolve()
 			.then(function (v) {
 				const o = Object.create(localInterface);
 				o.destRoot = publishCfg.destPath;
 				return o;
 			});
-	} else if (publishCfg.method == "sftp") {
+	} else if (publishCfg.method === "sftp") {
 		return context.execute("sftpConnect", publishCfg.sshConfig)
 			.then(function (v) {
 				const o = Object.create(sftpInterface);

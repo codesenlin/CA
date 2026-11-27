@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import child_process from "node:child_process";
 import javaenv from "../../lib/javaenv.mjs";
 export default function (context, args) {
 	const jarsignerPath = path.resolve(context.shellConfig.shellPath, context.shellConfig.buildToolPath, "apksigner");

@@ -17,7 +17,7 @@ export default function (context, args) {
 	} else {
 		variants = args;
 	}
-	if (!channel) channel = variants == "release" || variants == "snapshot" ? "stable" : variants;
+	if (!channel) channel = variants === "release" || variants === "snapshot" ? "stable" : variants;
 	const configPath = path.resolve("./config/build.json");
 	const config = Object.assign({}, JSON.parse(fs.readFileSync(configPath, "utf-8")));
 	// 版本号是唯一来源：config 里的 versionSource 指向 data/version.json。
@@ -68,7 +68,7 @@ export default function (context, args) {
 	if (flavors.indexOf(flavor) < 0) {
 		throw new Error("未知的风味构建：" + flavor + "（可用：" + flavors.join(" / ") + "）");
 	}
-	const selected = flavor == "default" ? baseFlavor : readFlavor(flavor);
+	const selected = flavor === "default" ? baseFlavor : readFlavor(flavor);
 	const flavorData = mergeData(baseFlavor.meta, selected.meta);
 	flavorData.data = {};
 	Object.keys(baseFlavor.data).forEach(function (key) {

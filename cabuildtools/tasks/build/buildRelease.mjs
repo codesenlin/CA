@@ -23,7 +23,7 @@ export default function (context, args) {
 		.then(context.pipe("compressSource"))
 		.then(context.pipe("writeRelease"))
 		.then(function (r) {
-			return context.buildConfig.variants == "release" ? context.execute("writeUpdateRelease") : r;
+			return context.buildConfig.variants === "release" ? context.execute("writeUpdateRelease") : r;
 		});
 }
 export const input = "cli";

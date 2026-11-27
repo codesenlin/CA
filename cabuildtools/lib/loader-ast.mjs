@@ -164,7 +164,7 @@ function lenientJsonParse(text, label) {
  * 旧加载器是纯文本替换，JSON 里也能用；AST 加载器按文件类型解析，
  * 所以对 .json 保留这个兼容行为。
  */
-function inlineJsonIncludes(source, filePath, depth) {
+function inlineJsonIncludes(source, filePath, depth = 0) {
     depth = depth || 0;
     if (depth > 16) throw new Error("Loader.fromFile 嵌套过深: " + filePath);
     return source.replace(/Loader\.fromFile\((".+?")\)/g, function (match, rawPath) {
@@ -184,7 +184,7 @@ function inlineJsonIncludes(source, filePath, depth) {
     });
 }
 
-function loadFileAsAST(filePath, parentDef) {
+function loadFileAsAST(filePath, parentDef = null) {
     const realPath = fs.realpathSync(filePath);
     const ext = path.extname(realPath).toLowerCase();
 
@@ -412,7 +412,7 @@ function createReplacement(childProgram, filePath) {
 }
 
 // 主加载函数
-function load(sourcePath, parentDef, charset = "utf-8") {
+function load(sourcePath, parentDef = null, charset = "utf-8") {
     const realPath = fs.realpathSync(sourcePath);
     const parent = path.dirname(realPath);
 

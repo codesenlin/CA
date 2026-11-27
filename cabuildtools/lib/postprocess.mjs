@@ -10,14 +10,14 @@ const jsmin = jsminModule.jsmin || jsminModule;
 
 export default function postprocess(source, buildConfig) {
 	const variants = buildConfig.variants;
-	if (variants == "release") {
+	if (variants === "release") {
 		return jsmin(source, 1)
 			.replace(/\{DATE\}/g, buildConfig.date)
 			.replace(/^\s+/, "")
 			.replace(/^"ui";\n/, "")
 			.replace(/CA\.RELEASE/g, "true");
 	}
-	if (variants == "snapshot") {
+	if (variants === "snapshot") {
 		return source.replace(/\{DATE\}/g, "S" + buildConfig.date);
 	}
 	if (/^(beta|dev|canary)$/.test(variants)) {
@@ -25,7 +25,7 @@ export default function postprocess(source, buildConfig) {
 			.replace(/\{DATE\}/g, buildConfig.date)
 			.replace(/^\s+/, "");
 	}
-	if (variants == "debug") {
+	if (variants === "debug") {
 		return source.replace(/\{DATE\}/g, buildConfig.date);
 	}
 	return source;

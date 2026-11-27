@@ -1,3 +1,4 @@
+//noinspection JSCheckFunctionSignatures
 MapScript.loadModule("ctx", (function (global) {
 	let cx;
 	if ("ModPE" in global) { //以ModPE脚本加载(BlockLauncher及衍生App)
@@ -27,6 +28,6 @@ MapScript.loadModule("ctx", (function (global) {
 	}
 	new java.io.File(MapScript.baseDir).mkdirs();
 	return cx;
-})(this));
+})(globalThis));
 
 MapScript.loadModule("gHandler", new android.os.Handler(ctx.getMainLooper()));

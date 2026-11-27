@@ -1,3 +1,4 @@
+//noinspection DuplicatedCode
 function random(seed) {
 	return (seed[0] = (seed[0] * 9301 + 49297) % 233280) / 233280;
 }
@@ -8,7 +9,7 @@ function hash(s) {
 }
 function wind(str, p) {
 	const seed = [str.length * p], randoms = [], seq = [];
-	let j, t;
+	let i, j, t;
 	for (i = 0; i < str.length; i++) {
 		randoms[str.length - i - 1] = random(seed);
 		seq[i] = str.charAt(i);
@@ -25,13 +26,13 @@ function wind(str, p) {
 }
 function unwind(str, p) {
 	const seed = [str.length * p], seq = [];
-	let j, t;
+	let i, j, t;
 	p
 	for (i = 0; i < str.length; i++) seq[i] = str.charAt(i);
 	while (i > 0) {
 		j = Math.floor(random(seed) * i--);
 		t = seq[j];
-		if (t == undefined) console.log(i, seed);
+		if (t === undefined) console.log(i, seed);
 		seq[j] = seq[i];
 		seq[i] = t;
 	}
@@ -53,7 +54,7 @@ function main() {
 			seed = Math.floor(random([hash(a)]) * 233280 / a.length);
 			b = wind(a, seed);
 			c = unwind(b, seed);
-			if (a != c) {
+			if (a !== c) {
 				console.log("Test failed. len=" + i + ",seed=" + seed + ",a=" + a);
 				return;
 			}

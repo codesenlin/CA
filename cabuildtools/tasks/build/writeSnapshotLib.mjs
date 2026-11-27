@@ -12,7 +12,7 @@ export default function (context, args) {
 		channel = context.buildConfig.channel,
 		// 快照形态（作者原有的 snapshot 构建）沿用历史 uuid，是唯一特例；
 		// 其余渠道各用固定 uuid，保证同渠道的新构建能被识别为更新
-		uuid = variants == "snapshot" ? "f6cf1729-3861-481b-a9ac-e3f48cbc4a94" : ({
+		uuid = variants === "snapshot" ? "f6cf1729-3861-481b-a9ac-e3f48cbc4a94" : ({
 			stable: "1d6b8f24-3a9c-4e57-b0d8-7f2c5a4e9b61",
 			beta: "3c1f0b52-8f4d-4a86-9f4e-6b2d7c9a1e05",
 			dev: "8e4a2d61-5b7c-4f39-9a1d-2c6e7f8b0a43",
@@ -21,8 +21,8 @@ export default function (context, args) {
 		// 不带渠道参数（release 的 stable / snapshot 的 snapshot）就是普通快照版；
 		// 带了 -beta / -dev / -canary 才在名字后面标渠道
 		flavor = context.buildConfig.flavor,
-		flavorSuffix = flavor && flavor != "default" ? "-" + flavor : "",
-		plainName = channel == "stable" || channel == "snapshot",
+		flavorSuffix = flavor && flavor !== "default" ? "-" + flavor : "",
+		plainName = channel === "stable" || channel === "snapshot",
 		libName = channel + flavorSuffix,
 		displayName = (plainName ? "命令助手快照版" : "命令助手快照版 - " + channel) +
 			(flavorSuffix ? "（" + ((context.buildConfig.flavorData || {}).name || flavor) + "）" : ""),

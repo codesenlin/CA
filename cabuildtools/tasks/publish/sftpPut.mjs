@@ -1,4 +1,5 @@
-import ssh2 from "ssh2";
+// @ts-nocheck
+//noinspection JSReferencedUmdGlobalVariable
 export default function (context, args) {
 	return new Promise(function (resolve, reject) {
 		const sftp = args.session.sftp;

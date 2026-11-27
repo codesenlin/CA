@@ -241,7 +241,7 @@ function verifyContainer(info, spec, dirs) {
 		const publicKey = readPublicKey(spec.file);
 		const ok = crypto.createVerify("RSA-SHA256").update(info.verify.data).verify(publicKey, info.verify.signature);
 		console.log("验签：" + (ok ? "通过" : "失败") + "（" + spec.file + "）");
-		return ok ? true : false;
+		return !!ok;
 	}
 	const keys = candidatesForSpec(spec, dirs);
 	if (!keys.length) {
@@ -597,7 +597,7 @@ function runChild(cmd, file, extraArgs) {
 	return r;
 }
 
-function batchSummary(title, dirName, ok, total, worst, extra) {
+function batchSummary(title, dirName, ok, total, worst, extra = "") {
 	console.log("");
 	console.log(title + "：" + ok + "/" + total + " 个（输出目录 " + dirName + "）" + (extra || ""));
 	return worst;

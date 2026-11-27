@@ -41,7 +41,7 @@
         ]);
         if (!p) return false;
         const pos = p.positive;
-        return pos.x == 5 && pos.y == 31 && pos.z == 2 && pos.r == 50;
+        return pos.x === 5 && pos.y === 31 && pos.z === 2 && pos.r === 50;
     }
 }, {
     question: "如何将(1,3,5)-(2,4,6)区域内所有的石头方块替换为空气？（请让第一个坐标的X、Y、Z分别小于等于第二个坐标的X、Y、Z）",
@@ -72,7 +72,7 @@
         if (!p) return false;
         const pos = p.positive;
         normalizeSelectorBox(pos);
-        return pos.x == 2 && pos.y == 3 && pos.z == 4 && pos.dx == 4 && pos.dy == 4 && pos.dz == 4;
+        return pos.x === 2 && pos.y === 3 && pos.z === 4 && pos.dx === 4 && pos.dy === 4 && pos.dz === 4;
     }
 }, {
     question: "如何防止玩家溺死？（即氧气条走完后不伤血）",
@@ -83,7 +83,7 @@
         const a = new RegExp("^give\\s+@p\\s+diamond_pickaxe\\s+1\\s+(\\d+)\\s+(.+)$", "").exec(str);
         let p = JSON.parse(a[2]);
         p = p["minecraft:can_destroy"].blocks;
-        return Array.isArray(p) && p.length == 1 && p[0] == "obsidian";
+        return Array.isArray(p) && p.length === 1 && p[0] === "obsidian";
     }
 }, {
     question: "如果游戏内一开始有6个盔甲架，执行两次execute @e[type=armor_stand] ~ ~ ~ execute @e[type=armor_stand] ~ ~ ~ summon armor_stand后游戏内会有几个盔甲架（不考虑运行环境限制）",
@@ -103,7 +103,7 @@
         const a = new RegExp("^replaceitem\\s+entity\\s+@p\\s+slot.hotbar\\s+0\\s+glass\\s+1\\s+0\\s+(.+)$").exec(str);
         let p = JSON.parse(a[1]);
         p = p["minecraft:can_place_on"].blocks;
-        return Array.isArray(p) && p.length == 1 && p[0] == "grass";
+        return Array.isArray(p) && p.length === 1 && p[0] === "grass";
     }
 }, {
     question: "如何用命令让半径30格内的随机一个玩家戴上钻石头盔？",
@@ -130,7 +130,7 @@
         ]);
         if (!p) return false;
         const pos = p.positive;
-        return pos.type == "minecraft:armor_stand" && pos.name == "A";
+        return pos.type === "minecraft:armor_stand" && pos.name === "A";
     }
 }, {
     question: "如何把以(7,8,9)为顶点，第五卦限方向里边长为6的正方体里的所有生物传送到(0,4,0)？（不懂什么叫卦限的自己百度）",
@@ -152,7 +152,7 @@
         if (!p) return false;
         const pos = p.positive;
         normalizeSelectorBox(pos);
-        return pos.x == 7 && pos.y == 8 && pos.z == 3 && pos.dx == 6 && pos.dy == 6 && pos.dz == 6;
+        return pos.x === 7 && pos.y === 8 && pos.z === 3 && pos.dx === 6 && pos.dy === 6 && pos.dz === 6;
     }
 }, (function () {
     const op = [{
@@ -202,7 +202,7 @@
     return {
         question: question,
         answer: function (str) {
-            return Number(str) == a[0];
+            return Number(str) === Number(a[0]);
         },
         answerType: "number"
     };
@@ -231,7 +231,7 @@
         ]);
         if (!p) return false;
         const sk = p.positive.scores;
-        return sk.mark.type == "geq" && sk.mark.score == 30 && sk.time.type == "leq" && sk.time.score == 20;
+        return sk.mark.type === "geq" && sk.mark.score === 30 && sk.time.type === "leq" && sk.time.score === 20;
     }
 }, {
     question: "如何设置所有记分项mark不等于255的玩家的记分项mark的分数为255？",

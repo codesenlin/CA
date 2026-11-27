@@ -1,3 +1,5 @@
+// @ts-nocheck
+//noinspection JSReferencedUmdGlobalVariable
 import ssh2 from "ssh2";
 export default function (context, args) {
 	return new Promise(function (resolve, reject) {

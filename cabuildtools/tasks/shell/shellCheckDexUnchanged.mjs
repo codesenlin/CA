@@ -7,5 +7,5 @@ function crc32wrap(buffer) {
 export default function (context, args) {
 	const dexPath = path.resolve(context.shellConfig.shellPath, context.shellConfig.dexPath);
 	const crc = crc32wrap(fs.readFileSync(dexPath)).toString(16);
-	return context.dexCrc == crc;
+	return context.dexCrc === crc;
 }

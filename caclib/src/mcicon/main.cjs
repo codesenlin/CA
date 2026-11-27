@@ -215,10 +215,13 @@ Plugins.inject(function (o) {
 							self.edit.setText(e.name);
 							self.edit.setSelection(self.edit.length());
 							return true;
-						} catch (e) { return erp(e), true }
+						} catch (e) {
+							erp(e);
+							return true;
+						}
 					}
 				}));
-				if (G.style == "Material") {
+				if (G.style === "Material") {
 					self.list.setFastScrollEnabled(true);
 					self.list.setFastScrollAlwaysVisible(false);
 				}

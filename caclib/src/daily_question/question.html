@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8">
@@ -80,7 +80,7 @@
             }
 
             to {
-                letter-spacing: 0px
+                letter-spacing: 0
             }
         }
 
@@ -119,9 +119,9 @@
     <div id="question_usage"></div>
     <div id="question_body">如果您看到这段文字，说明网页可能无法使用某些页面特性。请您检查您的浏览器设置或者更新您的浏览器。</div>
     <div id="question_answer" style="display: none">
-        请填写你的答案 <button id="check_button"
+        <label for="answer_box">请填写你的答案</label> <button id="check_button"
             onclick="checkAnswer(document.getElementById('answer_box'), true)">验证</button><br />
-        <input type="text" id="answer_box" onchange="checkAnswer(this)"></input>
+        <input type="text" id="answer_box" onchange="checkAnswer(this)" />
         <div id="question_failure">答案错误</div>
     </div>
     <div id="question_success"></div>
@@ -133,6 +133,14 @@
         */
         const Verify = Loader.fromFile("./verify.cjs");
 
+        function decodeQueryValue(value) {
+            try {
+                return decodeURIComponent(value);
+            } catch (e) {
+                return value;
+            }
+        }
+
         function getQueryString() {
             const url = location.search;
             const r = {};
@@ -142,7 +150,7 @@
                 for (i in strs) {
                     t = strs[i].indexOf("=");
                     if (t >= 0) {
-                        r[strs[i].slice(0, t)] = unescape(strs[i].slice(t + 1));
+                        r[strs[i].slice(0, t)] = decodeQueryValue(strs[i].slice(t + 1));
                     } else {
                         r[strs[i]] = true;
                     }
@@ -167,18 +175,18 @@
             const success_node = document.getElementById("question_success");
             const failure_node = document.getElementById("question_failure");
             const setter_node = document.getElementById("day_box");
-            if (self != top) {
+            if (self !== top) {
                 body_node.innerHTML = "检测到可能存在代码注入";
                 return;
             }
             let siteName, hostName;
-            if (location.protocol == "file:") {
+            if (location.protocol === "file:") {
                 siteName = "本地文件系统";
             } else {
                 hostName = location.hostname.toLowerCase();
-                if (hostName == "projectxero.gitee.io") {
+                if (hostName === "projectxero.gitee.io") {
                     siteName = "码云";
-                } else if (hostName == "xeroalpha.github.io") {
+                } else if (hostName === "xeroalpha.github.io") {
                     siteName = "GitHub";
                 } else if (hostName.endsWith("projectxero.top")) {
                     siteName = "话唠兔的小站";
@@ -192,7 +200,7 @@
                 cur = Verify.requestQuestion();
             }
             body_node.innerText = cur.question;
-            usage_node.innerHTML = cur.answerType == "number" ? "请使用一个数字来解答以下问题（允许使用1.203e56这样的科学表示法）" : "请使用一句命令来解答以下问题（如非必要，请不要使用嵌套命令）";
+            usage_node.innerHTML = cur.answerType === "number" ? "请使用一个数字来解答以下问题（允许使用1.203e56这样的科学表示法）" : "请使用一句命令来解答以下问题（如非必要，请不要使用嵌套命令）";
             about_node.innerHTML = "下次更换问题于" + toChineseDateTime(Verify.getNextUpdateTime()) + "<br />题库:" + Verify.getCount() + "题 | " + Verify.getLastUpdateAt() + "<br /><br />命令助手讨论区 @ ProjectXero<br />本页面由" + siteName + "托管";
             answer_node.style = "";
             success_node.style = "display: none";

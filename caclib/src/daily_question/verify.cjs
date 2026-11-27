@@ -1,6 +1,29 @@
-(function () {/*LOADER
-postprocessor = require("./encrypt.cjs");
-*/
+(function () {
+	let i;
+	let splitSelector = function (s) {
+		const arr = [];
+		let i, j, k;
+		i = 0;
+		while (i < s.length) {
+			j = s.indexOf(",", i);
+			if (j < 0) break;
+			k = s.indexOf("{", i);
+			if (k >= i && k < j) {
+				k = s.indexOf("}", k);
+				if (k < 0) break;
+				j = s.indexOf(",", k + 1);
+				if (j < 0) break;
+			}
+			arr.push(s.slice(i, j));
+			i = j + 1;
+		}
+		arr.push(s.slice(i));
+		return arr;
+	};
+
+	/*LOADER
+    postprocessor = require("./encrypt.cjs");
+    */
 	function random(seed) {
 		return (seed[0] = (seed[0] * 9301 + 49297) % 233280) / 233280;
 	}
@@ -37,7 +60,7 @@ postprocessor = require("./encrypt.cjs");
 			});
 		},
 		noPositiveKeys: function (r, param) {
-			return Object.keys(r.positive).length == 0;
+			return Object.keys(r.positive).length === 0;
 		},
 		containsPositiveKeys: function (r, param) {
 			const a = Object.keys(r.positive);
@@ -55,10 +78,10 @@ postprocessor = require("./encrypt.cjs");
 			const a = Object.keys(r.positive);
 			let i;
 			for (i in a) if (param.keys.indexOf(a[i]) < 0) return false;
-			return a.length == param.keys.length;
+			return a.length === param.keys.length;
 		},
 		noNegativeKeys: function (r, param) {
-			return r.negative.length == 0;
+			return r.negative.length === 0;
 		},
 		containsNegativeKeys: function (r, param) {
 			const a = r.negative;
@@ -69,7 +92,7 @@ postprocessor = require("./encrypt.cjs");
 					keys[a[i].key] = 1;
 				}
 			}
-			return param.keys.length == Object.keys(keys).length;
+			return param.keys.length === Object.keys(keys).length;
 		},
 		allOfNegativeKeys: function (r, param) {
 			const a = r.negative;
@@ -88,7 +111,7 @@ postprocessor = require("./encrypt.cjs");
 					return false;
 				}
 			}
-			return param.keys.length == Object.keys(keys).length;
+			return param.keys.length === Object.keys(keys).length;
 		},
 		numbericPositiveKeys: function (r, param) {
 			const a = Object.keys(r.positive);
@@ -137,12 +160,12 @@ postprocessor = require("./encrypt.cjs");
 					} else {
 						c = b.slice(i + 2);
 						b = b.slice(0, i);
-						if (b.length == 0) {
+						if (b.length === 0) {
 							r[a] = {
 								type: "leq",
 								score: Number(c)
 							}
-						} else if (c.length == 0) {
+						} else if (c.length === 0) {
 							r[a] = {
 								type: "geq",
 								score: Number(b)
@@ -203,28 +226,9 @@ postprocessor = require("./encrypt.cjs");
 			pos.z -= pos.dz;
 		}
 	};
-	var splitSelector = function (s) {
-		const arr = [];
-		let i, j, k;
-		i = 0;
-		while (i < s.length) {
-			j = s.indexOf(",", i);
-			if (j < 0) break;
-			k = s.indexOf("{", i);
-			if (k >= i && k < j) {
-				k = s.indexOf("}", k);
-				if (k < 0) break;
-				j = s.indexOf(",", k + 1);
-				if (j < 0) break;
-			}
-			arr.push(s.slice(i, j));
-			i = j + 1;
-		}
-		arr.push(s.slice(i));
-		return arr;
-	}
 	const questions = Loader.fromFile("./questions.cjs");
-	var i = questions.length, j, t, seed = [questions.length];
+	i = questions.length;
+	let j, t, seed = [questions.length];
 	while (i > 0) {
 		j = Math.floor(random(seed) * i--);
 		t = questions[j];
@@ -251,7 +255,7 @@ postprocessor = require("./encrypt.cjs");
 			return current.question = {
 				question: "请问今天的代码是？",
 				answer: function (s) {
-					return parseInt(s) == Math.floor(rnd * 1000000);
+					return parseInt(s) === Math.floor(rnd * 1000000);
 				},
 				answerType: "number",
 				verification: true
@@ -264,8 +268,9 @@ postprocessor = require("./encrypt.cjs");
 			if (cur.answer instanceof Function) {
 				if (cur.answer(answer, unwind)) return Math.floor(current.random * 1000000);
 			} else {
-				if (t = new RegExp(cur.wp ? unwind(cur.answer, cur.wp) : cur.answer, "").exec(answer)) {
-					if (t[0].length == answer.length) return Math.floor(current.random * 1000000);
+				t = new RegExp(cur.wp ? unwind(cur.answer, cur.wp) : cur.answer, "").exec(answer);
+                        if (t) {
+					if (t[0].length === answer.length) return Math.floor(current.random * 1000000);
 				}
 			}
 		},
