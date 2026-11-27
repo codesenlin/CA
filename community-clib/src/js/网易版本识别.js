@@ -7,7 +7,7 @@ o.version = [0,0,3];
 o.require = [];
 o.init =function() {
     NeteaseAdapter.getNeteaseVersion = function(packageName) {
-		var c = ctx.getPackageManager().getPackageInfo(packageName,0).versionCode;
+		let c = ctx.getPackageManager().getPackageInfo(packageName, 0).versionCode;
 		this.supportWS = c
 		if (c >= 840203875) { // 2.2.15.203875
 		    return "1.18.0.2"; //未确认

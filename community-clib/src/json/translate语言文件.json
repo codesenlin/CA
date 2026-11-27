@@ -5642,7 +5642,7 @@
                     "options.upscaling": "画质提升",
                     "options.raytracing": "光线追踪",
                     "options.raytracing.disabled.upsell.supported_platform": "此选项仅可在游玩支持光线追踪的世界时编辑。请在市场中进行查找，或是制作您自己的支持光线追踪的资源包。",
-                    "options.raytracing.disabled.upsell.unsupported_platform": "您需要特定的设备才能使用此功能，有关更多信息，请参阅：http://aka.ms/ray-tracing-FAQ",
+                    "options.raytracing.disabled.upsell.unsupported_platform": "您需要特定的设备才能使用此功能，有关更多信息，请参阅：https://help.minecraft.net/hc/en-us/articles/4408865164173-Minecraft-with-Ray-Tracing-and-Advanced-Graphics-FAQ",
                     "options.graphics.fancy": "花俏的",
                     "options.graphics.fast": "流畅",
                     "options.renderingProfile": "图形",

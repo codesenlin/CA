@@ -120,8 +120,8 @@
 			],
 			"downloadurl": "https://raw.githubusercontent.com/codesenlin/CA/canary/community-clib/packs/00f08d42-56fc-4f3e-90fb-4c6ca85456a3.lib",
 			"updateurl": "https://raw.githubusercontent.com/codesenlin/CA/canary/community-clib/packs/00f08d42-56fc-4f3e-90fb-4c6ca85456a3.json",
-			"sha1": "ht6yTXb6YV5QPOsPf36fts9Htkk=",
-			"mtime": 1661838110000
+			"sha1": "1EbMH+9EzXJBX40eFbOeB20zzBw=",
+			"mtime": 1795709405427
 		},
 		{
 			"name": "网易的专属指令",
@@ -210,8 +210,8 @@
 			],
 			"downloadurl": "https://raw.githubusercontent.com/codesenlin/CA/canary/community-clib/packs/acd62444-dd5d-4a38-bd3d-7c4f18149fbd.lib",
 			"updateurl": "https://raw.githubusercontent.com/codesenlin/CA/canary/community-clib/packs/acd62444-dd5d-4a38-bd3d-7c4f18149fbd.json",
-			"sha1": "WXid9nCdDaYKJECu83nG6N9ztkw=",
-			"mtime": 1661911986000
+			"sha1": "Mv6NWigMlM3NK29+1zcQfJ5f3QQ=",
+			"mtime": 1795743592638
 		},
 		{
 			"name": "在线ID表",

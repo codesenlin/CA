@@ -1,37 +1,5 @@
 Plugins.inject(function(o) {
-o.name = "快照拓展包管理器";
-o.author = "ProjectXero";
-o.version = [1, 1, 2];
-o.uuid = "9a0ec4c7-2445-4e13-8b88-b6273160a0c8";
-o.description = "管理快照拓展包";
-o.init = function() {
-	Plugins.addMenu({
-		text : "快照拓展包管理器",
-		onclick : function() {
-			SnapshotLibraryManager.show();
-		}
-	});
-	if (CA.settings.enableAutoDebugging) {
-		DebugUtils.startInteractiveDebug(CA.settings.enableAutoDebugging, function(status, arg1, arg2) {
-			switch(status) {
-				case "disconnected":
-				Common.toast("[灵动调试] 连接已断开");
-				break;
-				case "remoteExec":
-				Common.toast("[灵动调试] 正在执行代码：" + arg1);
-				break;
-				case "log":
-				Common.toast("[灵动调试] [" + arg1 + "]" + arg2);
-				break;
-				case "error":
-				Common.toast("[灵动调试] 出错：" + arg1);
-				break;
-			}
-		})
-	}
-}
-
-var SnapshotLibraryManager = {
+let SnapshotLibraryManager = {
 	fetchSnapshotLibraryData: function() {
 		return JSON.parse(NetworkUtils.queryPage("https://ca.projectxero.top/clib/snapshot/index.json?" + Date.now()));
 	},
@@ -39,14 +7,14 @@ var SnapshotLibraryManager = {
 		return String(new java.io.File(ctx.getExternalFilesDir("libs"), data.uuid + "/" + data.name).getPath());
 	},
 	downloadLibrary: function(data) {
-		var libPath = this.getLibraryLocalPath(data);
+		const libPath = this.getLibraryLocalPath(data);
 		Common.saveFile(libPath, NetworkUtils.queryPage(data.url));
 		return libPath;
 	},
 	isLibraryInstalled: function(data) {
-		var libPath = this.getLibraryLocalPath(data);
+		const libPath = this.getLibraryLocalPath(data);
 		return CA.IntelliSense.library.info.some(function(libInfo) {
-			return libInfo.src == libPath;
+			return libInfo.src === libPath;
 		});
 	},
 	showDownloadLibrary: function(data, invited, confirmed, callback) {
@@ -54,7 +22,7 @@ var SnapshotLibraryManager = {
 			Common.showInputDialog({
 				title: "请输入邀请码",
 				callback: function(code) {
-					if (code == data.invitationCode) {
+					if (code === data.invitationCode) {
 						SnapshotLibraryManager.showDownloadLibrary(data, true, confirmed, callback);
 					} else {
 						Common.toast("邀请码错误" + (data.invitationPrompt ? "\n" + data.invitationPrompt : ""));
@@ -66,13 +34,13 @@ var SnapshotLibraryManager = {
 				title : "确定下载快照拓展包“" + data.name + "”？",
 				description : "使用要求: " + data.requirement,
 				callback : function(id) {
-					if (id != 0) return;
+					if (id !== 0) return;
 					SnapshotLibraryManager.showDownloadLibrary(data, invited, true, callback);
 				}
 			});
 		} else {
 			Common.showProgressDialog(function(dia) {
-				var path;
+				let path;
 				dia.setText("正在下载拓展包文件: " + data.name);
 				try {
 					path = SnapshotLibraryManager.downloadLibrary(data);
@@ -87,7 +55,7 @@ var SnapshotLibraryManager = {
 		}
 	},
 	showUpdateAll: function(libraries, callback) {
-		if (libraries.length == 0) {
+		if (libraries.length === 0) {
 			if (callback) callback();
 		} else {
 			this.showDownloadLibrary(libraries[0], true, true, function() {
@@ -128,7 +96,7 @@ var SnapshotLibraryManager = {
 			self.itemMenu = [{
 				text : "下载最新版",
 				onclick : function(v, tag) {
-					var installed = tag.data.installed;
+					const installed = tag.data.installed;
 					SnapshotLibraryManager.showDownloadLibrary(tag.data, installed, installed, function(data, path) {
 						self.enableLibrary(data, path);
 					});
@@ -151,11 +119,11 @@ var SnapshotLibraryManager = {
 				}
 			}];
 			self.reload = function() {
-				var progress = Common.showProgressDialog();
+				const progress = Common.showProgressDialog();
 				progress.setText("正在加载……");
 				progress.async(function() {
 					try {
-						var data = SnapshotLibraryManager.fetchSnapshotLibraryData();
+						const data = SnapshotLibraryManager.fetchSnapshotLibraryData();
 						G.ui(function() {try {
 							self.adapter.setArray(self.libraries = data.list.map(function(e) {
 								e.installed = SnapshotLibraryManager.isLibraryInstalled(e);
@@ -170,7 +138,7 @@ var SnapshotLibraryManager = {
 			self.enableLibrary = function(data, path) {
 				CA.Library.clearCache(path);
 				CA.Library.enableLibrary(path);
-				var progress = Common.showProgressDialog();
+				const progress = Common.showProgressDialog();
 				progress.setText("正在刷新命令库...");
 				CA.Library.initLibrary(function() {
 					progress.close();
@@ -247,7 +215,7 @@ var SnapshotLibraryManager = {
 							self.adapter = controller;
 						}, self.libraries = []),
 						onItemClick: function(parent, view, pos, id) {try {
-							var data = parent.getAdapter().getItem(pos);
+							const data = parent.getAdapter().getItem(pos);
 							Common.showOperateDialog(self.itemMenu, {
 								pos : parseInt(pos),
 								data : data
@@ -273,5 +241,37 @@ var SnapshotLibraryManager = {
 		self.popup.enter();
 		self.reload();
 	} catch(e) {erp(e)}})}
+};
+	o.name = "快照拓展包管理器";
+o.author = "ProjectXero";
+o.version = [1, 1, 2];
+o.uuid = "9a0ec4c7-2445-4e13-8b88-b6273160a0c8";
+o.description = "管理快照拓展包";
+o.init = function() {
+	Plugins.addMenu({
+		text : "快照拓展包管理器",
+		onclick : function() {
+			SnapshotLibraryManager.show();
+		}
+	});
+	if (CA.settings.enableAutoDebugging) {
+		DebugUtils.startInteractiveDebug(CA.settings.enableAutoDebugging, function(status, arg1, arg2) {
+			switch(status) {
+				case "disconnected":
+				Common.toast("[灵动调试] 连接已断开");
+				break;
+				case "remoteExec":
+				Common.toast("[灵动调试] 正在执行代码：" + arg1);
+				break;
+				case "log":
+				Common.toast("[灵动调试] [" + arg1 + "]" + arg2);
+				break;
+				case "error":
+				Common.toast("[灵动调试] 出错：" + arg1);
+				break;
+			}
+		})
+	}
 }
+
 })

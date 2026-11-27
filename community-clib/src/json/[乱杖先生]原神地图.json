@@ -33,7 +33,7 @@
             "commands": {
                 "原神地图": {
                     "description": "左滑进入原神提瓦特大地图",
-                    "help": "http://ysmap.projectxero.top"
+                    "help": "https://ysmap.projectxero.top"
                 }
             },
             "minSupportVer": "1.11.0.3"

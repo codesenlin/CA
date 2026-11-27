@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+//noinspection JSCheckFunctionSignatures
+//noinspection DuplicatedCode
 /**
  * 命令助手拓展包源 —— 构建脚本
  *
@@ -33,10 +35,10 @@ let OUT = null; // 由 source-config.json 的 outputDir 决定（默认 dist，c
 const PACKS_PER_PAGE = 20;
 
 /** 不收录的包（文件名 → 原因），构建时跳过 */
-const EXCLUDES = {
-	"命令助手快照20190226130049.lib": "这是 2019 年的快照安装器，不是拓展包",
-	"内测组插件.lib": "作者内部测试插件，不对外分发"
-};
+const EXCLUDES = new Map([
+	["命令助手快照20190226130049.lib", "这是 2019 年的快照安装器，不是拓展包"],
+	["内测组插件.lib", "作者内部测试插件，不对外分发"]
+]);
 
 function loadConfig() {
 	const cfgPath = path.join(ROOT, "source-config.json");
@@ -262,8 +264,8 @@ function build() {
 
 	const packs = [], skipped = [], items = [];
 	files.forEach(function (item) {
-		if (EXCLUDES[item.name]) {
-			skipped.push(item.name + "（" + EXCLUDES[item.name] + "）");
+		if (EXCLUDES.has(item.name)) {
+			skipped.push(item.name + "（" + EXCLUDES.get(item.name) + "）");
 			return;
 		}
 		let pack;
