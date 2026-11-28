@@ -185,13 +185,23 @@ private fun pwGetHeight(self: dynamic): dynamic = self.mainView.getHeight()
 
 private fun pwGetMetrics(self: dynamic): dynamic = pwArray2Js(self.getWidth(), self.getHeight())
 
+private fun pwUseOverlay(): Boolean {
+    if (pwTruthyJs(js("G.supportFloat"))) return true
+    return try {
+        pwTruthyJs(js("ScriptInterface").canDrawOverlays())
+    } catch (e: dynamic) {
+        false
+    }
+}
+
 private fun pwBuildLayoutParams(view: dynamic, attributes: dynamic): dynamic {
     var p = view.getLayoutParams()
     if (!pwTruthyJs(p)) p = pwNewWindowManagerParamsJs()
     val title = view.getContentDescription()
     p.gravity = attributes.gravity
     p.flags = pwApi.computeFlags(attributes, p.flags)
-    p.type = if (pwTruthyJs(js("G.supportFloat"))) {
+    val useOverlay = pwUseOverlay()
+    p.type = if (useOverlay) {
         if (pwSdkJs()) {
             js("G.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY")
         } else {
@@ -200,7 +210,7 @@ private fun pwBuildLayoutParams(view: dynamic, attributes: dynamic): dynamic {
     } else {
         js("G.WindowManager.LayoutParams.TYPE_APPLICATION_PANEL")
     }
-    if (pwIsActivityJs(js("ctx"))) {
+    if (!useOverlay && pwIsActivityJs(js("ctx"))) {
         p.token = js("ctx").getWindow().getDecorView().getWindowToken()
     }
     p.format = js("G.PixelFormat.TRANSLUCENT")
@@ -340,7 +350,7 @@ private fun pwOtherGetMetrics(self: dynamic): dynamic = pwArray2Js(self.getWidth
 
 private fun pwConfigueWnd(popup: dynamic, attrs: dynamic): dynamic {
     popup.setWindowLayoutType(
-        if (pwTruthyJs(js("G.supportFloat"))) {
+        if (pwUseOverlay()) {
             if (pwSdkJs()) {
                 js("G.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY")
             } else {

@@ -197,6 +197,9 @@ private fun abInitialize() {
         bridge.onNewIntent = { intent: dynamic ->
             abBridgeOnNewIntent(intent)
         }
+        bridge.onLandingActivityReady = { activity: dynamic ->
+            abBridgeOnLandingReady(activity)
+        }
         bridge.onExitRequested = {
             js("CA").performExit()
             js("undefined")
@@ -227,19 +230,20 @@ private fun abInitialize() {
             abApi.startAccessibilitySvcByRootAsync(null, true)
         }
         if (abTruthy(js("CA").settings.startWSSOnStart)) js("WSServer").start(true)
-        if (abTruthy(js("G").shouldFloat) && !abTruthy(js("ScriptInterface").canDrawOverlays())) {
-            // 只有缺少悬浮窗权限时才停在模式页说明原因。
-            // 有权限时冷启动完成后直接收起加载页，回到桌面/原应用，只保留悬浮窗。
+        if (!abTruthy(js("CA").settings.permissionChecked)) {
+            abApi.checkNecessaryPermissionsSync()
+            js("CA").settings.permissionChecked = true
+        }
+        // 初始化结束一律销毁 Splash 任务，避免它留在最近任务里截获下一次桌面点击。
+        // 页面模式没有球可回桌面，必须停在权限页；悬浮模式才回到桌面/原应用。
+        if (abTruthy(js("G").supportFloat)) {
+            abApi.exitLoading(false)
+        } else {
             js("G").ui({
                 js("ScriptInterface").showLanding()
                 js("undefined")
             })
         }
-        if (!abTruthy(js("CA").settings.permissionChecked)) {
-            abApi.checkNecessaryPermissionsSync()
-            js("CA").settings.permissionChecked = true
-        }
-        if (abTruthy(js("G").supportFloat)) abApi.exitLoading(!abTruthy(js("CA").settings.hideRecent))
     } catch (e: dynamic) {
         js("erp")(e)
     }
@@ -306,6 +310,33 @@ private fun abBridgeOnKeyEvent(e: dynamic) {
         }
     } catch (e2: dynamic) {
         js("erp")(e2)
+    }
+}
+
+private fun abBridgeOnLandingReady(activity: dynamic) {
+    try {
+        val canOverlay = abTruthy(js("ScriptInterface").canDrawOverlays())
+        val previousOverlay = abTruthy(js("G").supportFloat)
+        if (previousOverlay != canOverlay) {
+            // 切换承载方式前先收起主界面。旧页面的窗口 token 属于旧的
+            // Activity/服务上下文，直接换 ctx 后再点球会拿到失效窗口。
+            try {
+                js("CA").hideGen()
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
+        }
+        // 悬浮模式挂在服务上；页面模式必须把 UI 上下文和 WindowManager 切到 Landing，
+        // 否则 TYPE_APPLICATION_PANEL 拿不到 Activity 的窗口 token。
+        val uiContext = if (canOverlay) js("ScriptInterface").getContext() else activity
+        js("MapScript").global.ctx = uiContext
+        js("PWM").wm = uiContext.getSystemService(uiContext.WINDOW_SERVICE)
+        js("G").supportFloat = canOverlay
+        js("G").shouldFloat = canOverlay
+        js("CA").hideIcon()
+        js("CA").showIcon()
+    } catch (e: dynamic) {
+        js("erp")(e)
     }
 }
 
@@ -462,15 +493,10 @@ private fun abOnNewIntent(intent: dynamic, startByIntent: dynamic) {
             if (abTruthy(t)) abApi.startActivity(t)
         }
         if (!abTruthy(startByIntent)) {
-            // 桌面图标再次进入时显示“当前模式/悬浮窗权限”落地页；
-            // 不能直接开主界面，否则没悬浮窗权限时看起来就是打不开。
+            // 桌面图标统一回到权限页；主界面只能从球/权限页进入。
             if (abLooseEq(action, "android.intent.action.MAIN")) {
-                if (abTruthy(js("ScriptInterface").canDrawOverlays())) {
-                    js("CA").showMain(false)
-                } else {
-                    js("CA").hideGen()
-                    js("ScriptInterface").showLanding()
-                }
+                js("CA").hideGen()
+                js("ScriptInterface").showLanding()
             } else {
                 js("CA").showIcon()
             }

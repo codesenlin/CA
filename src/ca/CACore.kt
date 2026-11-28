@@ -252,6 +252,11 @@ private fun caScreenChangeHook(self: dynamic, thisObj: dynamic, screenNameIn: dy
             screenName = self.l
         }
         if (!caTruthy(thisObj.fine)) return js("undefined")
+        // 页面模式由 Landing 的 onResume 创建页面内球；启动阶段 ctx 还不是 Activity，
+        // 此时创建球会拿到无效 token。
+        if (caLooseEq(js("MapScript").host, "Android") && !caTruthy(js("G").supportFloat)) {
+            return js("undefined")
+        }
         if (caLooseNe(js("MapScript").host, "BlockLauncher") ||
             !caTruthy(thisObj.settings.autoHideIcon) ||
             caGt(js("PopupPage").getCount(), 0)

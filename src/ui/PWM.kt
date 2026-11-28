@@ -118,7 +118,6 @@ fun installPWM() {
     pwmApi.busy = false
     // 原文件在对象字面量构造时求值 wm。
     pwmApi.wm = js("ctx").getSystemService(js("ctx").WINDOW_SERVICE)
-
     pwmApi.onCreate = pwmThisJs { self: dynamic, args: dynamic -> pwmOnCreate(self) }
     pwmApi.initialize = pwmThisJs { self: dynamic, args: dynamic -> pwmInitialize(self) }
     pwmApi.onResume = pwmThisJs { self: dynamic, args: dynamic -> pwmOnResume(self) }

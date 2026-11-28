@@ -280,11 +280,14 @@ private fun caBitmapCreate(width: dynamic, height: dynamic, config: dynamic): dy
 // ---------------- showMain / showGen ----------------
 
 private fun caShowMain(api: dynamic, noAnimation: dynamic): dynamic {
-    // 主界面出现后不再需要落地页，避免返回时落回模式页。
-    try {
-        js("ScriptInterface").finishLanding()
-    } catch (e: dynamic) {
-        js("erp")(e)
+    // 悬浮模式下权限页退到后台，主界面关闭后应停在桌面/球上；
+    // 页面模式不能退，否则主界面会跟着 Landing 一起消失。
+    if (caTruthy(js("G").supportFloat)) {
+        try {
+            js("ScriptInterface").hideLanding()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
     }
     api.showGen(noAnimation)
     return js("undefined")
@@ -390,12 +393,10 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
             js("undefined")
         })
     )
-    if (caTruthy(js("G").supportFloat)) {
-        self.cmdEdit.push(caMenuItem("退出命令助手", { _v: dynamic ->
-            api.performExit()
-            js("undefined")
-        }))
-    }
+    self.cmdEdit.push(caMenuItem("退出命令助手", { _v: dynamic ->
+        api.performExit()
+        js("undefined")
+    }))
 
     self.insertDialog = caArray(
         caMenuItem("JSON/组件", { _v: dynamic ->

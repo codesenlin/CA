@@ -42,27 +42,31 @@ private fun gOnCreate(self: dynamic): dynamic {
         val uiThread = js("gHandler").getLooper().getThread()
         self.ui = gMakeFallbackUiJs(uiThread)
     }
+    if (js("MapScript").host == "Android") {
+        val canFloat = try {
+            gTruthyJs(js("ScriptInterface").canDrawOverlays())
+        } catch (e: dynamic) {
+            false
+        }
+        self.supportFloat = canFloat
+        self.shouldFloat = canFloat
+    }
     return js("undefined")
 }
 
 private fun gInitialize(self: dynamic): dynamic {
     self.supportFloat = js("MapScript").host == "AutoJs" || js("MapScript").host == "Android"
     self.shouldFloat = self.supportFloat
-    if (gTruthyJs(self.supportFloat)) {
-        if (!gTruthyJs(js("SettingsCompat").ensureCanFloat(true))) {
-            self.supportFloat = false
-            if (js("MapScript").host == "Android") {
-                val activity = js("ScriptInterface").getBindActivity()
-                if (activity != null) {
-                    js("MapScript").global.ctx = activity
-                } else {
-                    self.supportFloat = true
-                    js("ScriptInterface").quit()
-                }
-            }
+    if (gTruthyJs(self.supportFloat) && js("MapScript").host == "Android") {
+        // 页面模式与悬浮模式的根权限判断统一以原生侧为准；这里只记录能力，
+        // 不把 ctx 切到已销毁的 Splash，也不在权限缺失时退出脚本。
+        self.supportFloat = try {
+            gTruthyJs(js("ScriptInterface").canDrawOverlays())
+        } catch (e: dynamic) {
+            false
         }
+        self.shouldFloat = self.supportFloat
     }
-
     self.style = "Material"
     js("ctx").setTheme(android.R.style.Theme_Material_Light)
     return js("undefined")

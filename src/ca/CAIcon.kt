@@ -381,6 +381,8 @@ private fun caIconAnimateTranslation(self: dynamic, offset: dynamic, delay: dyna
 private fun caIconOpen(self: dynamic, api: dynamic) {
     if (ciGt(js("PopupPage").getCount(), 0)) {
         if (ciTruthy(js("PopupPage").visible)) {
+            // 只隐藏容器，保留窗口本身；避免每次点击都 remove/add 主界面窗口，
+            // 窗口重建会让上面的球闪一下。
             js("PopupPage").hide()
         } else {
             js("PopupPage").show()
@@ -651,9 +653,12 @@ private fun caShowIcon(self: dynamic, api: dynamic): dynamic {
 private fun caHideIconUi(api: dynamic) {
     try {
         if (ciTruthy(api.icon)) api.icon.hide()
-        api.icon = js("null")
     } catch (e: dynamic) {
         js("erp")(e)
+    } finally {
+        // 即使旧窗口已经不在 WindowManager 里，也必须丢掉引用，否则后续
+        // showIcon 会直接 return，永远拿不到新 Activity 的 token。
+        api.icon = js("null")
     }
 }
 

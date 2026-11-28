@@ -595,6 +595,15 @@ private fun ppUpdateAlpha(self: dynamic): dynamic {
     return js("undefined")
 }
 
+private fun ppUseOverlay(): Boolean {
+    if (ppTruthyJs(js("G.supportFloat"))) return true
+    return try {
+        ppTruthyJs(js("ScriptInterface").canDrawOverlays())
+    } catch (e: dynamic) {
+        false
+    }
+}
+
 private fun ppBuildLayoutParams(view: dynamic, x: dynamic, y: dynamic, width: dynamic, height: dynamic): dynamic {
     var p = view.getLayoutParams()
     if (!ppTruthyJs(p)) p = ppNewWindowManagerParamsJs()
@@ -604,7 +613,8 @@ private fun ppBuildLayoutParams(view: dynamic, x: dynamic, y: dynamic, width: dy
         p.flags,
         ppOrFlags(p.FLAG_NOT_TOUCH_MODAL, p.FLAG_WATCH_OUTSIDE_TOUCH)
     )
-    p.type = if (ppTruthyJs(js("G.supportFloat"))) {
+    val useOverlay = ppUseOverlay()
+    p.type = if (useOverlay) {
         if (ppSdkJs()) {
             js("G.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY")
         } else {
@@ -613,7 +623,7 @@ private fun ppBuildLayoutParams(view: dynamic, x: dynamic, y: dynamic, width: dy
     } else {
         js("G.WindowManager.LayoutParams.TYPE_APPLICATION_PANEL")
     }
-    if (ppIsActivityJs(js("ctx"))) {
+    if (!useOverlay && ppIsActivityJs(js("ctx"))) {
         p.token = js("ctx").getWindow().getDecorView().getWindowToken()
     }
     p.format = js("G.PixelFormat.TRANSLUCENT")
@@ -629,6 +639,9 @@ private val ppOrFlagsJs: dynamic = js("function (a, b) { return a | b; }")
 private fun ppOrFlags(a: dynamic, b: dynamic): dynamic = ppOrFlagsJs(a, b)
 
 private fun ppSetFocusable(view: dynamic, focusable: dynamic): dynamic {
+    // ppShowView 失败时窗口并没有真正 attach；此时 updateViewLayout 会抛
+    // IllegalArgumentException，并把一次普通的“页面还没挂上”放大成错误报告。
+    if (!ppTruthyJs(view.isAttachedToWindow())) return js("undefined")
     var p = view.getLayoutParams()
     if (!ppTruthyJs(p)) p = ppNewWindowManagerParamsJs()
     if (ppTruthyJs(focusable)) {
@@ -704,12 +717,13 @@ private fun ppShowPage(self: dynamic, page: dynamic): dynamic {
         js("Log").d("Attach " + page + " to " + page.currentContainer)
     }
     if (ppTruthyJs(self.visible) && !ppTruthyJs(self.defaultVisible)) {
-        if (ppTruthyJs(self.fullscreen)) {
+        val shown = if (ppTruthyJs(self.fullscreen)) {
             self.showView(self.defaultWindow, 0, 0, -1, -1)
         } else {
             if (ppIsNaNJ(self.x)) self.initRect()
             self.showView(self.defaultWindow, self.x, self.y, self.width, self.height)
         }
+        if (!ppTruthyJs(shown)) return js("undefined")
         self.updateDefault()
         self.defaultVisible = true
         self.updateOverlays()
@@ -1042,7 +1056,7 @@ private fun ppOtherInit(self: dynamic): dynamic {
     self.popup.setFocusable(true)
     self.popup.setSoftInputMode(js("G.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE"))
     self.popup.setWindowLayoutType(
-        if (ppTruthyJs(js("G.supportFloat"))) {
+        if (ppUseOverlay()) {
             if (ppSdkJs()) {
                 js("G.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY")
             } else {
@@ -1587,29 +1601,44 @@ private fun ppOverlayInit(
 }
 
 private fun ppOverlayAttach(self: dynamic, container: dynamic): dynamic {
-    if (ppTruthyJs(container)) {
-        container.addView(
-            self.view,
-            ppNewFrameLayoutParamsGravityJs(self.width, self.height, self.gravity)
-        )
-        self.view.setTranslationX(self.x)
-        self.view.setTranslationY(self.y)
-        self.container = container
-    } else {
-        self.popup = ppNewPopupWindowGlobalJs(self.view, self.width, self.height)
-        self.popup.show(ppOverlayParamJs(self.x, self.y, self.width, self.height, self.gravity))
-        js("PWM").addFloat(self.popup)
+    try {
+        if (ppTruthyJs(container)) {
+            container.addView(
+                self.view,
+                ppNewFrameLayoutParamsGravityJs(self.width, self.height, self.gravity)
+            )
+            self.view.setTranslationX(self.x)
+            self.view.setTranslationY(self.y)
+            self.container = container
+        } else {
+            self.popup = ppNewPopupWindowGlobalJs(self.view, self.width, self.height)
+            self.popup.show(ppOverlayParamJs(self.x, self.y, self.width, self.height, self.gravity))
+            js("PWM").addFloat(self.popup)
+        }
+    } catch (e: dynamic) {
+        // 页面可能来自已销毁的 Activity，旧 window 已不可用；不要把
+        // 已失效的 overlay 重新挂回去，也不要把它升级成错误报告。
+        self.container = js("null")
+        self.popup = js("null")
     }
     return js("undefined")
 }
 
 private fun ppOverlayDetach(self: dynamic): dynamic {
     if (ppTruthyJs(self.popup)) {
-        if (ppTruthyJs(self.popup.showing)) self.popup.hide()
+        try {
+            if (ppTruthyJs(self.popup.showing)) self.popup.hide()
+        } catch (e: dynamic) {
+            // 旧窗口可能已经随 Activity 销毁，忽略即可。
+        }
         self.popup = js("null")
     }
     if (ppTruthyJs(self.container)) {
-        self.container.removeView(self.view)
+        try {
+            self.container.removeView(self.view)
+        } catch (e: dynamic) {
+            // 同上：removeViewImmediate 在未 attach 的旧 View 上会抛异常。
+        }
         self.container = js("null")
     }
     return js("undefined")
