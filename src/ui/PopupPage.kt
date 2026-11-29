@@ -33,7 +33,16 @@ private val ppAbsJs: dynamic = js("function (v) { return Math.abs(v); }")
 private val ppMaxJs: dynamic = js("function (a, b) { return Math.max(a, b); }")
 private val ppIsNaNJ: dynamic = js("function (v) { return isNaN(v); }")
 private val ppBooleanJs: dynamic = js("function (v) { return Boolean(v); }")
-private val ppDpJs: dynamic = js("function (n) { return n * G.dp; }")
+private val ppDpJs: dynamic = js(
+    "function (n) {" +
+        " var d = G.dp;" +
+        " if (typeof d !== 'number' || !isFinite(d) || d <= 0) {" +
+        "  try { d = ctx.getResources().getDisplayMetrics().density; } catch (e) { d = 1; }" +
+        "  G.dp = d;" +
+        " }" +
+        " return Math.round(n * d);" +
+        "}"
+)
 private fun ppDp(n: Int): dynamic = ppDpJs(n)
 private val ppSdkJs: dynamic = js("function () { return ScriptInterface.isOverlayWindowTypeSupported(); }")
 private val ppThisJs: dynamic = js("function (f) { return function () { return f(this, arguments); }; }")

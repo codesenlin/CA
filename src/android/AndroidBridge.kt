@@ -17,6 +17,7 @@ import ca.kotlin.core.*
  */
 private val abApi: dynamic = js("({})")
 private val abShowSettingsState: dynamic = js("({})")
+private var abLastLandingActivity: dynamic = js("null")
 
 // ---------------- JS 语义 helper ----------------
 private val abTruthyJs: dynamic = js("function (v) { return !!v; }")
@@ -200,6 +201,18 @@ private fun abInitialize() {
         bridge.onLandingActivityReady = { activity: dynamic ->
             abBridgeOnLandingReady(activity)
         }
+        bridge.onFairMemory = { trim: dynamic ->
+            try {
+                if (abTruthy(trim)) {
+                    js("CA").Library.clearCache()
+                } else {
+                    js("CA").trySave()
+                }
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
+            js("undefined")
+        }
         bridge.onExitRequested = {
             js("CA").performExit()
             js("undefined")
@@ -317,24 +330,39 @@ private fun abBridgeOnLandingReady(activity: dynamic) {
     try {
         val canOverlay = abTruthy(js("ScriptInterface").canDrawOverlays())
         val previousOverlay = abTruthy(js("G").supportFloat)
-        if (previousOverlay != canOverlay) {
-            // 切换承载方式前先收起主界面。旧页面的窗口 token 属于旧的
-            // Activity/服务上下文，直接换 ctx 后再点球会拿到失效窗口。
+        val activityChanged = !abLooseEq(abLastLandingActivity, js("null")) &&
+            !abLooseEq(abLastLandingActivity, activity)
+        if (previousOverlay != canOverlay || activityChanged) {
+            // 切换承载方式或 Landing 因折叠/旋转重建时先收起主界面。
+            // 旧页面的窗口 token 属于旧 Activity，直接换 ctx 后再点球会拿到失效窗口。
             try {
                 js("CA").hideGen()
             } catch (e: dynamic) {
                 js("erp")(e)
             }
         }
+        abLastLandingActivity = activity
         // 悬浮模式挂在服务上；页面模式必须把 UI 上下文和 WindowManager 切到 Landing，
         // 否则 TYPE_APPLICATION_PANEL 拿不到 Activity 的窗口 token。
         val uiContext = if (canOverlay) js("ScriptInterface").getContext() else activity
         js("MapScript").global.ctx = uiContext
         js("PWM").wm = uiContext.getSystemService(uiContext.WINDOW_SERVICE)
+        // 折叠/旋转/分屏后屏幕尺寸会变，CA 的布局缓存要跟着更新。
+        val metrics = activity.getResources().getDisplayMetrics()
+        js("G").screenWidth = metrics.widthPixels
+        js("G").screenHeight = metrics.heightPixels
         js("G").supportFloat = canOverlay
         js("G").shouldFloat = canOverlay
         js("CA").hideIcon()
         js("CA").showIcon()
+        if (abTruthy(js("CA").pendingAgreement)) {
+            // 页面模式首次启动：协议页必须等 Landing 的窗口 token 就绪再弹。
+            js("CA").pendingAgreement = false
+            js("CA").showAgreement({
+                js("CA").initializeAfterAgreement()
+                js("undefined")
+            })
+        }
     } catch (e: dynamic) {
         js("erp")(e)
     }

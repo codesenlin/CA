@@ -13,6 +13,7 @@ import ca.kotlin.core.*
 private val gApi: dynamic = js("({})")
 
 private val gTruthyJs: dynamic = js("function (v) { return !!v; }")
+private val gPositiveJs: dynamic = js("function (v) { return typeof v === 'number' && isFinite(v) && v > 0; }")
 private val gThisJs: dynamic = js("function (f) { return function () { return f(this); }; }")
 private val gCtxUiJs: dynamic = js(
     "function (c) { return c.runOnUiThread ? c.runOnUiThread.bind(c) : null; }"
@@ -29,8 +30,8 @@ private fun gOnCreate(self: dynamic): dynamic {
     val metrics = js("ctx").getResources().getDisplayMetrics()
     self.screenHeight = metrics.heightPixels
     self.screenWidth = metrics.widthPixels
-    self.dp = metrics.density
-    self.sp = metrics.scaledDensity
+    self.dp = if (gPositiveJs(metrics.density)) metrics.density else 1.0
+    self.sp = if (gPositiveJs(metrics.scaledDensity)) metrics.scaledDensity else self.dp
     self.scaleFactor = self.sp / self.dp
 
     val ctxBoundUi = gCtxUiJs(js("ctx"))

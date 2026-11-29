@@ -552,6 +552,30 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
     ))
     self.bar.addView(api.cmd)
 
+    // 安全粘贴：把系统剪贴板里的文本填进命令输入框。
+    // 23+ 使用 SecurityPasteView 回退，36+ 厂商系统会走真正的安全控件。
+    try {
+        val secure = js("ScriptInterface").newSecurePasteView({ text: dynamic ->
+            try {
+                api.cmd.setText(text)
+                api.cmd.setSelection(api.cmd.getText().length())
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
+            js("undefined")
+        })
+        if (caTruthy(secure)) {
+            secure.setLayoutParams(caNewLinearParams2(-2, -1))
+            self.securePaste = secure
+            self.bar.addView(secure)
+            secure.setVisibility(
+                if (caTruthy(api.cmd.getText().length())) js("G.View.GONE") else js("G.View.VISIBLE")
+            )
+        }
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+
     self.clear = caNewTextView()
     self.clear.setLayoutParams(caNewLinearParams2(-2, -1))
     self.clear.setText("×")
@@ -925,6 +949,16 @@ private fun caGenRep(s: dynamic) {
     js("FCString").colorFC(s, js("Common").theme.textcolor)
 }
 
+private fun caGenSecurePasteVisible(self: dynamic, visible: Boolean) {
+    try {
+        if (caTruthy(self.securePaste)) {
+            self.securePaste.setVisibility(if (visible) js("G.View.VISIBLE") else js("G.View.GONE"))
+        }
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+}
+
 private fun caGenGostate0(self: dynamic, api: dynamic, st: CaGenTextState) {
     // 输入内容为空
     st.state = 0
@@ -933,6 +967,7 @@ private fun caGenGostate0(self: dynamic, api: dynamic, st: CaGenTextState) {
     self.copy.setText("关闭")
     self.add.setVisibility(js("G.View.VISIBLE"))
     self.clear.setVisibility(js("G.View.GONE"))
+    caGenSecurePasteVisible(self, true)
 }
 
 private fun caGenGostate1(self: dynamic, api: dynamic, st: CaGenTextState) {
@@ -952,6 +987,7 @@ private fun caGenGostate1(self: dynamic, api: dynamic, st: CaGenTextState) {
     self.clear.setVisibility(
         if (caTruthy(api.settings.showClearButton)) js("G.View.VISIBLE") else js("G.View.GONE")
     )
+    caGenSecurePasteVisible(self, false)
 }
 
 private fun caGenGostate2(self: dynamic, api: dynamic, st: CaGenTextState) {
@@ -965,6 +1001,7 @@ private fun caGenGostate2(self: dynamic, api: dynamic, st: CaGenTextState) {
     self.copy.setText("关闭")
     self.add.setVisibility(js("G.View.GONE"))
     self.clear.setVisibility(js("G.View.VISIBLE"))
+    caGenSecurePasteVisible(self, false)
 }
 
 private fun caGenGostate3(self: dynamic, api: dynamic, st: CaGenTextState) {
@@ -978,6 +1015,7 @@ private fun caGenGostate3(self: dynamic, api: dynamic, st: CaGenTextState) {
     self.copy.setText(if (caLooseEq(api.settings.pasteMode, 2)) "粘贴" else "复制")
     self.add.setVisibility(js("G.View.GONE"))
     self.clear.setVisibility(js("G.View.GONE"))
+    caGenSecurePasteVisible(self, false)
 }
 
 private fun caCHelperPackFile(api: dynamic): String {
@@ -1145,6 +1183,7 @@ private fun caGenCHelperChrome(self: dynamic, api: dynamic, s: dynamic) {
     self.copy.setText(if (caLooseEq(api.settings.pasteMode, 2)) "粘贴" else "复制")
     if (!hasText) self.copy.setText("关闭")
     self.add.setVisibility(if (hasText) js("G.View.GONE") else js("G.View.VISIBLE"))
+    caGenSecurePasteVisible(self, !hasText)
     self.clear.setVisibility(
         if (hasText && caTruthy(api.settings.showClearButton)) {
             js("G.View.VISIBLE")

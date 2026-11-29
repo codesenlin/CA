@@ -182,9 +182,19 @@ private fun caInitialize(api: dynamic) {
         // suppressAgreement：运行时重建（如“恢复默认数据”）不能走同步等待协议的路径，
         // 那会卡在主线程上等用户点同意，而设置页此时还没退场，弹窗出不来 → 死锁。
         // 这种情况由调用方在初始化完成后异步弹协议。
-        if (!caTruthy(api.suppressAgreement) &&
+        val pendingAgreement = !caTruthy(api.suppressAgreement) &&
             !caGt(api.settings.readAgreement, caDateParse(js("BuildConfig").licenceUpdate))
+        if (pendingAgreement &&
+            js("MapScript").host == "Android" &&
+            !caTruthy(js("G").supportFloat)
         ) {
+            // 页面模式的 Splash 还没有可用的 Activity token；同步弹协议会
+            // 走 PopupPage 时拿到 token=null 并卡死初始化。等 LandingActivity
+            // ready 后再从原生侧回调 showAgreement。
+            api.pendingAgreement = true
+            return
+        }
+        if (pendingAgreement) {
             api.showAgreementSync()
         }
         api.initializeAfterAgreement()

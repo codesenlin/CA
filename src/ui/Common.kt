@@ -550,7 +550,7 @@ private fun cLoadTheme(self: dynamic, id: dynamic): dynamic {
         js("CA").settings.alpha = 1
     }
     i = cParseFloat(js("CA").settings.textSize)
-    if (i <= 0) {
+    if (cIsNaN(i) || i <= 0) {
         js("CA").settings.textSize = 1
         i = 1
     }

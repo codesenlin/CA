@@ -63,7 +63,16 @@ private fun caaDateParse(v: dynamic): dynamic = caaDateParseJs(v)
 private val caaNowJs: dynamic = js("function () { return Date.now(); }")
 private fun caaNow(): dynamic = caaNowJs()
 
-private val caaDpJs: dynamic = js("function (n) { return n * G.dp; }")
+private val caaDpJs: dynamic = js(
+    "function (n) {" +
+        " var d = G.dp;" +
+        " if (typeof d !== 'number' || !isFinite(d) || d <= 0) {" +
+        "  try { d = ctx.getResources().getDisplayMetrics().density; } catch (e) { d = 1; }" +
+        "  G.dp = d;" +
+        " }" +
+        " return Math.round(n * d);" +
+        "}"
+)
 private fun caaDp(n: Int): dynamic = caaDpJs(n)
 
 private val caaBitOrJs: dynamic = js("function (a, b) { return a | b; }")
