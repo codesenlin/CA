@@ -265,6 +265,12 @@ private fun casShowSettings(api: dynamic, self: dynamic) {
     })
 }
 
+private fun casLanguageLabel(tag: dynamic): dynamic = when {
+    casStartsWith(tag, "zh") -> js("Intl").get("common.language.zh")
+    casStartsWith(tag, "en") -> js("Intl").get("common.language.en")
+    else -> js("Intl").get("common.language.system")
+}
+
 private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
     self.getsettingbool = casThis0Js { item: dynamic ->
         casBool(api.settings[item.id])
@@ -295,32 +301,54 @@ private fun casBuildSettingsRoot(api: dynamic, self: dynamic) {
         language.name = js("Intl").get("common.language.title")
         language.type = "custom"
         language.get = {
-            val tag = casString(js("ScriptInterface").getApplicationLocales())
-            when {
-                casStartsWith(tag, "zh") -> js("Intl").get("common.language.zh")
-                casStartsWith(tag, "en") -> js("Intl").get("common.language.en")
-                else -> js("Intl").get("common.language.system")
-            }
+            casLanguageLabel(js("ScriptInterface").getApplicationLocales())
         }
         language.onclick = {
-            val actions = casArray()
-            fun addLanguage(label: dynamic, tag: String) {
-                val item = casObj()
-                item.text = label
-                item.onclick = {
-                    if (!casTruthy(js("ScriptInterface").setApplicationLocales(tag))) {
-                        js("Common").toast(js("Intl").get("common.language.failed"))
-                    } else {
-                        js("Common").toast(js("Intl").get("common.language.restart"))
-                    }
-                    js("undefined")
+            val title = js("Intl").get("common.language.title")
+
+            fun buildPage(forceTag: dynamic, hasForce: Boolean, restartPending: Boolean): dynamic {
+                val page = casArray()
+                val displayTag = if (hasForce) forceTag
+                    else js("ScriptInterface").getApplicationLocales()
+
+                val currentItem = casObj()
+                currentItem.name = js("Intl").get("common.language.current")
+                currentItem.type = "custom"
+                currentItem.get = { casLanguageLabel(displayTag) }
+                if (restartPending) {
+                    currentItem.description = js("Intl").get("common.language.restart")
                 }
-                actions.push(item)
+                page.push(currentItem)
+                page.push(casTagItem(js("Intl").get("common.language.choose")))
+
+                fun addLanguage(name: String, description: dynamic, tag: String) {
+                    val item = casObj()
+                    item.name = name
+                    item.description = description
+                    item.type = "custom"
+                    item.get = { if (casLooseEq(displayTag, tag)) "✓" else "" }
+                    item.onclick = {
+                        val selected = casLooseEq(displayTag, tag)
+                        val target = if (selected) "" else tag
+                        if (!casTruthy(js("ScriptInterface").setApplicationLocales(target))) {
+                            js("Common").toast(js("Intl").get("common.language.failed"))
+                        } else {
+                            js("Common").toast(js("Intl").get("common.language.restart"))
+                            self.languageRestartPending = true
+                            // 直接重建并替换当前语言页，避免 reloadSettings 不刷新。
+                            js("Common").showSettings(title, buildPage(target, true, true), js("undefined"), true)
+                        }
+                        js("undefined")
+                    }
+                    page.push(item)
+                }
+
+                addLanguage("简体中文", js("Intl").get("common.language.zhDesc"), "zh-CN")
+                addLanguage("English", js("Intl").get("common.language.enDesc"), "en")
+                return page
             }
-            addLanguage(js("Intl").get("common.language.system"), "")
-            addLanguage(js("Intl").get("common.language.zh"), "zh-CN")
-            addLanguage(js("Intl").get("common.language.en"), "en")
-            js("Common").showOperateDialog(actions)
+
+            js("Common").showSettings(title, buildPage(js("null"), false, casTruthy(self.languageRestartPending)))
             js("undefined")
         }
         root.push(language)
@@ -572,6 +600,80 @@ private fun casSupportItem(
     return o
 }
 
+private fun casIntegrationSection(page: dynamic, title: String) {
+    page.push(casTagItem(title))
+}
+
+private fun casIntegrationText(page: dynamic, name: String, get: () -> String) {
+    val o = casObj()
+    o.name = name
+    o.type = "custom"
+    o.description = get()
+    page.push(o)
+}
+
+private fun casBuildIntegrationDetail(api: dynamic): dynamic {
+    val page = casArray()
+    val abi = casPrimaryAbi()
+    val sdk = casAndroidSdk()
+
+    casIntegrationSection(page, "功能状态")
+    casIntegrationText(page, "ID 缓存") { "内置" }
+
+    val javaText = if (casAccelJavaAvailable()) "CAAccel 已集成" else "CAAccel 未集成"
+    casIntegrationText(page, "Java 加速") { javaText }
+
+    val quickText = when {
+        sdk < 23 -> "需要 SDK 23"
+        !casAccelQuickNative() -> "已达到 SDK 23\n原生库未加载 $abi"
+        else -> "已达到 SDK 23\n原生库已加载 $abi"
+    }
+    casIntegrationText(page, "QuickJS 侧载") { quickText }
+
+    val chelperRequired = if (abi.startsWith("riscv")) 37 else 21
+    val chelperText = when {
+        !casExtensionSupported("isCHelperAvailable") -> "未集成"
+        sdk < chelperRequired -> "已集成\n需要 SDK $chelperRequired"
+        !casCHelperRuntimeAvailable() -> "已集成\n已达到 SDK $chelperRequired\n原生库未加载 $abi"
+        else -> "已集成\n已达到 SDK $chelperRequired\n原生库已加载 $abi"
+    }
+    casIntegrationSection(page, "扩展支持")
+    casIntegrationText(page, "CHelper 解析内核") { chelperText }
+    casIntegrationText(page, "PEWS-API") {
+        if (casExtensionSupported("isPewsAvailable")) "已装配" else "未装配"
+    }
+    casIntegrationText(page, "安全粘贴控件") {
+        val sdk = casAndroidSdk()
+        val enabled = !casLooseEq(api.settings.enableSecurePaste, false)
+        val osSupported = casTruthy(js("ScriptInterface").isSecurePasteSystemAvailable())
+        val sdkLine = when {
+            sdk < 23 -> "未达到 SDK 23"
+            sdk < 36 -> "仅达到 SDK 23"
+            else -> "已达到 SDK 36"
+        }
+        val osLine = if (osSupported) {
+            "Android 操作系统支持安全粘贴"
+        } else {
+            "Android 操作系统不支持安全粘贴"
+        }
+        val capabilityLine = when {
+            !enabled -> "粘贴操作完全不可用"
+            osSupported -> "安全粘贴可用"
+            sdk in 23..35 -> "常规粘贴可用"
+            else -> "粘贴操作完全不可用"
+        }
+        "已集成\n$sdkLine\n$osLine\n$capabilityLine"
+    }
+    casIntegrationSection(page, "广告与统计")
+    casIntegrationText(page, "开屏广告") {
+        if (casAdSupported()) "优量汇 SDK 已装配\n原生库已加载 $abi" else "优量汇 SDK 未装配"
+    }
+    casIntegrationText(page, "匿名统计") {
+        "TalkingDataSDK " + (if (casAnalyticsSupported()) "已集成" else "未集成")
+    }
+    return page
+}
+
 private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     val page = casArray()
     page.push(casTagItem("设备信息"))
@@ -584,38 +686,16 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     }
     page.push(info)
 
+    self.integrationDetail = casBuildIntegrationDetail(api)
     page.push(casTagItem("集成信息"))
-    val integration = casObj()
-    integration.type = "text"
-    integration.get = {
-        val abi = casPrimaryAbi()
-        val sdk = casAndroidSdk()
-
-        val quickText = when {
-            sdk < 23 -> "需要 SDK 23"
-            !casAccelQuickNative() -> "已达到 SDK 23\n原生库未加载 $abi"
-            else -> "已达到 SDK 23\n原生库已加载 $abi"
+    val integration = casNavItem(
+        "查看集成信息",
+        "QuickJS、CHelper、PEWS、广告与统计",
+        {
+            js("Common").showSettings("集成信息", self.integrationDetail)
+            js("undefined")
         }
-
-        val chelperRequired = if (abi.startsWith("riscv")) 37 else 21
-        val chelperText = when {
-            !casExtensionSupported("isCHelperAvailable") -> "未集成"
-            sdk < chelperRequired -> "需要 SDK $chelperRequired"
-            !casCHelperRuntimeAvailable() -> "已达到 SDK $chelperRequired\n原生库未加载 $abi"
-            else -> "已达到 SDK $chelperRequired\n原生库已加载 $abi"
-        }
-
-        val javaText = if (casAccelJavaAvailable()) "CAAccel 已集成" else "CAAccel 未集成"
-        val pewsText = if (casExtensionSupported("isPewsAvailable")) "PEWS-API 已装配" else "PEWS-API 未装配"
-
-        "ID 缓存：\n内置\n\n" +
-            "Java 加速：\n" + javaText + "\n\n" +
-            "QuickJS 侧载：\n" + quickText + "\n\n" +
-            "CHelper 解析内核：\n" + chelperText + "\n\n" +
-            "PEWS-API：\n" + pewsText + "\n\n" +
-            "开屏广告：\n优量汇 SDK " + (if (casAdSupported()) "已装配" else "未装配") + "\n\n" +
-            "匿名统计：\nTalkingDataSDK " + (if (casAnalyticsSupported()) "已集成" else "未集成")
-    }
+    )
     page.push(integration)
 
     page.push(casTagItem("功能状态"))
@@ -636,7 +716,6 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
         casRefreshSettingsPage()
     }
     page.push(javaItem)
-
 
     val sdk = casAndroidSdk()
     val quickNative = casAccelQuickNative()
@@ -664,8 +743,8 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     page.push(casSupportItem(
         api, "enableCHelperSupport", "启用 CHelper 解析内核",
         chelperIntegrated,
-        "状态：可用\n关闭后将强制使用内置解析器。",
-        "状态：不可用\n需要 CHelper AAR 及当前 ABI 对应的 so。"
+        "状态：可用\n关闭后将强制使用内置解析器",
+        "状态：不可用\n需要 CHelper AAR 及当前 ABI 对应的 so"
     ) { enabled: Boolean ->
         if (!enabled && casLooseEq(api.settings.commandEngine, "chelper")) {
             api.settings.commandEngine = "builtin"
@@ -677,8 +756,8 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
     page.push(casSupportItem(
         api, "enablePewsSupport", "启用 PEWS-API 支持",
         pewsIntegrated,
-        "状态：可用\n关闭后 WebSocket 服务器不可用。",
-        "状态：不可用\n需要 pews-api.jar 及其依赖。"
+        "状态：可用\n关闭后 WebSocket 服务器不可用",
+        "状态：不可用\n需要 pews-api.jar 及其依赖"
     ) { enabled: Boolean ->
         if (!enabled) {
             try {
@@ -689,6 +768,19 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
         }
         casRefreshSettingsPage()
     })
+
+    val securePasteItem = casPerformanceBoolItem(
+        api, "enableSecurePaste", "启用安全粘贴控件",
+        "Android 16+ 厂商系统可用\n关闭后输入栏不再显示粘贴按钮"
+    ) {
+        try {
+            js("CA").refreshSecurePaste()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+        casRefreshSettingsPage()
+    }
+    page.push(securePasteItem)
 
     page.push(casTagItem("广告与信息收集"))
 
@@ -1171,7 +1263,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     val follow = casObj()
     follow.name = "跟随系统深色模式"
     follow.type = "boolean"
-    follow.description = "按 Android 系统的深色模式自动切换浅色/深色主题。"
+    follow.description = "按 Android 系统的深色模式自动切换浅色/深色主题"
     follow.get = { !casLooseEq(api.settings.followSystemTheme, false) }
     follow.set = { v: dynamic ->
         val enabled = casBool(v)
@@ -1194,7 +1286,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     }
     appearance.push(follow)
 
-    appearance.push(casBoolSettingsItem("noAnimation", "关闭动画", "关闭部分动画以减轻卡顿。", self))
+    appearance.push(casBoolSettingsItem("noAnimation", "关闭动画", "关闭部分动画以减轻卡顿", self))
     appearance.push(casTagItem("悬浮图标"))
 
     val iconStyle = casObj()
@@ -1315,7 +1407,7 @@ private fun casBuildAppearance(api: dynamic, self: dynamic): dynamic {
     }
     appearance.push(bgImage)
 
-    appearance.push(casBoolSettingsItem("keepWhenIME", "禁用压缩列表栏", "当输入法弹出时不再压缩列表栏。", self))
+    appearance.push(casBoolSettingsItem("keepWhenIME", "禁用压缩列表栏", "当输入法弹出时不再压缩列表栏", self))
 
     val split = casBoolSettingsItem("splitScreenMode", "双栏模式", "推荐大屏手机/Pad使用", self)
     split.refresh = self.refresh
@@ -1410,7 +1502,7 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
 
     val iiEngine = casObj()
     iiEngine.name = "命令引擎"
-    iiEngine.description = "选择命令解析与补全使用的引擎。"
+    iiEngine.description = "选择命令解析与补全使用的引擎"
     iiEngine.type = "custom"
     iiEngine.get = {
         if (casLooseEq(api.settings.commandEngine, "chelper")) "CHelper（Alpha）" else "内置解析器"
@@ -1447,7 +1539,7 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
 
     val iiPack = casObj()
     iiPack.name = "内核版本"
-    iiPack.description = "CHelper 使用的命令库版本，与拓展包无关。"
+    iiPack.description = "CHelper 使用的命令库版本，与拓展包无关"
     iiPack.type = "custom"
     iiPack.hidden = { !casLooseEq(api.settings.commandEngine, "chelper") }
     iiPack.get = { casCHelperPackInfo(api).name }
@@ -1491,13 +1583,13 @@ private fun casBuildIntellisense(api: dynamic, self: dynamic): dynamic {
     }
     intellisense.push(iiMode)
 
-    val senseDelay = casBoolSettingsItem("senseDelay", "启用多线程", "IntelliSense将不会即时输出结果以避免卡顿。", self)
+    val senseDelay = casBoolSettingsItem("senseDelay", "启用多线程", "IntelliSense 将不会即时输出结果以避免卡顿", self)
     senseDelay.hidden = { casLooseEq(api.settings.commandEngine, "chelper") }
     intellisense.push(senseDelay)
 
     intellisense.push(casTagItem("输入框"))
 
-    intellisense.push(casBoolSettingsItem("autoFormatCmd", "启用样式代码显示", "输入框会自动解释输入命令中的样式代码。", self))
+    intellisense.push(casBoolSettingsItem("autoFormatCmd", "启用样式代码显示", "输入框会自动解释输入命令中的样式代码", self))
 
     val pasteMode = casObj()
     pasteMode.name = "粘贴模式"

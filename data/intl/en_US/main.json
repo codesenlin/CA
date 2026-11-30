@@ -10,6 +10,18 @@
 		"empty": "Empty",
 		"noneOption": "No option available",
 		"settings": "Settings",
+		"language": {
+			"title": "Language",
+			"current": "Current language",
+			"choose": "Choose language",
+			"zhDesc": "Simplified Chinese",
+			"enDesc": "English",
+			"system": "Follow system",
+			"zh": "Simplified Chinese",
+			"en": "English",
+			"restart": "Language changed. Restart Command Assistant to apply.",
+			"failed": "Failed to change language"
+		},
 		"webviewUnavailable": "Your device cannot load Android System WebView%n%n%s",
 		"theme": {
 			"light": "Light",

@@ -554,27 +554,22 @@ private fun caBuildGenUi(self: dynamic, api: dynamic) {
 
     // 安全粘贴：把系统剪贴板里的文本填进命令输入框。
     // 23+ 使用 SecurityPasteView 回退，36+ 厂商系统会走真正的安全控件。
-    try {
-        val secure = js("ScriptInterface").newSecurePasteView({ text: dynamic ->
-            try {
-                api.cmd.setText(text)
-                api.cmd.setSelection(api.cmd.getText().length())
-            } catch (e: dynamic) {
-                js("erp")(e)
+    // 性能与兼容性里的开关关闭时不创建。
+    api.refreshSecurePaste = {
+        try {
+            val enabled = !caLooseEq(api.settings.enableSecurePaste, false)
+            if (!enabled) {
+                caGenSecurePasteVisible(self, false)
+            } else {
+                if (!caTruthy(self.securePaste)) caCreateSecurePaste(self, api)
+                caGenSecurePasteVisible(self, !caTruthy(api.cmd.getText().length()))
             }
-            js("undefined")
-        })
-        if (caTruthy(secure)) {
-            secure.setLayoutParams(caNewLinearParams2(-2, -1))
-            self.securePaste = secure
-            self.bar.addView(secure)
-            secure.setVisibility(
-                if (caTruthy(api.cmd.getText().length())) js("G.View.GONE") else js("G.View.VISIBLE")
-            )
+        } catch (e: dynamic) {
+            js("erp")(e)
         }
-    } catch (e: dynamic) {
-        js("erp")(e)
+        js("undefined")
     }
+    caCreateSecurePaste(self, api)
 
     self.clear = caNewTextView()
     self.clear.setLayoutParams(caNewLinearParams2(-2, -1))
@@ -949,10 +944,43 @@ private fun caGenRep(s: dynamic) {
     js("FCString").colorFC(s, js("Common").theme.textcolor)
 }
 
+private fun caCreateSecurePaste(self: dynamic, api: dynamic): dynamic {
+    try {
+        if (caLooseEq(api.settings.enableSecurePaste, false)) return js("null")
+        if (caTruthy(self.securePaste)) return self.securePaste
+        val secure = js("ScriptInterface").newSecurePasteView({ text: dynamic ->
+            try {
+                api.cmd.setText(text)
+                api.cmd.setSelection(api.cmd.getText().length())
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
+            js("undefined")
+        })
+        if (!caTruthy(secure)) return js("null")
+        secure.setLayoutParams(caNewLinearParams2(-2, -1))
+        self.securePaste = secure
+        val index = if (caTruthy(self.clear)) self.bar.indexOfChild(self.clear) else -1
+        if (index >= 0) {
+            self.bar.addView(secure, index, caNewLinearParams2(-2, -1))
+        } else {
+            self.bar.addView(secure)
+        }
+        caGenSecurePasteVisible(self, !caTruthy(api.cmd.getText().length()))
+        return secure
+    } catch (e: dynamic) {
+        js("erp")(e)
+        return js("null")
+    }
+}
+
 private fun caGenSecurePasteVisible(self: dynamic, visible: Boolean) {
     try {
         if (caTruthy(self.securePaste)) {
-            self.securePaste.setVisibility(if (visible) js("G.View.VISIBLE") else js("G.View.GONE"))
+            val allowed = !caLooseEq(js("CA").settings.enableSecurePaste, false)
+            self.securePaste.setVisibility(
+                if (visible && allowed) js("G.View.VISIBLE") else js("G.View.GONE")
+            )
         }
     } catch (e: dynamic) {
         js("erp")(e)

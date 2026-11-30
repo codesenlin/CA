@@ -1675,10 +1675,15 @@ private fun cSettingsDynamicBinder(self: dynamic, holder: dynamic, e: dynamic): 
                     childHolder.box.performClick()
                     true
                 }))
-            } else if ((type == "custom" || type == "layout") && cTruthy(child.onclick)) {
+            } else if (type == "custom" || type == "layout") {
+                // 设置列表里 custom 行统一可点击；没有 onclick 的行就是无操作。
+                // 之前只在 bind 时判断 child.onclick，语言列表的 Kotlin 回调
+                // 有时拿不到，导致整行不可点。
                 view.setOnClickListener(cClickListener({ _v: dynamic ->
                     try {
-                        child.onclick({ self.refreshText(); js("undefined") })
+                        if (cTruthy(child.onclick)) {
+                            child.onclick({ self.refreshText(); js("undefined") })
+                        }
                     } catch (err: dynamic) {
                         js("erp")(err)
                     }
@@ -1700,7 +1705,9 @@ private fun cSettingsLastValue(e: dynamic): dynamic {
 
 private fun cSettingsSetData(self: dynamic, data: dynamic): dynamic {
     self.adpt.setArray(data.data)
-    self.title.setText(if (cTruthy(data.title)) data.title else commonApi.intl.settings)
+    val rawTitle = if (cTruthy(data.title)) data.title else commonApi.intl.settings
+    // setText(dynamic) 在 null 时可能落到 setText(int) 重载；这里强制成字符串。
+    self.title.setText(if (cTruthy(rawTitle)) cString(rawTitle) else "设置")
     self.list.setSelection(0)
     return js("undefined")
 }

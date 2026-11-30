@@ -12,6 +12,10 @@
 		"settings": "设置",
 		"language": {
 			"title": "语言",
+			"current": "当前语言",
+			"choose": "选择语言",
+			"zhDesc": "简体中文",
+			"enDesc": "英语",
 			"system": "跟随系统",
 			"zh": "简体中文",
 			"en": "English",
