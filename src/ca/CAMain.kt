@@ -958,13 +958,19 @@ private fun caCreateSecurePaste(self: dynamic, api: dynamic): dynamic {
             js("undefined")
         })
         if (!caTruthy(secure)) return js("null")
-        secure.setLayoutParams(caNewLinearParams2(-2, -1))
+        // 系统安全控件内部带 SurfaceView，wrap_content 可能被撑得很大，
+        // 把同一行的 CA / 复制 / × 挤出屏幕。外面套一个固定宽度的容器。
+        val box = caNewFrameLayout()
+        box.setLayoutParams(caNewLinearParams2(caDp(72), -1))
+        secure.setLayoutParams(caNewFrameParams2(-1, -1))
+        box.addView(secure)
+        self.securePasteWrap = box
         self.securePaste = secure
         val index = if (caTruthy(self.clear)) self.bar.indexOfChild(self.clear) else -1
         if (index >= 0) {
-            self.bar.addView(secure, index, caNewLinearParams2(-2, -1))
+            self.bar.addView(box, index)
         } else {
-            self.bar.addView(secure)
+            self.bar.addView(box)
         }
         caGenSecurePasteVisible(self, !caTruthy(api.cmd.getText().length()))
         return secure
@@ -978,9 +984,9 @@ private fun caGenSecurePasteVisible(self: dynamic, visible: Boolean) {
     try {
         if (caTruthy(self.securePaste)) {
             val allowed = !caLooseEq(js("CA").settings.enableSecurePaste, false)
-            self.securePaste.setVisibility(
-                if (visible && allowed) js("G.View.VISIBLE") else js("G.View.GONE")
-            )
+            val v = if (visible && allowed) js("G.View.VISIBLE") else js("G.View.GONE")
+            self.securePaste.setVisibility(v)
+            if (caTruthy(self.securePasteWrap)) self.securePasteWrap.setVisibility(v)
         }
     } catch (e: dynamic) {
         js("erp")(e)
