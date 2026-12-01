@@ -1,6 +1,6 @@
 {
   "name": "ca",
-  "version": "1.2.19",
+  "version": "1.2.20",
   "private": true,
   "workspaces": [
     "cabuildtools"
@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node ./cabuildtools/main.mjs buildRelease",
     "snapshot": "node ./cabuildtools/main.mjs buildSnapshot",
-    "postinstall": "node scripts/check-legacy.mjs",
+    "postinstall": "node scripts/check-legacy.mjs && node scripts/link-extensions.mjs",
     "gradlew": "node ./cabuildtools/cli/gradlew.mjs",
     "help": "node ./cabuildtools/main.mjs help",
     "pack": "node ./cabuildtools/cli/libtool.mjs pack",
@@ -26,6 +26,7 @@
     "publishHotfix": "node ./cabuildtools/main.mjs publishHotfix",
     "publishCLib": "node ./cabuildtools/main.mjs publishCLib",
     "kotlin:js": "node ./scripts/build-kotlin-js.mjs",
-    "pretest": "node ./scripts/build-kotlin-js.mjs"
+    "pretest": "node ./scripts/build-kotlin-js.mjs",
+    "extensions:link": "node scripts/link-extensions.mjs"
   }
 }
