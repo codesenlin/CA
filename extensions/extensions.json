@@ -1,6 +1,6 @@
 {
 	"caaccel": {
-		"path": "extensions/caaccel",
+		"path": "extensions/CAAccel",
 		"status": true
 	},
 	"chelper": {
@@ -8,11 +8,11 @@
 		"status": true
 	},
 	"myagent": {
-		"path": "extensions/myagent",
+		"path": "extensions/MyAgent",
 		"status": false
 	},
 	"pews-api": {
-		"path": "extensions/pews-api",
+		"path": "extensions/PEWS-API",
 		"status": true
 	}
 }

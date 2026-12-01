@@ -12,3 +12,10 @@ nbdist/
 out/
 *.iml
 bin/
+.kotlin/
+classes/
+kotlin/
+reports/
+tmp/
+pews-api.jar
+pews-api.aar

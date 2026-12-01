@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "ca-kotlin"
 
 include(":caaccel")
-project(":caaccel").projectDir = file("extensions/caaccel")
+project(":caaccel").projectDir = file("extensions/CAAccel")

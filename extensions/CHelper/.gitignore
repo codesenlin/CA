@@ -1,0 +1,9 @@
+# 本地编译产物
+libCHelperAndroid.so
+chelper-core.aar
+/arm64-v8a/
+/armeabi-v7a/
+/x86/
+/x86_64/
+/riscv64/
+/chelper-android*/

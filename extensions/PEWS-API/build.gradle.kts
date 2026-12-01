@@ -6,8 +6,8 @@ plugins {
 group = "mcpews"
 version = "1.0.0"
 
-// CA 统一收集扩展产物：build/extensions/pews-api/
-layout.buildDirectory.set(project.layout.projectDirectory.dir("../../build/extensions/pews-api"))
+// 中间产物放 build/intermediates，最终 jar 统一放 build/extensions/PEWS-API。
+layout.buildDirectory.set(project.layout.projectDirectory.dir("../../build/intermediates/PEWS-API"))
 
 repositories {
     mavenCentral()
@@ -41,7 +41,7 @@ dependencies {
 
 tasks.jar {
     archiveFileName.set("pews-api.jar")
-    destinationDirectory.set(project.layout.projectDirectory.dir("../../build/extensions/pews-api"))
+    destinationDirectory.set(project.layout.projectDirectory.dir("../../build/extensions/PEWS-API"))
     manifest {
         attributes["Implementation-Version"] = project.version
     }

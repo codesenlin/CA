@@ -193,7 +193,7 @@ build/android/libCHelperAndroid.so
 所有 ABI 的产物统一收集到：
 
 ```text
-CA/build/extensions/chelper/<abi>/libCHelperAndroid.so
+CA/build/extensions/CHelper/<abi>/libCHelperAndroid.so
 ```
 
 ### 6.3 AAR 构建

@@ -1,7 +1,7 @@
 /**
  * caaccel（加速库）的构建 / 测试 / 基准脚本。
  *
- *   node ./cabuildtools/main.mjs caaccel build   # 构建 build/caaccel.jar
+ *   node ./cabuildtools/main.mjs caaccel build   # 构建 build/extensions/CAAccel/caaccel.jar
  *   node ./cabuildtools/main.mjs caaccel test    # 跑 caaccel/test 下的单测
  *   node ./cabuildtools/main.mjs caaccel bench   # matchString 的 Kotlin/JVM vs Rhino 基准
  *
@@ -40,7 +40,7 @@ function runGradle(task, extraArgs) {
 /** 构建 caaccel.jar：Kotlin/JVM Gradle 模块，不依赖 Android */
 function build(quiet) {
 	runGradle(":caaccel:jar", quiet ? ["-q"] : []);
-	const outJar = path.join(BUILD, "caaccel.jar");
+	const outJar = path.join(BUILD, "extensions", "CAAccel", "caaccel.jar");
 	if (!fs.existsSync(outJar)) fail("没有生成 " + outJar);
 	if (!quiet) console.log("[caaccel] built: " + outJar + " (" + fs.statSync(outJar).size + " 字节)");
 	return { outJar };

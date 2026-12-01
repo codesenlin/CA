@@ -15,14 +15,14 @@ Kotlin stdlib 由 App 本身提供，一般不需要重复声明。
 ## 构建 PEWS jar
 
 ```bash
-cd CA/extensions/pews-api
+cd CA/extensions/PEWS-API
 ./gradlew jar
 ```
 
 产物：
 
 ```text
-CA/build/extensions/pews-api/pews-api.jar
+CA/build/extensions/PEWS-API/pews-api.jar
 ```
 
 ## cadroid 接入
@@ -49,7 +49,7 @@ implementation(libs.java.websocket)
 
 `libs.gson` 和 `libs.java.websocket` 的版本来自
 `cadroid/gradle/libs.versions.toml`，必须和
-`extensions/pews-api/gradle/libs.versions.toml` 保持一致：
+`extensions/PEWS-API/gradle/libs.versions.toml` 保持一致：
 
 ```toml
 gson = "2.15.0"

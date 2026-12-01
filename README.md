@@ -42,7 +42,7 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 - `config/` — 构建配置（版本号、渠道、发布方式等，见下一节）
 - `caclib/` — 作者的 clib 源码（git subtree，**保持原样不要手改**）：在线拓展包源的工程，
   由 `clibspawn` 打包发布，**不参与 App 构建**
-- `extensions/` — 可选扩展：`caaccel` 加速库、`chelper` 解析内核、`myagent` 服务端、`pews-api` 协议库（见 `extensions/README.md`）
+- `extensions/` — 可选扩展：`CAAccel` 加速库、`CHelper` 解析内核、`MyAgent` 服务端、`PEWS-API` 协议库（见 `extensions/README.md`）
 - `docs/` — 开发文档：索引见 [`docs/README.md`](docs/README.md)，包含分支约定、构建配置、
   数据外置与加速方案、`data/` 各文件说明、风味构建、去重/LOADER 清理记录、
   跨语言迁移候选、Kotlin/JS 迁移路线、QuickJS 计划等

@@ -16,7 +16,7 @@ export default function (context, args) {
 			"  npm run caaccel -- <命令>",
 			"  node ./cabuildtools/main.mjs caaccel <命令>",
 			"",
-			"  build   构建 build/caaccel.jar（Kotlin/JVM Gradle 模块）",
+			"  build   构建 build/extensions/CAAccel/caaccel.jar（Kotlin/JVM Gradle 模块）",
 			"  test    跑 caaccel/test 下的单测",
 			"  bench   matchString 的 Java vs Rhino 基准（需要 Rhino 1.9.2 jar）",
 			"",

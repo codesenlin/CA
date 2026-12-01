@@ -7,7 +7,7 @@ CA 的可选扩展统一放在 `extensions/` 下，由 [extensions.json](extensi
 ```json
 {
 	"caaccel": {
-		"path": "extensions/caaccel",
+		"path": "extensions/CAAccel",
 		"status": true
 	}
 }
@@ -24,14 +24,36 @@ CA 的可选扩展统一放在 `extensions/` 下，由 [extensions.json](extensi
 
 | 名称 | 目录 | 用途 |
 | --- | --- | --- |
-| `caaccel` | `extensions/caaccel` | Kotlin/JVM 加速库 |
+| `caaccel` | `extensions/CAAccel` | Kotlin/JVM 加速库 |
 | `chelper` | `extensions/CHelper` | CHelper-Core 解析内核与文档 |
-| `myagent` | `extensions/myagent` | MyAgent WebSocket 服务端 |
-| `pews-api` | `extensions/pews-api` | PEWS-API WebSocket 协议库（jar） |
+| `myagent` | `extensions/MyAgent` | MyAgent WebSocket 服务端 |
+| `pews-api` | `extensions/PEWS-API` | PEWS-API WebSocket 协议库（jar） |
 
 `status: null` 时调用方应回退到内置实现；`status: false` 时目录可以保留，但构建和运行都不应使用。
 
-PEWS-API 是普通 jar，使用方需要按 [MANUAL-DEPS.md](pews-api/MANUAL-DEPS.md) 手动补充 `gson` 和 `Java-WebSocket`。
+PEWS-API 是普通 jar，使用方需要按 [MANUAL-DEPS.md](PEWS-API/MANUAL-DEPS.md) 手动补充 `gson` 和 `Java-WebSocket`。
+
+## npm install 链接
+
+`npm install` 的 `postinstall` 会读取 `extensions.json`，在项目根目录
+`build/` 下按扩展文件夹名创建源码链接：
+
+```text
+build/CAAccel   -> ../extensions/CAAccel
+build/CHelper   -> ../extensions/CHelper
+build/MyAgent   -> ../extensions/MyAgent
+build/PEWS-API  -> ../extensions/PEWS-API
+```
+
+已有的同名符号链接会被替换；非空的真实构建目录不会被删除，只打印警告。
+
+手动重建：
+
+```bash
+npm run extensions:link
+```
+
+`build/` 下的这些链接是生成文件，不纳入版本控制。
 
 ## 构建产物
 
@@ -39,12 +61,13 @@ PEWS-API 是普通 jar，使用方需要按 [MANUAL-DEPS.md](pews-api/MANUAL-DEP
 
 ```text
 build/extensions/
-  ├─ chelper/
+  ├─ CAAccel/caaccel.jar
+  ├─ CHelper/
   │   ├─ arm64-v8a/libCHelperAndroid.so
   │   ├─ armeabi-v7a/libCHelperAndroid.so
   │   ├─ x86/libCHelperAndroid.so
   │   └─ x86_64/libCHelperAndroid.so
-  └─ pews-api/pews-api.jar
+  └─ PEWS-API/pews-api.jar
 ```
 
 这些都和 `build/` 一样不入库，重新构建即可再生。

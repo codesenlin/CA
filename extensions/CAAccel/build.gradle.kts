@@ -9,9 +9,8 @@ repositories {
     mavenCentral()
 }
 
-// 和 CA 其它构建产物一样统一放到仓库根的 build/，
-// 不额外产生 caaccel/build/。
-layout.buildDirectory.set(rootProject.layout.projectDirectory.dir("build/caaccel"))
+// 中间产物放 build/intermediates，最终 jar 统一放 build/extensions/CAAccel。
+layout.buildDirectory.set(rootProject.layout.projectDirectory.dir("build/intermediates/CAAccel"))
 
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8
@@ -59,7 +58,7 @@ configurations.matching { it.name.startsWith("bench") && it.isCanBeResolved }.co
 
 tasks.jar {
     archiveFileName.set("caaccel.jar")
-    destinationDirectory.set(rootProject.layout.projectDirectory.dir("build"))
+    destinationDirectory.set(rootProject.layout.projectDirectory.dir("build/extensions/CAAccel"))
 }
 
 // caaccel 的测试都是带 main 的独立程序，由 caaccelTest 驱动；禁用空的 JUnit test 任务。
