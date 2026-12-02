@@ -20,6 +20,7 @@
 | [json-language-service-migration.md](json-language-service-migration.md) | JSONLanguageService 的 Kotlin 实现与兼容边界 |
 | [data-and-accel.md](data-and-accel.md) | 数据外置、caaccel / QuickJS 加速与实测 |
 | [language-boundaries.md](language-boundaries.md) | cadroid 原生资源与 CA JS 语言包的分工边界 |
+| [startup-performance.md](startup-performance.md) | 冷启动脚本引擎实测、瓶颈与优化路线 |
 
 | [intellisense-selector.md](intellisense-selector.md) | 选择器补全返回值结构 |
 | [ISegment.md](ISegment.md) | ISegment 补全引擎说明 |
