@@ -1915,6 +1915,11 @@ private fun casBuildUserdata(api: dynamic, self: dynamic): dynamic {
                         // 配置已删，readAgreement 归零。这里不能同步等协议：
                         // 设置页还在，弹窗出不来，主线程会卡在 awaitPromise 上。
                         // 先跳过协议完成初始化，再异步弹协议让用户重新同意。
+                        try {
+                            js("ScriptInterface").clearPrivacyConsent()
+                        } catch (e: dynamic) {
+                            js("erp")(e)
+                        }
                         api.suppressAgreement = true
                         try {
                             api.initialize()

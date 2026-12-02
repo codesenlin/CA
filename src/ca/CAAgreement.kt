@@ -728,6 +728,11 @@ private fun caaShowAgreementUi(api: dynamic, callback: dynamic) {
             try {
                 if (caaTruthy(agree.checked)) {
                     api.settings.readAgreement = caaNow()
+                    try {
+                        js("ScriptInterface").initPrivacySdks()
+                    } catch (e: dynamic) {
+                        js("erp")(e)
+                    }
                     popup.exit()
                 } else {
                     js("Common").toast("请先同意使用许可协议与隐私政策")

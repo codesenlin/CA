@@ -1736,18 +1736,13 @@ private fun abCheckNecessaryPermissionsSync() {
 }
 
 private fun abCheckNecessaryPermissions(callback: dynamic) {
-    val group = abEmptyObject()
-    val permissions = abEmptyArray()
-    permissions.push("android.permission.READ_PHONE_STATE")
-    group.permissions = permissions
-    group.explanation = "获取手机识别码（可选）\n\n此权限用于向命令助手作者反馈错误时唯一标识用户"
-    group.mode = 2
-    val groups = abEmptyArray()
-    groups.push(group)
-    abApi.requestPermissionsByGroup(groups, { _flag: dynamic, _success: dynamic, _denied: dynamic, _sync: dynamic ->
-        if (abTruthy(callback)) callback()
-        js("undefined")
-    })
+    // 不主动申请 READ_PHONE_STATE；只提示一次，由用户自行决定是否去系统设置开启。
+    try {
+        js("Common").toast("可选：手机状态权限用于错误反馈标识，可在系统设置中开启")
+    } catch (e: dynamic) {
+        js("erp")(e)
+    }
+    if (abTruthy(callback)) callback()
 }
 
 // ---------------- 通知动作 / TileService ----------------

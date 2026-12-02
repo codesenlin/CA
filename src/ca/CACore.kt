@@ -184,6 +184,13 @@ private fun caInitialize(api: dynamic) {
         // 这种情况由调用方在初始化完成后异步弹协议。
         val pendingAgreement = !caTruthy(api.suppressAgreement) &&
             !caGt(api.settings.readAgreement, caDateParse(js("BuildConfig").licenceUpdate))
+        if (pendingAgreement) {
+            try {
+                js("ScriptInterface").clearPrivacyConsent()
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
+        }
         if (pendingAgreement &&
             js("MapScript").host == "Android" &&
             !caTruthy(js("G").supportFloat)
@@ -196,6 +203,14 @@ private fun caInitialize(api: dynamic) {
         }
         if (pendingAgreement) {
             api.showAgreementSync()
+        }
+        // 已同意过隐私政策才允许初始化采集/广告 SDK；首次同意在协议页里触发。
+        if (!pendingAgreement && caTruthy(api.settings.readAgreement)) {
+            try {
+                js("ScriptInterface").initPrivacySdks()
+            } catch (e: dynamic) {
+                js("erp")(e)
+            }
         }
         api.initializeAfterAgreement()
     } catch (e: dynamic) {
