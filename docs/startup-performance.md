@@ -208,6 +208,11 @@ CA core → Kotlin/JVM → classes.dex
 
 如果目标是“完全不改语言、只优化加载”，再考虑 **E** 或 **D**。
 
+## 方案
+
+- [startup-split-plan.md](startup-split-plan.md)：core/lazy 拆包
+- [startup-dex-plan.md](startup-dex-plan.md)：内置 dex + JS 回退 + 热更新
+
 ## 相关文档
 
 - [kotlin-readme.md](kotlin-readme.md)：Kotlin/JS 工程结构
