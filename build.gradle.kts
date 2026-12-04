@@ -35,8 +35,10 @@ tasks.matching { it.name == "kotlinNpmInstall" }.configureEach {
         val pkg = layout.buildDirectory.file("js/package.json").get().asFile
         if (!pkg.exists()) return@doFirst
         val resolutions = """{
-            "minimatch": "11.0.7",
+            "minimatch": "11.0.8",
             "glob": "14.0.6",
+            "terser": "5.51.3",
+            "ws": "8.23.0",
             "cross-spawn": "7.1.0",
             "engine.io": "6.6.12",
             "http-proxy-middleware": "4.2.2",
