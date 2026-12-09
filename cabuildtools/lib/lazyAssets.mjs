@@ -1,0 +1,68 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * lazy chunk 的 manifest 顺序 —— 唯一来源。
+ *
+ * 顺序即语义：assist 必须 core → dialog → geo → component；settings 必须 core 最先，
+ * 其余页面/覆盖块之间不敏感（页面注册表用 `||` 取或建）。改动这里会同时影响
+ * shellWriteScript（主资源 manifest）与 scripts/device-lazy-suite.sh（真机断言）。
+ */
+export const LAZY_CHUNKS = [
+	"assist-core",
+	"assist-dialog",
+	"assist-geo",
+	"assist-component",
+	"settings-core",
+	"settings-about",
+	"settings-performance",
+	"settings-appearance-intellisense",
+	"settings-userdata-io",
+	"settings-fcs-custom",
+	"settings-paste",
+];
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+export function chunkSourcePath(repoRoot, name) {
+	return path.join(repoRoot, "split", name, name + ".js");
+}
+
+/**
+ * 把 CA/split 里的 11 个 chunk 复制进 cadroid 的 main assets/split，并写主 manifest。
+ *
+ * 缺块不报错（构建早期 chunk 还没编出来），但 manifest 仍登记完整顺序 —— 运行期
+ * 由 cadroid 的 ScriptManager 逐条 try/catch，缺块只会打 "lazy chunk failed"，不会崩。
+ * 返回值里 missing 供调用方打印明确告警。
+ */
+export function syncLazyAssets(options = {}) {
+	const repoRoot = options.repoRoot || REPO_ROOT;
+	const shellPath = options.shellPath;
+	if (!shellPath) throw new Error("syncLazyAssets: 缺少 shellPath");
+	const destRoot = path.join(shellPath, "app/src/main/assets/split");
+	fs.mkdirSync(destRoot, { recursive: true });
+
+	const copied = [];
+	const missing = [];
+	for (const name of LAZY_CHUNKS) {
+		const source = chunkSourcePath(repoRoot, name);
+		if (!fs.existsSync(source)) {
+			missing.push(name);
+			continue;
+		}
+		const dest = path.join(destRoot, name + ".js");
+		fs.copyFileSync(source, dest);
+		copied.push({ name, bytes: fs.statSync(source).size });
+	}
+
+	const manifest = {
+		core: "script.cjs",
+		stdlib: "script-stdlib.js",
+		lazy: LAZY_CHUNKS.map((name) => "split/" + name + ".js"),
+	};
+	const manifestPath = path.join(shellPath, "app/src/main/assets/script.manifest.json");
+	fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+	return { copied, missing, destRoot, manifestPath, manifest };
+}

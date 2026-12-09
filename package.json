@@ -27,6 +27,7 @@
     "publishCLib": "node ./cabuildtools/main.mjs publishCLib",
     "kotlin:js": "node ./scripts/build-kotlin-js.mjs",
     "pretest": "node ./scripts/build-kotlin-js.mjs",
-    "extensions:link": "node scripts/link-extensions.mjs"
+    "extensions:link": "node scripts/link-extensions.mjs",
+    "analyze:modules": "node scripts/analyze-modules.mjs"
   }
 }

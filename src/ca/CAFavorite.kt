@@ -2,7 +2,6 @@
 
 package ca.kotlin.ca
 
-import ca.kotlin.core.*
 
 
 /**
@@ -428,9 +427,9 @@ private fun cafAssistLoad(self: dynamic) {
     }
     self.help.getSettings().setCacheMode(
         if (cafTruthy(js("Updater").isConnected())) {
-            android.webkit.WebSettings.LOAD_DEFAULT
+            js("android.webkit.WebSettings.LOAD_DEFAULT")
         } else {
-            android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK
+            js("android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK")
         }
     )
     if (cafLooseEq(self.htype, 0)) {
@@ -1413,9 +1412,9 @@ private fun cafPerformExit() {
     js("G").ui({
         try {
             js("unload")()
-            if (cafLooseEq(MapScript.host, "AutoJs")) {
+            if (cafLooseEq(js("MapScript").host, "AutoJs")) {
                 js("ctx").finish()
-            } else if (cafLooseEq(MapScript.host, "Android")) {
+            } else if (cafLooseEq(js("MapScript").host, "Android")) {
                 js("ScriptInterface").quit()
             }
         } catch (e: dynamic) {

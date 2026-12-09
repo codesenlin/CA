@@ -1,6 +1,5 @@
 package ca.kotlin.core
 
-import ca.kotlin.ui.installUIHelp
 
 
 /**
@@ -65,11 +64,4 @@ fun installInternal() {
     }
 }
 
-fun main() {
-    installInternal()
-    installEventSender()
-    installMemSaver()
-    installUIHelp()
-    installGlobalUtils()
-    exposePending()
-}
+

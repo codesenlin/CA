@@ -6,26 +6,125 @@ import ca.kotlin.core.*
 /**
  * modules/CA.js 的总装入口。
  *
- * 各组只负责把成员挂到同一个 caApi 上；这里负责顺序、CA.Library/IntelliSense/Assist
- * 三个大子模块的加载，以及最终注册。全部组通过后才允许替换旧 CA.js。
+ * 两组大模块已拆成 lazy chunk（assist ×4、settings ×7，见 docs/integration.md）：
+ * 主包只保留首屏需要的启动组，以及一组不会抛异常的空壳；manifest 里的 chunk
+ * 加载后由 installCaAssistCore / installCaSettingsXxx 覆盖到同一个 CA 对象上。
  */
 private val caApi: dynamic = js("({})")
 
-fun installCA() {
-    // 原 CA.js 末尾的对象字面量属性；先挂好，避免组安装期读到缺失字段。
-    caApi.Library = buildCaLibraryModule()
-    caApi.IntelliSense = buildCaIntelliSenseModule()
-    caApi.Assist = buildCaAssistModule()
+/** lazy chunk 缺失时的保底提示；首屏不依赖它，出错也不能打断启动。 */
+private fun caLazyMissing(feature: dynamic): dynamic {
+    try {
+        js("Common").toast("模块尚未加载：" + feature)
+    } catch (e: dynamic) {
+        // 提示失败也不能影响调用方
+    }
+    return js("undefined")
+}
 
-    installCaCore(caApi)
-    installCaIcon(caApi)
-    installCaMain(caApi)
-    installCaFavorite(caApi)
-    installCaSettings(caApi)
-    installCaLibrary(caApi)
-    installCaIdList(caApi)
-    installCaBatch(caApi)
-    installCaAgreement(caApi)
+/**
+ * CA.Assist 的占位对象。
+ *
+ * assist-* 四个 chunk 加载后，assist-core 会整体替换 CA.Assist；chunk 缺失或安装
+ * 失败时，首屏对 active / show / hide 的读写仍然可用，编辑入口只 toast 不抛异常。
+ * 这里刻意不引用 ca.kotlin.ca.assist：否则主包会把四块实现一起编进来。
+ */
+private fun buildCaAssistStub(): dynamic {
+    val asApi = js("({})")
+    asApi.active = false
+    asApi.show = {
+        asApi.active = true
+        js("undefined")
+    }
+    asApi.hide = {
+        asApi.active = false
+        js("undefined")
+    }
+    asApi.refreshCommand = { js("undefined") }
+    asApi.paramAdapter = { _e: dynamic, _i: dynamic, _a: dynamic -> js("undefined") }
+    asApi.editParam = { _e: dynamic, _c: dynamic, _o: dynamic -> js("undefined") }
+    asApi.editParamDialog = { _s: dynamic, _e: dynamic, _c: dynamic, _o: dynamic ->
+        caLazyMissing("editParamDialog")
+    }
+    asApi.editParamEnum = { _e: dynamic, _c: dynamic, _o: dynamic -> js("undefined") }
+    asApi.editParamJSON = { _e: dynamic, _c: dynamic, _o: dynamic ->
+        caLazyMissing("editParamJSON")
+    }
+    asApi.editParamPosition = { _s: dynamic, _e: dynamic, _c: dynamic, _o: dynamic ->
+        caLazyMissing("editParamPosition")
+    }
+    asApi.editParamSelector = { _s: dynamic, _e: dynamic, _c: dynamic, _o: dynamic ->
+        caLazyMissing("editParamSelector")
+    }
+    asApi.smallVMaker = { _h: dynamic -> js("null") }
+    asApi.smallVBinder = { _h: dynamic, _s: dynamic -> js("undefined") }
+    asApi.getParamType = { _cp: dynamic -> "文本" }
+    asApi.formatPattern = { _cmd: dynamic, _p: dynamic -> "" }
+    asApi.getPatternDescription = { _cmd: dynamic, _p: dynamic -> "" }
+    asApi.chooseCommand = { _cb: dynamic, _o: dynamic -> caLazyMissing("chooseCommand") }
+    asApi.choosePatterns = { _cmd: dynamic, _cb: dynamic, _o: dynamic ->
+        caLazyMissing("choosePatterns")
+    }
+    asApi.editComponent = { _s: dynamic, _e: dynamic, _c: dynamic, _o: dynamic ->
+        caLazyMissing("editComponent")
+    }
+    return asApi
+}
+
+/** settings 的 15 个 API 占位；settings-core chunk 加载后逐个覆盖。 */
+private fun installCaSettingsStub(api: dynamic) {
+    api.showSettings = { caLazyMissing("showSettings") }
+    api.resetGUI = { js("undefined") }
+    api.importSettings = { _f: dynamic -> caLazyMissing("importSettings") }
+    api.exportSettings = { caLazyMissing("exportSettings") }
+    api.manageErrors = { caLazyMissing("manageErrors") }
+    api.listErrors = { caLazyMissing("listErrors") }
+    api.showFCS = { _v: dynamic -> caLazyMissing("showFCS") }
+    api.hideFCS = { caLazyMissing("hideFCS") }
+    api.showCustomExpression = { caLazyMissing("showCustomExpression") }
+    api.showCustomExpEdit = { _cb: dynamic -> caLazyMissing("showCustomExpEdit") }
+    api.isMinecraftTextbox = { _p: dynamic -> false }
+    api.performPaste = { _cmd: dynamic, _warn: dynamic -> caLazyMissing("performPaste") }
+    api.showPaste = { caLazyMissing("showPaste") }
+    api.hidePaste = { caLazyMissing("hidePaste") }
+    api.showPasteDelaySet = { _cb: dynamic -> caLazyMissing("showPasteDelaySet") }
+}
+
+/** 启动组：UI 首屏需要的 CA 基础。 */
+fun installCaStartup(api: dynamic = caApi) {
+    // 大块实现不在主包里：先挂空壳，manifest 的 lazy chunk 加载后覆盖。
+    api.Assist = buildCaAssistStub()
+    installCaSettingsStub(api)
+
+    // 原 CA.js 末尾的对象字面量属性；先挂好，避免组安装期读到缺失字段。
+    api.Library = buildCaLibraryModule()
+    api.IntelliSense = buildCaIntelliSenseModule()
+
+    installCaCore(api)
+    installCaIcon(api)
+    installCaMain(api)
+}
+
+/** 延迟组：首屏之后再由 lazy chunk 安装（Assist / Settings 不在这里）。 */
+fun installCaLazy(api: dynamic = caApi) {
+    installCaFavorite(api)
+    installCaLibrary(api)
+    installCaIdList(api)
+    installCaBatch(api)
+    installCaAgreement(api)
+}
+
+fun installCA() {
+    installCaStartup(caApi)
+    installCaLazy(caApi)
+    // 供后续 lazy chunk 通过 globalThis.CaKotlin.installLazy(CA) 继续安装。
+    val bridge = js("({})")
+    bridge.installLazy = { api: dynamic ->
+        installCaLazy(api)
+        js("undefined")
+    }
+    // Rhino 的脚本全局是 MapScript.global；不能只挂 Kotlin/JS 的 globalThis。
+    js("(typeof MapScript !== 'undefined' ? MapScript.global : globalThis).CaKotlin = bridge")
 
     if (js("typeof MapScript !== 'undefined'")) {
         MapScript.loadModule("CA", caApi)

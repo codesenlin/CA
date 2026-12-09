@@ -25,7 +25,7 @@ export default function (context, args) {
 		if (signers.length) console.log("lineageSigners 已配置但 lineage 文件不存在，回退为单密钥签名: " + lineagePath);
 		signArgs.push("--ks", keystonePath);
 	}
-	// 保证存在 v1(JAR) 签名：API 21~27 只能从 v1 读到证书，脚本异或密钥靠它
+	// 保证存在 v1(JAR) 签名：API 21~27 安装/升级仍依赖 v1
 	signArgs.push("--v1-signing-enabled", "true", unsignedPath);
 	return context.execute("execProcess", {
 		command: jarsignerPath,
