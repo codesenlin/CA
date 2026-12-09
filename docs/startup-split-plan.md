@@ -162,7 +162,7 @@ Kotlin/JS / webpack 需要多入口或 code splitting；不能只是把 `script.
 
 ### 4. 签名 / 热更新
 
-现有 `script.cjs` 有签名、GZIP、hash、热更新校验。
+现有 `script.cjs` 有签名、hash、热更新校验；JS 现在是明文，APK 的 ZIP 负责压缩。
 拆分后必须：
 
 ```text
@@ -297,3 +297,133 @@ webpack 多入口共享模块重复打包
 先加 install 计时 + 首屏调用统计
 再决定 core 边界
 ```
+
+
+## 十、补充：实际体积与快照
+
+实测：
+
+```text
+Internal.kotlin.cjs  约 1.8 MB
+modules/ 全部        约 44 KB
+```
+
+所以拆分对象是 Kotlin/JS bundle，不是 `modules/`。
+
+模块扫描见 [startup-module-inventory.md](startup-module-inventory.md)。
+
+快照单文件可以保持 `main.js` 格式，但内容改成：
+
+```text
+bootstrap
++ 内嵌 chunk 字符串
++ lazy eval 调度
+```
+
+物理上仍是一个 JS 文件，逻辑上分 chunk；dex 路径必须使用真正独立的 chunk 文件。
+
+
+## 十一、拆分口径修正
+
+不再按“首屏/低频”主观分类，改为按包目录常规拆分：
+
+```text
+core / android / json / text / ui / ca / network / game
+```
+
+`bootstrap` 保留为聚合入口。每个 chunk 带 core 运行时依赖，能否成 jar 由 ClassCompiler 实测决定。
+
+
+## 十二、启动核心 bundle 实测
+
+组合：
+
+```text
+core + android + json + text + ui + ca
+```
+
+结果：
+
+```text
+ca-startup-poc.js  1.22 MiB
+jar                ❌ method exceeds 64K
+```
+
+排除 `network` / `game` 后仍然过大，说明大头是：
+
+```text
+ca
+ui
+```
+
+下一步不能只把网络/游戏挪走，必须继续拆 `ca` / `ui`，并解决它们共享 `CA` 对象和 UI 基础 API 的问题。
+
+
+## 十三、真实 lazy chunk 验证
+
+已用 `ca/library` 编出 52.6 KB lazy 包，并通过 manifest 在真机加载：
+
+```text
+CA_LIBRARY_LAZY_OK
+lazy chunk loaded: split/ca-library.js
+```
+
+注意：该 PoC 的 core 仍是完整 `script.cjs`，lazy 包也自带 core，所以还不能算真正的启动拆分；它验证的是“真实 CA chunk 能被 manifest 加载并安装到全局 CA 对象”。
+
+下一步需要把 core 换成不含 CA/UI 大组的启动核心，否则只是重复加载。
+
+
+## 十四、缩减后的启动核心
+
+组合：
+
+```text
+core + android + json + text + ui + ca/base
+```
+
+结果：
+
+```text
+ca-startup2-poc.js  684 KiB
+```
+
+比带完整 ca 的 1.22 MiB 小，但仍远超 64K。
+
+`ui` 的大文件：
+
+```text
+Common.kt          124 KB
+PopupPage.kt        73 KB
+DebugUtils.kt       58 KB
+JSONEdit.kt         45 KB
+NetworkUI.kt        25 KB
+Tutorial.kt         20 KB
+```
+
+下一步要按 UI 文件继续拆：
+
+```text
+启动：G / L / UIHelp / Common / 基础 adapter / PopupWindow
+延迟：DebugUtils / JSONEdit / NetworkUI / Tutorial / Plugins / ConsolePanel / PopupPage / EasterEgg
+```
+
+
+## 十五、UI 拆分与启动子集
+
+`src/ui` 已分为：
+
+```text
+ui/base/    G / L / UIHelp / PWM / PopupWindow / Common
+ui/adapter/ 基础适配器
+ui/extra/   DebugUtils / JSONEdit / NetworkUI / Tutorial
+            Plugins / ConsolePanel / PopupPage / EasterEgg
+```
+
+启动子集：
+
+```text
+core + android + json + text + ui/base + ui/adapter + ca/base
+= 621 KiB
+```
+
+比 684 KiB 又小一点，但仍远超 64K；下一步需要继续压缩 `Common.kt` 和 `AndroidBridge`，或者接受“core 只是 JS 启动、dex 另做”。
