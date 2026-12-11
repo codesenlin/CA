@@ -4,18 +4,6 @@ package ca.kotlin.ca
 
 import ca.kotlin.core.*
 
-internal fun cbBuildBatchPattern(api: dynamic): dynamic {
-    val bp = cbObj()
-    bp.list = cbBuildPatternList(api)
-    bp.synclist = cbBuildPatternSyncList(api)
-    bp.param = cbBuildPatternParam(api)
-    bp.range = cbBuildPatternRange(api)
-    bp.geometric = cbBuildPatternGeometric(api)
-    bp.link = cbBuildPatternLink(api)
-    bp.expr = cbBuildPatternExpr(api)
-    return bp
-}
-
 // ---------------- 参数表 helper ----------------
 
 internal fun cbCreateParamTable(table: dynamic): dynamic {
@@ -184,16 +172,151 @@ internal fun cbShowActionsClick(l: dynamic, popup: dynamic, pos: dynamic): dynam
     return js("undefined")
 }
 
-// ---------------- 安装 ----------------
+internal fun cbBatchDefaultContent(api: dynamic, self: dynamic): dynamic {
+    if (cbTruthy(self.content_default)) return self.content_default
+    val menu = cbArray()
 
-fun installCaBatch(api: dynamic) {
-    api.SpecialTips = cbBuildSpecialTips()
-    api.getTip = { cbGetTip(api) }
-    api.showBatchBuilder = cbMakeSelf2Js { self: dynamic, text: dynamic, reset: dynamic ->
-        cbShowBatchBuilder(api, self, text, reset)
+    val addItem = cbObj()
+    addItem.text = "添加/粘贴变量……"
+    addItem.onclick = {
+        self.makeVariable({ variable: dynamic ->
+            self.insertVariable(variable, true)
+            js("undefined")
+        })
         js("undefined")
     }
-    api.BatchPattern = cbBuildBatchPattern(api)
+    menu.push(addItem)
+
+    val chooseItem = cbObj()
+    chooseItem.text = "选择变量……"
+    chooseItem.onclick = {
+        self.chooseVariable({ o: dynamic ->
+            self.selectLink(o.span)
+            self.showVariableMenu(o)
+            js("undefined")
+        })
+        js("undefined")
+    }
+    menu.push(chooseItem)
+
+    val previewItem = cbObj()
+    previewItem.text = "预览"
+    previewItem.onclick = {
+        if (!cbTruthy(self.edit.length())) {
+            js("Common").toast("模板为空")
+        } else {
+            js("Common").showTextDialog(cbJoin(self.export(), "\n"))
+        }
+        js("undefined")
+    }
+    menu.push(previewItem)
+
+    val historyItem = cbObj()
+    historyItem.text = "保存至历史"
+    historyItem.onclick = {
+        if (!cbTruthy(self.edit.length())) {
+            js("Common").toast("模板为空")
+            js("undefined")
+        } else {
+            cbForEach(self.export(), { e: dynamic ->
+                if (cbTruthy(cbLength(e))) api.addHistory(e)
+                js("undefined")
+            })
+            if (cbTruthy(api.history)) api.showHistory()
+            self.popup.exit()
+            js("Common").toast("已保存至历史")
+            js("undefined")
+        }
+    }
+    menu.push(historyItem)
+
+    val fileItem = cbObj()
+    fileItem.text = "保存至函数文件"
+    fileItem.onclick = {
+        if (!cbTruthy(self.edit.length())) {
+            js("Common").toast("模板为空")
+            js("undefined")
+        } else {
+            self.addExp()
+            val opts = cbObj()
+            opts.mimeType = "text/plain"
+            opts.hint = "generated.mcfunction"
+            opts.export = { uri: dynamic ->
+                try {
+                    js("ExternalStorage").writeFileContent(
+                        uri,
+                        cbAdd(
+                            cbAdd("# This file is spawned by CA\n# Template: ", self.flatten()),
+                            cbAdd("\n\n", cbJoin(self.export(), "\n"))
+                        )
+                    )
+                    js("Common").toast("函数文件已保存")
+                } catch (e: dynamic) {
+                    js("Common").toast(cbAdd("保存函数文件失败\n", e))
+                }
+                js("undefined")
+            }
+            js("ExternalStorage").showExportActions(opts)
+            js("undefined")
+        }
+    }
+    menu.push(fileItem)
+
+    val favItem = cbObj()
+    favItem.text = "收藏模板"
+    favItem.onclick = {
+        if (!cbTruthy(self.edit.length())) {
+            js("Common").toast("模板为空")
+            js("undefined")
+        } else {
+            val cmd = self.flatten()
+            val data = cbObj()
+            data.value = cmd
+            data.source = "batch"
+            val opts = cbObj()
+            opts.mode = 0
+            opts.data = data
+            opts.callback = cbThis0Js { dlg: dynamic ->
+                dlg.folder.children.push(dlg.data)
+                js("Common").toast("模板已收藏")
+                self.addExp()
+                js("undefined")
+            }
+            opts.onDismiss = {
+                if (cbTruthy(api.history)) api.showHistory()
+                js("undefined")
+            }
+            api.showFavEditDialog(opts)
+            js("undefined")
+        }
+    }
+    menu.push(favItem)
+
+    val clearItem = cbObj()
+    clearItem.text = "清空并关闭"
+    clearItem.onclick = {
+        self.edit.setText("")
+        self.popup.exit()
+        js("undefined")
+    }
+    menu.push(clearItem)
+
+    val view = self.buildMenuView(menu)
+    self.content_default = view
+    js("PWM").registerResetFlag(self, "content_default")
+    return view
+}
+
+// ---------------- 安装 ----------------
+
+/**
+ * batch-core lazy chunk 的安装入口：提示、参数表、插件菜单/表达式、showActions。
+ * showBatchBuilder / BatchPattern 分别由 batch-builder / batch-pattern 块安装，
+ * 避免同一 API 被多个块覆盖；三块都缺失时 CA.kt 的 stub 生效。
+ */
+fun installCaBatchCore(api: dynamic) {
+    api.SpecialTips = cbBuildSpecialTips()
+    api.getTip = { cbGetTip(api) }
     api.createParamTable = { table: dynamic -> cbCreateParamTable(table) }
     api.createParamRow = { text: dynamic, view: dynamic -> cbCreateParamRow(text, view) }
     api.createParamTextbox = { o: dynamic -> cbCreateParamTextbox(o) }
@@ -203,6 +326,12 @@ fun installCaBatch(api: dynamic) {
             text: dynamic,
             hint: dynamic ->
         cbCreateVariableSelector(api, onChange, wrapped, text, hint)
+    }
+    // 内部接缝：batch-builder 的 getDefaultContent 需要默认内容菜单，
+    // 但 builder 块 64 KiB 放不下，因此菜单实现在这里，由 core 块安装。
+    // 下划线前缀表示非公开 API，不参与 installCaBatch 的原有键集合。
+    api.__batchDefaultContent = { api2: dynamic, self2: dynamic ->
+        cbBatchDefaultContent(api2, self2)
     }
     api.PluginMenu = js("[]")
     api.PluginExpression = js("[]")

@@ -6,6 +6,9 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 ## 0. 结果速览
 
 | 项目 | 结果 |
+
+> **2026-12-11 更新**：manifest 已扩到 **18 块**。`favorite` 拆成 `favorite-core`（51.5 KiB）与 `favorite-fav`（34.6 KiB），均带 jar；`idlist` 59.4 KiB + jar；`agreement` 37.3 KiB + jar；`batch`（105.5 KiB，原先只能 JS lazy）已拆成 `batch-core`（31.6 KiB）/ `batch-pattern`（44.2 KiB）/ `batch-builder`（58.5 KiB），三块均带 jar，详见第 8 节。
+> 以下 11 块段落是上一轮记录，块数以 `cabuildtools/lib/lazyAssets.mjs` 为准。
 |---|---|
 | `src/ca/CA.kt` | Assist / Settings 改为稳定 stub；启动装配不再引用 `buildCaAssistModule` / `installCaSettings` |
 | 主包 DCE | `ca-kotlin.cjs` 1,815,368 → **1,667,942 B（−147,426 B，−8.1%）**；`script.cjs` 3,850,930 → **3,636,731 B（−214,199 B，−5.6%）** |
@@ -191,3 +194,151 @@ stdlib，再重建 chunk，顺序反了会出现静默错绑（`docs/lazy-build-
 | R5 | APK 体积测量受增量缓存影响 | 22:09 的一次 package 得到 21.44 MB，clean asset/package 后为 20.76 MB；本文采用 clean 数值，主包体积以 `ca-kotlin.cjs` 为准 |
 | R6 | chunk 与 stdlib 绑定 | 主包任何源码改动都可能改 stdlib 导出表，必须重跑第 2/3 步；本轮已用 hash 对比确认稳定 |
 | R7 | `build-lazy-all.mjs` 的 `--sync` 需要 cadroid 可解析 | 依赖 `config/shell.json` 的自动探测；CI 上需设 `CADROID`/目录约定 |
+
+## 8. batch 三块拆分（2026-12-11，manifest 16 → 18 块）
+
+`batch` 原来是单块 JS-only lazy（`split/batch/batch.js` 108,063 B，105.5 KiB）。超过 64 KiB
+后 Rhino 的 `ClassCompiler` 会失败：它把整段脚本源当作一个 UTF-8 常量写进 class 的常量池，
+而常量池单项上限是 65,535 字节，超了就是 `java.lang.IllegalArgumentException: Too big string`。
+所以「能 jar」和「≤64 KiB」是同一条硬线。本轮按 API/依赖把 batch 拆成三块，全部带 jar。
+
+### 8.1 拆分结构
+
+源码仍放在 `src/ca/batch/`，改为「共享层 + 三块各自的部分」：
+
+| 文件 | 内容 | 编进哪块 |
+|---|---|---|
+| `CABatchCommon.kt` | JS 语义 helper + Android UI helper（原 `CABatchCore.kt` 前半） | 三块各一份 |
+| `CABatchCore.kt` | `SpecialTips` / `getTip` | batch-core |
+| `CABatchUi.kt` | 参数表（`createParam*`）、变量选择器、`showActions`、默认内容菜单、安装入口 | batch-core |
+| `CABatchPattern.kt` | 7 种 `BatchPattern` + `cbBuildBatchPattern` + 安装入口 | batch-pattern |
+| `CABatchBuilder.kt` | `showBatchBuilder` / `initBatchBuilder` / 变量与导出实现 + 安装入口 | batch-builder |
+
+`CABatchCommon.kt` 与 settings 的 common 层同构：每块各编一份，不注册到 CA，跨块只通过
+CA 上的成员协作；Kotlin/JS 的 DCE 会把本块用不到的 helper 去掉（实测 builder 块 86 个
+helper 属性只留下 61 个）。
+
+| chunk | 源码（staging） | UMD | jar | install 入口 | 接管的 API |
+|---|---|---:|---:|---|---|
+| `batch-core` | Common + Core + Ui | 32,401 B（31.6 KiB） | 178,907 B / 231 class | `installCaBatchCore` | `SpecialTips` `getTip` `createParamTable` `createParamRow` `createParamTextbox` `createVariableSelector` `PluginMenu` `PluginExpression` `showActions` |
+| `batch-pattern` | Common + Pattern | 45,287 B（44.2 KiB） | 226,399 B / 289 class | `installCaBatchPattern` | `BatchPattern` |
+| `batch-builder` | Common + Builder | 59,901 B（58.5 KiB） | 276,362 B / 345 class | `installCaBatchBuilder` | `showBatchBuilder` |
+
+依赖方向与加载顺序：
+
+```text
+Common（各块私有）
+  ├── batch-core：SpecialTips / getTip / 参数表 / showActions
+  ├── batch-pattern：BatchPattern            ← 先加载
+  └── batch-builder：showBatchBuilder        ← 后加载，init 时读 api.BatchPattern
+```
+
+- pattern 块不依赖 builder；builder 只在**运行期**（`initBatchBuilder`/`unflatten`）读
+  `api.BatchPattern`，编译期三块互不引用。
+- `LAZY_CHUNKS` 里固定为 `batch-core → batch-pattern → batch-builder`：保证
+  `showBatchBuilder` 出现时 `BatchPattern` 已是真实类型表；三块都排在 `agreement` 之前，
+  agreement 继续最后覆盖 `showActions`，与拆分前的覆盖顺序一致。
+- 每个 API 只由一块安装（上表互不重叠）；`CA.kt` 的 `installCaBatchStub()` 仍是缺块降级，
+  缺哪块就保留哪几个 stub。
+- 第一次拆出的 builder 块是 65,900 B，仍超线。把默认内容菜单
+  `cbBatchDefaultContent`（4,139 B 源码）挪到 `batch-core`，builder 侧改为
+  `self.getDefaultContent` 里惰性读 `api.__batchDefaultContent`，缺 core 时退回空菜单
+  （`self.buildMenuView(cbArray())`）。`__batchDefaultContent` 是下划线开头的内部接缝，
+  不参与旧 `installCaBatch` 的 11 个公开键。
+
+**总装语义**：三个 installer 按序执行后的 API 集合与拆分前的 `installCaBatch(api)` 等价
+（11 个公开键 + 1 个内部接缝）。本地用 Node vm 按 manifest 顺序载入三块 UMD 校验：
+
+```text
+PASS 11 个公开键齐全；CA 键数 = 11 + 1（__batchDefaultContent）
+PASS 没有跨块重复覆盖
+PASS showBatchBuilder / showActions 的 name=self、arity=2 与旧块一致
+PASS BatchPattern 7 种类型（expr,geometric,link,list,param,range,synclist）
+PASS 默认内容菜单 7 项 + buildMenuView 可执行
+```
+
+### 8.2 构建结果
+
+`node scripts/build-lazy-all.mjs --skip-assist --skip-settings --skip-extra`（只重建三块 batch，
+再校验并同步 18 块）：
+
+```text
+batch-core      32401   31.6 KiB  174.7 KiB  OK
+batch-pattern   45287   44.2 KiB  221.1 KiB  OK
+batch-builder   59901   58.5 KiB  269.9 KiB  OK
+18/18 通过；UMD 合计 670839 B（655.1 KiB）；jar 合计 3.05 MB
+sync 18/18 chunk -> cadroid/app/src/main/assets/split
+```
+
+- 三块 UMD 合计 137,589 B（134.4 KiB），比旧单块多 29,526 B（+27.3%）——每块各带一份
+  common 和各自的 UMD 运行时，换来三块都能 ClassCompiler → jar。
+- 最大块 `batch-builder` 58.5 KiB，距 64 KiB 硬线还有 5.5 KiB 余量；以后再加功能先看这块。
+- staging 目录由 `build-lazy-all.mjs` 生成：`build/lazy-umd/batch-src/<chunk>/`
+  （`CABatchCommon.kt` + 本块文件摊平），不要再对 `src/ca/batch` 整目录直接跑
+  `build-lazy-umd.mjs`（会把三块文件和三个 installer 一起编进来）。
+
+### 8.3 主构建
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+export ANDROID_HOME=/home/forest/Android/Sdk
+node ./cabuildtools/main.mjs shellBuildDebug
+```
+
+结果：`Success shellBuildDebug in 175.38s`（`build/logs/batch-split-mainbuild.log`）。
+
+| 产物 | 大小 |
+|---|---:|
+| `build/outputs/kotlin-js/ca-kotlin.cjs` | 1,489,614 B |
+| `cadroid/app/src/main/assets/script.cjs` | 3,372,102 B |
+| `build/outputs/debugApk/app-debug.apk` | 21,345,758 B |
+
+- 日志 `script manifest: …/script.manifest.json (lazy=18)`；APK 里 `assets/script.manifest.json`
+  的 `lazy` 顺序与 `LAZY_CHUNKS` 一致（batch 三项在 idlist 与 agreement 之间）。
+- 主包 DCE 生效：`ca-kotlin.cjs` / `script.cjs` 里搜不到 batch 实现特征串
+  （`添加/粘贴变量`、`保存至函数文件`、`cbBuildPatternGeometric`、`installCaBatchCore` 均为 0），
+  主包只保留 `CA.kt` 的 stub。旧 `assets/split/batch.js` 已从 cadroid assets 清掉。
+
+### 8.4 真机验证
+
+```bash
+scripts/device-lazy-suite.sh --serial adb-7b58edb0-alm03g._adb-tls-connect._tcp
+```
+
+PERM10 / Android 14 冷启动，退出码 0：
+
+```text
+I Script: lazy chunk loaded: split/batch-core.js
+I Script: lazy chunk loaded: split/batch-pattern.js
+I Script: lazy chunk loaded: split/batch-builder.js
+[ OK ] 18 块 lazy chunk 全部加载：assist-core … idlist batch-core batch-pattern batch-builder agreement
+```
+
+`lazy chunk loaded` 18 条、`lazy chunk failed` 0 条、无 `FATAL EXCEPTION`。日志
+`build/logs/device-lazy-suite-20261211-192119.log`，截图
+`build/logs/device-lazy-suite-start-20261211-192119.png`。三块的 UMD main 都执行成功（install
+抛错会被 ScriptManager 记成 `lazy chunk failed`，不会出现 loaded）。
+
+### 8.5 复现
+
+```bash
+# 1) 只重建 batch 三块 + 校验/同步 18 块（也可不带 --skip-* 全量构建）
+node scripts/build-lazy-all.mjs --skip-assist --skip-settings --skip-extra
+
+# 2) 主构建（把 18 块同步进 cadroid assets 并打 APK）
+node ./cabuildtools/main.mjs shellBuildDebug
+
+# 3) 真机 18 块冒烟
+scripts/device-lazy-suite.sh --no-build --serial <设备>
+```
+
+### 8.6 风险
+
+| # | 风险 | 说明 |
+|---|---|---|
+| B1 | 「能 jar」的实际上限是 65,535 B，不是 65,536 B | ClassCompiler 把整段源写成常量池 UTF-8 项；UMD 正好 64 KiB 也会 `Too big string`。builder 块已留 5.5 KiB 余量，别再往它塞代码 |
+| B2 | 内部接缝 `__batchDefaultContent` 出现在 CA 上 | 下划线前缀、非公开 API；缺 `batch-core` 时 builder 退回空菜单，功能降级但不崩。若以后要清理，需把菜单实现移回 builder 并重新平衡三块体积 |
+| B3 | lazy 资产总量变大 | 三块合计 134.4 KiB，比旧单块多 27.3%（common 复制三份）；APK 里只多约 30 KiB，换到三块都能 jar/dex |
+| B4 | 构建入口不再是整目录 | 手工构建必须用 `build-lazy-all.mjs` 的 staging；直接对 `src/ca/batch` 跑 `build-lazy-umd.mjs` 会把三块 installer 都编进同一块 |
+| B5 | 旧 `installCaBatch` 已移除 | 仓库内没有其它调用方；外部脚本若引用该名字需改为三个 partial installer。`split/batch/` 下旧 JS-only 产物是历史残留，未提交 |
+| B6 | 缺块组合未逐个真机验证 | 本地 Node vm 只验证了「三块齐全」的安装集；真机只验证了 18 块齐全的冷启动，没有逐块去掉做 UI 降级测试（缺 core 时 builder 退回空菜单只在代码层保证） |

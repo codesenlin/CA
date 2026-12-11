@@ -6,8 +6,11 @@ import { fileURLToPath } from "node:url";
  * lazy chunk 的 manifest 顺序 —— 唯一来源。
  *
  * 顺序即语义：assist 必须 core → dialog → geo → component；settings 必须 core 最先，
- * 其余页面/覆盖块之间不敏感（页面注册表用 `||` 取或建）。改动这里会同时影响
- * shellWriteScript（主资源 manifest）与 scripts/device-lazy-suite.sh（真机断言）。
+ * 其余页面/覆盖块之间不敏感（页面注册表用 `||` 取或建）。batch 三块对应原
+ * installCaBatch 的三段总装：core（提示/参数表/showActions）→ pattern（BatchPattern）
+ * → builder（showBatchBuilder，运行期读 BatchPattern），且都在 agreement 之前。
+ * 改动这里会同时影响 shellWriteScript（主资源 manifest）与
+ * scripts/device-lazy-suite.sh（真机断言）。
  */
 export const LAZY_CHUNKS = [
 	"assist-core",
@@ -21,6 +24,13 @@ export const LAZY_CHUNKS = [
 	"settings-userdata-io",
 	"settings-fcs-custom",
 	"settings-paste",
+	"favorite-core",
+	"favorite-fav",
+	"idlist",
+	"batch-core",
+	"batch-pattern",
+	"batch-builder",
+	"agreement",
 ];
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -30,7 +40,7 @@ export function chunkSourcePath(repoRoot, name) {
 }
 
 /**
- * 把 CA/split 里的 11 个 chunk 复制进 cadroid 的 main assets/split，并写主 manifest。
+ * 把 CA/split 里 LAZY_CHUNKS 登记的全部 chunk 复制进 cadroid 的 main assets/split，并写主 manifest。
  *
  * 缺块不报错（构建早期 chunk 还没编出来），但 manifest 仍登记完整顺序 —— 运行期
  * 由 cadroid 的 ScriptManager 逐条 try/catch，缺块只会打 "lazy chunk failed"，不会崩。
@@ -42,6 +52,11 @@ export function syncLazyAssets(options = {}) {
 	if (!shellPath) throw new Error("syncLazyAssets: 缺少 shellPath");
 	const destRoot = path.join(shellPath, "app/src/main/assets/split");
 	fs.mkdirSync(destRoot, { recursive: true });
+	// 清掉上一轮 manifest 里存在、这一轮已删除/改名的旧 chunk，避免 APK 里残留。
+	const keep = new Set(LAZY_CHUNKS.map((name) => name + ".js"));
+	for (const file of fs.readdirSync(destRoot)) {
+		if (file.endsWith(".js") && !keep.has(file)) fs.rmSync(path.join(destRoot, file), { force: true });
+	}
 
 	const copied = [];
 	const missing = [];

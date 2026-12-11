@@ -1780,7 +1780,7 @@ private fun iiMatchParamCommand(api: dynamic, ps: dynamic): dynamic {
     val t = api.procCmd(ps)
     if (!iiTruthy(t)) return iiDescription("不是合法的命令格式")
     val t2 = t.prompt[0]
-    val t3 = iiIndexOf(t2.toString(), "\n")
+    val t3 = iiIndexOf(iiString(t2), "\n")
 
     val r = iiObject()
     r.length = if (iiLt(t.mode, 0)) -1 else iiLength(t.source)
@@ -1820,7 +1820,7 @@ private fun iiMatchParamSubcommand(api: dynamic, cp: dynamic, ps: dynamic): dyna
     api.procParams(t)
 
     val t2 = t.prompt[0]
-    val t3 = iiIndexOf(t2.toString(), "\n")
+    val t3 = iiIndexOf(iiString(t2), "\n")
     val r = iiObject()
     r.length = if (iiLt(t.mode, 0)) -1 else iiLength(ps)
     r.input = t.input

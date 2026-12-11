@@ -1130,7 +1130,7 @@ private fun caLibraryShowInfo(api: dynamic, tag: dynamic) {
         s.push(caAdd("更新状态 : ", stateStr))
     }
     if (!caTruthy(tag.data.disabled) && !caTruthy(tag.data.hasError) && caTruthy(tag.data.stat)) {
-        s.push("", tag.data.stat.toString())
+        s.push("", caString(tag.data.stat))
     }
     js("Common").showTextDialog(s.join("\n"))
 }

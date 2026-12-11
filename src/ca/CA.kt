@@ -90,11 +90,85 @@ private fun installCaSettingsStub(api: dynamic) {
     api.showPasteDelaySet = { _cb: dynamic -> caLazyMissing("showPasteDelaySet") }
 }
 
+/** favorite 的 API 占位；lazy 加载后由 installCaFavorite 覆盖。 */
+private fun installCaFavoriteStub(api: dynamic) {
+    api.showFavEditDialog = { _s: dynamic, _o: dynamic -> caLazyMissing("showFavEditDialog") }
+    api.showAssist = { _s: dynamic -> caLazyMissing("showAssist") }
+    api.hideAssist = { js("undefined") }
+    api.showHistoryEdit = { _s: dynamic, _p: dynamic, _cb: dynamic ->
+        caLazyMissing("showHistoryEdit")
+    }
+    api.showFavoriteEdit = { _s: dynamic, _d: dynamic, _cb: dynamic ->
+        caLazyMissing("showFavoriteEdit")
+    }
+    api.performExit = {
+        try {
+            js("ScriptInterface").quit()
+        } catch (e: dynamic) {
+            js("erp")(e)
+        }
+        js("undefined")
+    }
+}
+
+/** idlist 的 API 占位；lazy 加载后由 installCaIdList 覆盖。 */
+private fun installCaIdListStub(api: dynamic) {
+    api.checkFeatures = { js("undefined") }
+    api.hasFeature = { _f: dynamic -> false }
+    api.Features = js("({})")
+    api.drawQRCode = { _b: dynamic, _c: dynamic, _d: dynamic -> js("undefined") }
+    api.showDonateDialog = { _s: dynamic, _d: dynamic -> js("undefined") }
+    api.chooseIDList = { _cb: dynamic -> js("undefined") }
+    api.buildIDList = { list: dynamic -> list }
+    api.idListCachePath = { "" }
+    api.idListCacheKey = { _n: dynamic -> "" }
+    api.loadIDListDiskCache = { _k: dynamic -> js("null") }
+    api.saveIDListDiskCache = { _k: dynamic, _b: dynamic -> js("undefined") }
+    api.prewarmIDList = { js("undefined") }
+    api.filterIDList = { texts: dynamic, _s: dynamic -> texts }
+    api.showIDList = { _s: dynamic, _l: dynamic, _cb: dynamic -> js("undefined") }
+    api.SpecialTips = js("[]")
+    api.getTip = { "" }
+}
+
+/**
+ * batch 的 API 占位；lazy 加载后由 batch-core（SpecialTips/getTip/参数表/showActions）、
+ * batch-pattern（BatchPattern）、batch-builder（showBatchBuilder）三块分别覆盖。
+ */
+private fun installCaBatchStub(api: dynamic) {
+    api.SpecialTips = js("[]")
+    api.getTip = { "" }
+    api.showBatchBuilder = { _s: dynamic, _t: dynamic, _r: dynamic -> caLazyMissing("showBatchBuilder") }
+    api.BatchPattern = js("({})")
+    api.createParamTable = { t: dynamic -> t }
+    api.createParamRow = { _t: dynamic, v: dynamic -> v }
+    api.createParamTextbox = { o: dynamic -> o }
+    api.createVariableSelector = { _o: dynamic, _w: dynamic, _t: dynamic, _h: dynamic -> js("null") }
+    api.PluginMenu = js("[]")
+    api.PluginExpression = js("[]")
+    api.showActions = { _s: dynamic, _a: dynamic, _d: dynamic -> caLazyMissing("showActions") }
+}
+
+/** agreement 的 API 占位；lazy 加载后由 installCaAgreement 覆盖。 */
+private fun installCaAgreementStub(api: dynamic) {
+    api.showActions = { _s: dynamic, _a: dynamic, _d: dynamic -> caLazyMissing("showActions") }
+    api.showActionEdit = { _s: dynamic, _a: dynamic, _cb: dynamic, _da: dynamic ->
+        caLazyMissing("showActionEdit")
+    }
+    api.Actions = js("[]")
+    api.showAgreement = { _cb: dynamic -> caLazyMissing("showAgreement") }
+    api.showAgreementSync = { caLazyMissing("showAgreementSync") }
+}
+
 /** 启动组：UI 首屏需要的 CA 基础。 */
 fun installCaStartup(api: dynamic = caApi) {
     // 大块实现不在主包里：先挂空壳，manifest 的 lazy chunk 加载后覆盖。
     api.Assist = buildCaAssistStub()
     installCaSettingsStub(api)
+    installCaFavoriteStub(api)
+    installCaIdListStub(api)
+    installCaBatchStub(api)
+    installCaAgreementStub(api)
 
     // 原 CA.js 末尾的对象字面量属性；先挂好，避免组安装期读到缺失字段。
     api.Library = buildCaLibraryModule()
@@ -107,11 +181,7 @@ fun installCaStartup(api: dynamic = caApi) {
 
 /** 延迟组：首屏之后再由 lazy chunk 安装（Assist / Settings 不在这里）。 */
 fun installCaLazy(api: dynamic = caApi) {
-    installCaFavorite(api)
     installCaLibrary(api)
-    installCaIdList(api)
-    installCaBatch(api)
-    installCaAgreement(api)
 }
 
 fun installCA() {

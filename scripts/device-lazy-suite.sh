@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# device-lazy-suite.sh —— CA 11 块 lazy chunk 真机冷启动冒烟
+# device-lazy-suite.sh —— CA lazy chunk 真机冷启动冒烟
 #
 # 与 device-lazy-test.sh（单 chunk）互补：本脚本直接验证主资源里的
-# assets/script.manifest.json 与 assets/split/<11 块>.js，不会注入 debug 覆盖层；
+# assets/script.manifest.json 与 assets/split/<全部块>.js，不会注入 debug 覆盖层；
 # 如果发现上次测试留下的 debug manifest，会先改名备份，避免它盖住主 manifest。
 #
 # 用法：
@@ -12,11 +12,11 @@
 # 选项：
 #   --no-build        跳过 shellBuildDebug，直接用现有 APK（仍会校验 APK 内容）
 #   --serial <设备>   指定 adb 序列号；默认只接受一台在线设备
-#   --timeout <秒>    等待 11 块加载完成的超时，默认 180，最小 30
+#   --timeout <秒>    等待全部块加载完成的超时，默认 180，最小 30
 #   --keep-debug      不处理 cadroid/app/src/debug/assets/script.manifest.json
 #   -h, --help        显示帮助
 #
-# 退出码：0 全部 11 块加载成功且无崩溃；1 本地/构建/APK 校验问题；2 无设备或安装失败；
+# 退出码：0 全部块加载成功且无崩溃；1 本地/构建/APK 校验问题；2 无设备或安装失败；
 #         3 设备侧 lazy 失败/超时/崩溃。
 #
 # 约束：不改 cadroid 的 gradle 文件；不做 git 操作；日志写到 CA/build/logs/。
@@ -79,7 +79,7 @@ SHOT="$LOG_DIR/device-lazy-suite-start-$STAMP.png"
 
 # ---------- chunk 顺序：唯一来源 lazyAssets.mjs ----------
 mapfile -t CHUNKS < <(node -e "import('$CA_DIR/cabuildtools/lib/lazyAssets.mjs').then(m=>console.log(m.LAZY_CHUNKS.join('\n')))")
-[[ ${#CHUNKS[@]} -eq 11 ]] || die "chunk 清单异常（${#CHUNKS[@]} 个）"
+[[ ${#CHUNKS[@]} -ge 1 ]] || die "chunk 清单为空"
 
 # ---------- 设备 ----------
 mapfile -t DEVICES < <("$ADB" devices | awk 'NR>1 && $2=="device" {print $1}')
@@ -130,7 +130,7 @@ if (JSON.stringify(got) !== JSON.stringify(want)) {
 for c in "${CHUNKS[@]}"; do
 	grep -qxF "assets/split/$c.js" "$LOG_DIR/apk-listing-$STAMP.txt" || die "APK 缺少 assets/split/$c.js"
 done
-ok "APK manifest 与 11 个 assets 校验通过"
+ok "APK manifest 与 ${#CHUNKS[@]} 个 assets 校验通过"
 
 # ---------- 安装 / 冷启动 ----------
 info "安装 APK: $APK"
@@ -166,7 +166,7 @@ logcat_since_start() {
 	rm -f "$LOGCAT_LOG.tmp2"
 }
 
-info "等待 11 块 lazy chunk（最多 ${WAIT_TIMEOUT}s）…"
+info "等待 ${#CHUNKS[@]} 块 lazy chunk（最多 ${WAIT_TIMEOUT}s）…"
 status="timeout"
 for (( i = 0; i < WAIT_TIMEOUT; i += 2 )); do
 	sleep 2
@@ -223,7 +223,7 @@ case "$status" in
 esac
 
 if [[ "$status" == "loaded" ]]; then
-	ok "11 块 lazy chunk 全部加载：$(printf '%s ' "${CHUNKS[@]}")"
+	ok "${#CHUNKS[@]} 块 lazy chunk 全部加载：$(printf '%s ' "${CHUNKS[@]}")"
 	ok "日志: $LOGCAT_LOG"
 	exit 0
 fi

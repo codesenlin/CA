@@ -816,8 +816,9 @@ function buildJar(opts, workDir, artifactDir, jsPath, name) {
   ensureDir(helperDir);
   const javaFile = path.join(helperDir, 'RhinoJar.java');
   const classFile = path.join(helperDir, 'RhinoJar.class');
-  if (writeIfChanged(javaFile, RHINO_HELPER_JAVA) || !fs.existsSync(classFile)) {
-    const comp = spawnSync(javac, ['-cp', rhinoJar, '-d', helperDir, javaFile], { encoding: 'utf8' });
+  // 总是重编，避免复用旧 JDK 生成的 RhinoJar.class（运行 java 可能是 JBR 17）。
+    if (writeIfChanged(javaFile, RHINO_HELPER_JAVA) || true) {
+    const comp = spawnSync(javac, ['--release', '17', '-cp', rhinoJar, '-d', helperDir, javaFile], { encoding: 'utf8' });
     if (comp.status !== 0) {
       die(`编译 RhinoJar.java 失败：\n${(comp.stderr || comp.stdout || '').trim()}`, 1);
     }

@@ -61,6 +61,14 @@ private fun caIdGt(a: dynamic, b: dynamic): Boolean = caIdGtJs(a, b)
 private val caIdGeJs: dynamic = js("function (a, b) { return a >= b; }")
 private fun caIdGe(a: dynamic, b: dynamic): Boolean = caIdGeJs(a, b)
 
+private val caIdStringHashJs: dynamic = js(
+    "function (s) {" +
+        " s = String(s); var h = 0;" +
+        " for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;" +
+        " return h;" +
+        "}"
+)
+
 private val caIdAddJs: dynamic = js("function (a, b) { return a + b; }")
 private fun caIdAdd(a: dynamic, b: dynamic): dynamic = caIdAddJs(a, b)
 
@@ -786,7 +794,7 @@ private fun caIdIdListCacheKey(api: dynamic, names: dynamic): dynamic {
     } else {
         parts.push(0)
     }
-    parts.push(caIdAdd(caIdAdd(hash.hashCode(), "@"), hash.length()))
+    parts.push(caIdAdd(caIdAdd(caIdStringHashJs(hash), "@"), caIdLength(hash)))
     parts.push(names.join("\u0001"))
     return parts.join("|")
 }

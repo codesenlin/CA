@@ -763,3 +763,25 @@ internal fun cbBuildPatternExpr(api: dynamic): dynamic {
     p.vars = cbBuildExprVars()
     return p
 }
+
+internal fun cbBuildBatchPattern(api: dynamic): dynamic {
+    val bp = cbObj()
+    bp.list = cbBuildPatternList(api)
+    bp.synclist = cbBuildPatternSyncList(api)
+    bp.param = cbBuildPatternParam(api)
+    bp.range = cbBuildPatternRange(api)
+    bp.geometric = cbBuildPatternGeometric(api)
+    bp.link = cbBuildPatternLink(api)
+    bp.expr = cbBuildPatternExpr(api)
+    return bp
+}
+
+// ---------------- 安装 ----------------
+
+/**
+ * batch-pattern lazy chunk 的安装入口：只接管 BatchPattern。
+ * 依赖块内 cbBuildPattern*；缺块时 CA.kt stub 给空对象，builder 侧按空类型表降级。
+ */
+fun installCaBatchPattern(api: dynamic) {
+    api.BatchPattern = cbBuildBatchPattern(api)
+}
