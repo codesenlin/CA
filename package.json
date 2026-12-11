@@ -9,10 +9,9 @@
     "npm": ">=7.0.0"
   },
   "scripts": {
-    "build": "node ./cabuildtools/main.mjs buildRelease",
+    "build": "node ./cabuildtools/main.mjs buildAar",
     "snapshot": "node ./cabuildtools/main.mjs buildSnapshot",
     "postinstall": "node scripts/check-legacy.mjs && node scripts/link-extensions.mjs",
-    "gradlew": "node ./cabuildtools/cli/gradlew.mjs",
     "help": "node ./cabuildtools/main.mjs help",
     "pack": "node ./cabuildtools/cli/libtool.mjs pack",
     "unpack": "node ./cabuildtools/cli/libtool.mjs unpack",
@@ -28,6 +27,8 @@
     "kotlin:js": "node ./scripts/build-kotlin-js.mjs",
     "pretest": "node ./scripts/build-kotlin-js.mjs",
     "extensions:link": "node scripts/link-extensions.mjs",
-    "analyze:modules": "node scripts/analyze-modules.mjs"
+    "analyze:modules": "node scripts/analyze-modules.mjs",
+    "buildJs": "node ./cabuildtools/main.mjs buildJs",
+    "buildApp": "node ./cabuildtools/main.mjs buildRelease"
   }
 }

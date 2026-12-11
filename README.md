@@ -95,15 +95,19 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
     npm run help               # 简版任务列表
     npm run help -- buildRelease  # 查看某个任务的详细参数
 
-    npm run build              # 正式版
-    npm run snapshot      # 快照版
+    npm run build              # 默认：CA AAR
+    npm run buildJs            # 只生成 JS 源码
+    npm run buildApp           # 正式版 APK（原 buildRelease）
+    npm run snapshot           # 快照版
 
     # 渠道参数要放在 -- 后面（npm 会把 -- 之后的参数传给脚本）
-    npm run build -- -beta      # 测试渠道
-    npm run build -- -dev       # 开发渠道
-    npm run build -- -canary    # 前沿渠道
+    npm run buildApp -- -beta      # 测试渠道 APK
+    npm run buildApp -- -dev       # 开发渠道 APK
+    npm run buildApp -- -canary    # 前沿渠道 APK
 
     # 等价于直接调用构建脚本
+    node ./cabuildtools/main.mjs buildAar
+    node ./cabuildtools/main.mjs buildJs
     node ./cabuildtools/main.mjs buildRelease
     node ./cabuildtools/main.mjs buildSnapshot
 
@@ -149,8 +153,7 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 
 ### 生成 APP
 
-    npm run gradlew               # 正式版 APK
-    npm run gradlew -- -debug     # 调试版 APK
+    npm run buildApp              # 正式版 APK
 
     # 等价于
     node ./cabuildtools/main.mjs shellBuildRelease
@@ -162,6 +165,59 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 > 调试包也开启了 R8（`minifyEnabled true`）。Rhino 1.9 的 `SlotMapOwner$ThreadedAccess`
 > 用了 `MethodHandle.invoke`，D8 在 minSdk 21 下不会做兼容转换，不开 R8 会直接报
 > `Error while dexing`；release 一直是开着的，所以只有 debug 会撞上。
+
+### 生成 AAR
+
+默认构建就是 AAR：
+
+```bash
+npm run build
+# 等价于
+node ./cabuildtools/main.mjs buildAar
+```
+
+产物：
+
+```text
+build/outputs/aar/CA-debug.aar
+build/dist/命令助手(1.2.20)-debug.aar
+```
+
+AAR 内容：
+
+```text
+AndroidManifest.xml
+classes.jar                空 Java API（保留标准 AAR 结构）
+libs/assist-*.jar          Rhino ClassCompiler 产物
+libs/settings-*.jar
+assets/script.cjs
+assets/script-stdlib.js
+assets/script.manifest.json
+assets/split/*.js
+```
+
+缺少 Rhino jar 时 `buildAar` 会自动调用 `scripts/build-lazy-all.mjs` 补齐，然后重打包。
+
+消费方仍需按 `script.manifest.json` 的 `core / stdlib / lazy` 顺序加载；`libs/*.jar` 是 dex 化路径的输入，不是自动注册的 Java API。
+
+### 只生成 JS 源码
+
+```bash
+npm run buildJs
+# 等价于
+node ./cabuildtools/main.mjs buildJs
+```
+
+产物：
+
+```text
+build/outputs/js/script.cjs
+build/outputs/js/script-stdlib.js
+build/outputs/js/script.manifest.json
+build/outputs/js/split/*.js
+```
+
+不构建 APK/AAR。`buildJs` 会同时同步一份到 cadroid 的 debug assets，方便直接真机测试。
 
 ### 跑构建工具的测试
 
