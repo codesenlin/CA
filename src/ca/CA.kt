@@ -6,9 +6,13 @@ import ca.kotlin.core.*
 /**
  * modules/CA.js 的总装入口。
  *
- * 两组大模块已拆成 lazy chunk（assist ×4、settings ×7，见 docs/integration.md）：
+ * 大模块已拆成 lazy chunk（assist ×4、settings ×7、library ×3，见 docs/integration.md）：
  * 主包只保留首屏需要的启动组，以及一组不会抛异常的空壳；manifest 里的 chunk
- * 加载后由 installCaAssistCore / installCaSettingsXxx 覆盖到同一个 CA 对象上。
+ * 加载后由各自 installCaXxx 覆盖到同一个 CA 对象上。
+ *
+ * Library 的 manager / Icon / Features / checkPackVer 依赖启动链路，留在主包；
+ * 源管理、拓展包管理、在线/模式/背景/图标/捐赠 UI 拆到 library-man /
+ * library-menus / library-views 三块，启动期先由 installCaLibraryStub 占位。
  */
 private val caApi: dynamic = js("({})")
 
@@ -160,6 +164,46 @@ private fun installCaAgreementStub(api: dynamic) {
     api.showAgreementSync = { caLazyMissing("showAgreementSync") }
 }
 
+/**
+ * IntelliSense 的启动占位。
+ *
+ * smart 输入补全已拆成三个 lazy chunk（intellisense-core / -param / -ui）：
+ * 启动期只保留 initLibrary 写入的 `library` 引用；三块都在这同一个对象上原地补
+ * 方法（不换对象），所以这里给完整公开 API 面挂空实现——缺任意一块时调用退化
+ * 为 undefined，不会因为属性不存在而抛错。
+ */
+private fun buildCaIntelliSenseStub(): dynamic {
+    val noop = { js("undefined") }
+    val isApi = js("({})")
+    isApi.library = js("null")
+    isApi.show = noop
+    isApi.hide = noop
+    isApi.showHelp = noop
+    isApi.showMoreUsage = noop
+    isApi.apply = noop
+    isApi.callDelay = { _s: dynamic -> js("undefined") }
+    isApi.proc = { _s: dynamic -> js("undefined") }
+    isApi.procCmd = { _s: dynamic -> js("undefined") }
+    isApi.procParams = { _c: dynamic -> js("undefined") }
+    isApi.matchParam = { _cp: dynamic, _ps: dynamic, _pp: dynamic -> js("undefined") }
+    isApi.getParamTag = { _cp: dynamic, _ms: dynamic, _mt: dynamic, _md: dynamic ->
+        js("undefined")
+    }
+    isApi.procSelector = { _cp: dynamic, _ps: dynamic -> js("undefined") }
+    isApi.procPosition = { _cp: dynamic, _ps: dynamic -> js("undefined") }
+    isApi.matchString = { _ps: dynamic, _a: dynamic, _r: dynamic -> js("undefined") }
+    isApi.assistJSON = { _p: dynamic -> js("undefined") }
+    isApi.getParserCompletions =
+        { _t: dynamic, _ps: dynamic, _o: dynamic, _n: dynamic -> js("undefined") }
+    isApi.isSelectorComplete = { _s: dynamic -> js("undefined") }
+    isApi.parseSelectorPath = { _s: dynamic -> js("undefined") }
+    isApi.getSelectorParamCompletions =
+        { _i: dynamic, _b: dynamic, _s: dynamic, _a: dynamic, _o: dynamic -> js("undefined") }
+    isApi.getSchemaByContext = { _c: dynamic, _t: dynamic -> js("undefined") }
+    isApi.removeKeysFromSchema = { _s: dynamic, _k: dynamic -> js("undefined") }
+    return isApi
+}
+
 /** 启动组：UI 首屏需要的 CA 基础。 */
 fun installCaStartup(api: dynamic = caApi) {
     // 大块实现不在主包里：先挂空壳，manifest 的 lazy chunk 加载后覆盖。
@@ -172,16 +216,18 @@ fun installCaStartup(api: dynamic = caApi) {
 
     // 原 CA.js 末尾的对象字面量属性；先挂好，避免组安装期读到缺失字段。
     api.Library = buildCaLibraryModule()
-    api.IntelliSense = buildCaIntelliSenseModule()
+    api.IntelliSense = buildCaIntelliSenseStub()
+    // Library 的 UI 三块在 manifest 里；启动期先给同一 CA 对象挂不会抛异常的空壳。
+    installCaLibraryStub(api)
 
     installCaCore(api)
     installCaIcon(api)
     installCaMain(api)
 }
 
-/** 延迟组：首屏之后再由 lazy chunk 安装（Assist / Settings 不在这里）。 */
+/** 延迟组：只装启动链必需、又不值得进 startup 的 Library core（Icon / Features）。 */
 fun installCaLazy(api: dynamic = caApi) {
-    installCaLibrary(api)
+    installCaLibraryCore(api)
 }
 
 fun installCA() {

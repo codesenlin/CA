@@ -16,7 +16,7 @@
 | `src/core/BuiltinData.kt` | 主题配置（`Common.themelist`）、内置库注册表 | 90 行 | JS 字面量内嵌 |
 | `src/ca/`（迁移前 CA.js） | 大量配置/常量对象（约 580 处字面量） | 7396 行 | JS 字面量内嵌 |
 | `src/game/NeteaseAdapter.kt` | 版本映射表 | 76 处字面量 | JS 字面量内嵌 |
-| `src/ca/CAIntelliSenseModule.kt` | 补全用的模式/参数表 | 47 处字面量 | JS 字面量内嵌 |
+| `src/ca/intellisense/IntelliSenseParam.kt` | 补全用的模式/参数表 | 47 处字面量 | JS 字面量内嵌 |
 | `src/android/AndroidBridge.kt` | 权限/API 映射 | 60 处字面量 | JS 字面量内嵌 |
 | `data/intl/**/*.json` | 多语言文案 | 若干 | `Loader.fromFile` |
 
@@ -140,7 +140,7 @@ var Accel = (function() {
 
 ### P5 的效果
 
-`src/ca/CAIntelliSenseModule.kt` 的 `matchString` 是补全里唯一"元素数量随数据规模增长"的
+`src/ca/intellisense/IntelliSenseCore.kt` 的 `matchString` 是补全里唯一"元素数量随数据规模增长"的
 O(n²) 去重（遍历整个候选表，3000 个 ID 级别）。搬到 Java 后：
 
 ```

@@ -197,7 +197,7 @@ ClassCompiler  java.lang.IllegalArgumentException: Too big string
 - `caaEditParamJSON`（969 行）调 `asApi.editComponent` —— dialog → component 的跨块边。
 - 选择器/组件 UI 里调 `asApi.editParam` —— geo/component → core 的边。
 - 外部调用方（全仓 grep）：`CAMain.kt` 用 `Assist.active / show / hide`；
-  `CAIntelliSenseModule.kt:2284` 用 `Assist.editParamJSON`；`CAFavorite.kt:667` 用 `Assist.hide`。
+  `src/ca/intellisense/IntelliSenseCore.kt`（原 `CAIntelliSenseModule.kt:2284`）用 `Assist.editParamJSON`；`CAFavorite.kt:667` 用 `Assist.hide`。
   全部都是**调用时取属性**，没有缓存对象引用 → 替换/挂载法安全。
 
 ## 4. 拆分边界（4 块）

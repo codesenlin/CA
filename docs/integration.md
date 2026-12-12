@@ -7,7 +7,7 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 
 | 项目 | 结果 |
 
-> **2026-12-11 更新**：manifest 已扩到 **18 块**。`favorite` 拆成 `favorite-core`（51.5 KiB）与 `favorite-fav`（34.6 KiB），均带 jar；`idlist` 59.4 KiB + jar；`agreement` 37.3 KiB + jar；`batch`（105.5 KiB，原先只能 JS lazy）已拆成 `batch-core`（31.6 KiB）/ `batch-pattern`（44.2 KiB）/ `batch-builder`（58.5 KiB），三块均带 jar，详见第 8 节。
+> **2026-12-12 更新**：manifest 已扩到 **24 块**（`intellisense` 拆成 core/param/ui，见第 10 节；`library` 的 UI 拆成 menus/man/views 三块，manager 与 Icon/Features 留在主包，见第 11 节）。`favorite` 拆成 `favorite-core`（51.5 KiB）与 `favorite-fav`（34.6 KiB），均带 jar；`idlist` 59.4 KiB + jar；`agreement` 37.3 KiB + jar；`batch`（105.5 KiB，原先只能 JS lazy）已拆成 `batch-core`（31.6 KiB）/ `batch-pattern`（44.2 KiB）/ `batch-builder`（58.5 KiB），三块均带 jar，详见第 8 节。
 > 以下 11 块段落是上一轮记录，块数以 `cabuildtools/lib/lazyAssets.mjs` 为准。
 |---|---|
 | `src/ca/CA.kt` | Assist / Settings 改为稳定 stub；启动装配不再引用 `buildCaAssistModule` / `installCaSettings` |
@@ -342,3 +342,294 @@ scripts/device-lazy-suite.sh --no-build --serial <设备>
 | B4 | 构建入口不再是整目录 | 手工构建必须用 `build-lazy-all.mjs` 的 staging；直接对 `src/ca/batch` 跑 `build-lazy-umd.mjs` 会把三块 installer 都编进同一块 |
 | B5 | 旧 `installCaBatch` 已移除 | 仓库内没有其它调用方；外部脚本若引用该名字需改为三个 partial installer。`split/batch/` 下旧 JS-only 产物是历史残留，未提交 |
 | B6 | 缺块组合未逐个真机验证 | 本地 Node vm 只验证了「三块齐全」的安装集；真机只验证了 18 块齐全的冷启动，没有逐块去掉做 UI 降级测试（缺 core 时 builder 退回空菜单只在代码层保证） |
+
+## 9. intellisense 拆出主包（2026-12-11，manifest 18 → 19 块）
+
+`CA.IntelliSense`（`src/ca/CAIntelliSenseModule.kt`，3123 行）此前整块编在 core 里；
+本轮把它迁到 lazy：主包只留占位对象，完整实现由 `split/intellisense.js` 加载后替换。
+
+### 9.1 改动
+
+| 位置 | 改动 |
+|---|---|
+| `src/ca/CA.kt` | `buildCaIntelliSenseStub()`：`library = null` + `show/hide/showHelp/callDelay/proc` 空实现；`installCaStartup` 用它替代 `buildCaIntelliSenseModule()` |
+| `src/ca/CAIntelliSenseModule.kt` | 新增 `installCaIntelliSenseLazy(api)`：构建完整对象 → 把旧 `library` 带过去 → 整体替换 `CA.IntelliSense` |
+| `cabuildtools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 首位加 `intellisense`；新增 `JS_ONLY_CHUNKS`（超 64 KiB、暂只走 JS lazy 的块） |
+| `scripts/build-lazy-all.mjs` | 新增 intellisense 构建（`--no-verify`，不生成 jar）；JS-only 块跳过 64 KiB / jar 校验 |
+| `cabuildtools/tasks/build/buildAar.mjs` | JS-only 块不参与 jar 缺失检查与打包，jar 计数按可 jar 块算 |
+
+### 9.2 为什么这样拆
+
+- `initLibrary` 在启动期会写 `CA.IntelliSense.library`（拓展包索引），`CALibraryModule`
+  后续还会读它；占位对象先把 `library` 接住，lazy 安装时原样带过去，对象整体替换，
+  外部都通过 `CA.IntelliSense` 重新取引用，所以不存在悬空旧对象。
+- `CAMain` 只在用户输入命令时才调 `show/showHelp/hide/callDelay/proc`；lazy chunk 在
+  `onModulesReady` 阶段同步加载完，早于用户可交互，stub 只是缺块兜底。
+- `CA.checkFeatures` / `Features` 仍由 library（core）提供，不受影响。
+
+### 9.3 结果
+
+| 产物 | 改前 | 改后 | 差值 |
+|---|---:|---:|---:|
+| `build/outputs/kotlin-js/ca-kotlin.cjs` | 1,513,940 | 1,435,387 | −78,553（−5.2%） |
+| APK `assets/script.cjs` | 2,191,007 | 2,111,919 | −79,088（−3.6%） |
+| APK | 21,265,264 | 21,244,400 | −20,864 |
+| manifest | 18 块 | 19 块 | +1（`intellisense` 排第一） |
+
+DCE 检查（`ca-kotlin.cjs` 里搜不到实现特征串）：
+
+```text
+getParserCompletions 0
+iiCallDelay 0
+installCaIntelliSenseLazy 0
+buildCaIntelliSenseModule 0
+```
+
+chunk 本体：`split/intellisense/intellisense.js` 129,238 B（126.2 KiB），入口
+`installCaIntelliSenseLazy(CA)`。超过 64 KiB，暂时只能 JS lazy，不能 ClassCompiler → jar。
+
+### 9.4 验证
+
+- `node ./cabuildtools/main.mjs shellBuildDebug`：成功；APK 里 manifest lazy=19、
+  `assets/split/intellisense.js` 存在。
+- `scripts/device-lazy-suite.sh --no-build`：退出码 0，**19/19** loaded，0 failed、无崩溃；
+  进程启动 → 首块 lazy 约 14.2s（上一轮 16.2s，设备负载不同，仅作参考）。
+  日志 `build/logs/device-lazy-suite-20261211-223607.log`。
+- `npm run build`：`AAR rhino jars: 18/18`（intellisense 是 JS-only，不计入 jar），
+  19 块资产全部同步进 AAR。
+
+### 9.5 风险 / 后续
+
+| # | 风险 | 说明 |
+|---|---|---|
+| I1 | `intellisense` 仍是 126 KiB JS-only | 下一步按功能拆成 2 块 ≤64 KiB，才能进 jar/dex；工具已支持 JS-only 占位，拆分时删掉 `JS_ONLY_CHUNKS` 里的条目即可 |
+| I2 | 缺块时输入补全静默不可用 | stub 的 `show/hide/proc/callDelay` 都是空操作，不崩但也没有补全提示；真机只验证了「块齐全」的路径 |
+| I3 | 替换对象 + 带 library | 若以后有代码在启动期缓存 `CA.IntelliSense` 引用（不是每次重新取），替换后旧引用会失联；当前 core 里没有这种缓存 |
+| I4 | 首次运行新增 129 KiB 解析 | core 少 79 KB、chunk 在首屏后解析；总启动时间本次采样略降，仍需多轮采样确认 |
+
+
+## 10. intellisense 拆成三块（2026-12-12，manifest 19 → 21 块）
+
+`split/intellisense.js` 126.2 KiB 一直是 JS-only：Rhino ClassCompiler 会把整段源写进
+常量池 UTF-8 项，超过 65,535 B 直接 `Too big string`。本轮按 API 接缝拆成
+`intellisense-core` / `intellisense-param` / `intellisense-ui`，三块都过了 ClassCompiler。
+
+### 10.1 为什么是 3 块
+
+- helper 层（JS 语义 / 正则 / 宿主桥）在每个 chunk 里都要编一份。实测单块 helper 固定
+  ~28–29 KiB：115 个 JS 函数体统一在 `_init_properties_*` 里生成，外加本块用到的
+  JS getter 与 Kotlin 薄包装。
+- 原始业务代码约 86 KiB。只拆 2 块时，每块 ≈ 业务一半 + 28 KiB helper：
+  实际试编为 75,059 B（core）/ 73,274 B（param），仍超 64 KiB，ClassCompiler 照样
+  `Too big string`。
+- 拆 3 块后：core 59,238 B / param 57,825 B / ui 49,941 B，三块都带 jar；
+  代价是 helper 复制三份，UMD 合计 167,004 B，比原单块多 37,766 B。
+
+### 10.2 切分与安装语义
+
+| 块 | 源码 | 内容 | 安装入口 |
+|---|---|---|---|
+| intellisense-core | `IntelliSenseCommon.kt` + `IntelliSenseCore.kt` | proc / procCmd / procParams、getParamTag、procSelector、procPosition、matchString / assistJSON、常量与状态字段 | `installCaIntelliSenseCore` |
+| intellisense-param | `IntelliSenseCommon.kt` + `IntelliSenseParam.kt` | matchParam 家族（jsonPro / status / enum / command / subcommand） | `installCaIntelliSenseParam` |
+| intellisense-ui | `IntelliSenseCommon.kt` + `IntelliSenseUi.kt` | showHelp / show / hide / showMoreUsage、getParserCompletions、selector 解析、schema 辅助 | `installCaIntelliSenseUi` |
+
+- 三块都**原地**在 `CA.IntelliSense` 上补方法（不再整体替换对象），对象身份与
+  `initLibrary` 写入的 `library` 保持不变；`buildCaIntelliSenseStub()` 扩成完整 API 面
+  的空实现，缺任意一块只退化为 undefined，不会因属性不存在抛错。
+- 块间调用沿用原实现的 `api.xxx`（`procParams → api.matchParam`、
+  `matchParamJsonPro → api.procSelector / api.getParserCompletions` 等），所以每块能独立
+  编译；manifest 顺序 core → param → ui，运行期调用都发生在全部 chunk 加载之后。
+- `iiMatchParam` 里唯一一处跨切分的直接调用 `iiMatchString(...)` 改成
+  `api.matchString(...)`（matchString 由 core 安装）。
+
+### 10.3 构建与校验改动
+
+| 位置 | 改动 |
+|---|---|
+| `src/ca/CAIntelliSenseModule.kt` | 删除，拆到 `src/ca/intellisense/`（Common / Core / Param / Ui） |
+| `src/ca/CA.kt` | stub 补齐 21 个公开方法空实现（含 apply / matchParam / 补全入口） |
+| `cabuildtools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 用三块替换 `intellisense`；`JS_ONLY_CHUNKS` 清空 |
+| `scripts/build-lazy-all.mjs` | intellisense 三块走 staging（Common + 本块），逐块 `--jar` |
+| `cabuildtools/tasks/build/buildAar.mjs` | jar 缺失检查跳过 JS-only（当前集合为空，保持兼容） |
+| `docs/*` | 旧 `CAIntelliSenseModule.kt` 路径改指新文件 |
+
+### 10.4 结果
+
+| 块 | UMD B | jar B | class |
+|---|---:|---:|---:|
+| intellisense-core | 59,238 | 219,729 | 257 |
+| intellisense-param | 57,825 | 210,335 | 238 |
+| intellisense-ui | 49,941 | 228,828 | 279 |
+| 合计 | 167,004 | 658,892 | 774 |
+
+- `node scripts/build-lazy-all.mjs`（全量）：21/21 通过，UMD 合计 837,843 B（818.2 KiB），
+  jar 合计 3.68 MB。
+- `npm run build`：`lazy assets: 21/21`，`AAR rhino jars: 21/21`，
+  `build/dist/命令助手(1.2.20)-debug.aar` 生成。
+- `node ./cabuildtools/main.mjs shellBuildDebug`：成功；APK `assets/split/` 里 21 个
+  chunk 齐全、`script.manifest.json` lazy=21。
+- DCE：`Internal.kotlin.cjs` 里 `installCaIntelliSenseCore/Param/Ui`、
+  `iiMatchParamJsonPro`、`iiShowUi`、`iiProcSelector` 命中均为 0；主包
+  1,435,387 → 1,437,050 B（+1,663 B，stub 补空实现）。
+- Node vm 按 manifest 顺序加载三块：对象身份不变、`library` 保留、38 个键全部到位。
+- 真机：见下方 10.5。
+
+### 10.5 真机
+
+- 设备：`PERM10`（`adb-7b58edb0-alm03g._adb-tls-connect._tcp`），Android 14。
+- `scripts/device-lazy-suite.sh --no-build --timeout 180`：退出码 0，**21/21**
+  `lazy chunk loaded`，0 failed、`FATAL EXCEPTION` 0；三块 intellisense 的加载顺序与
+  manifest 一致：
+
+```text
+I/Script: lazy chunk loaded: split/intellisense-core.js
+I/Script: lazy chunk loaded: split/intellisense-param.js
+I/Script: lazy chunk loaded: split/intellisense-ui.js
+...
+I/Script: 脚本执行完毕，用了 2871ms
+```
+
+- 冷启动日志：`build/logs/device-lazy-suite-20261212-184431.log`（21 个 loaded 的
+  `Script` 行都在同一进程 29846 内，三块相隔约 0.1–0.2 s）。
+- 说明：块间调用都发生在用户输入之后，本次只验证冷启动加载；输入补全的交互路径
+  没有逐项回归（见 10.6 R3）。§9 的 I1（126 KiB JS-only）由本节关闭。
+
+### 10.6 风险 / 后续
+
+| # | 风险 | 说明 |
+|---|---|---|
+| R1 | helper 复制三份 | UMD 合计比原单块多 37,766 B（APK 约 +38 KiB），换三块都能 jar/dex；后续若继续拆块，先评估 helper 固定成本（每块约 28–29 KiB） |
+| R2 | 块间顺序强耦合 | `iiMatchParam → api.matchString`、`iiMatchParamJsonPro → api.procSelector / api.getParserCompletions` 等都靠 manifest 的 core → param → ui 顺序；改顺序前先看 `lazyAssets.mjs` 的注释 |
+| R3 | 交互路径未回归 | 真机只验证了冷启动 21/21 loaded；补全本身（普通参数 / JSON 参数 / selector）没有逐项敲命令验证。缺 param/ui 时 stub 空实现会降级为「无补全」，不崩但也不提示 |
+| R4 | 余量 | core 59,238 B、param 57,825 B，距 ClassCompiler 的 65,535 B 上限只有 5–6 KiB；param 里的 `iiMatchParamJsonPro` 已是单函数 19 KB 级，不要再往 param 塞代码 |
+
+## 11. library 拆出主包（2026-12-12，manifest 21 → 24 块）
+
+`src/ca/library/CALibrary.kt`（2790 行）此前整文件编在 core：它的 `installCaLibrary(api)`
+在 `installCaLazy` 里同步执行，`Icon` / `Features` / `checkFeatures` / `hasFeature` 也就跟着
+一起留在了主包。本轮按 UI 接缝拆出三块，manager 和启动依赖留在 core。
+
+### 11.1 为什么只拆 UI
+
+启动链路对 Library 的依赖是硬性的：
+
+- `src/core/BuiltinData.kt` 直接读 `CA.Library.inner[...]`，并写 `recommended` /
+  `defaultDisabled`；
+- `src/ca/base/CACore.kt` 的 `G.initialize` 路径调 `api.Library.initLibrary` /
+  `checkPackVer` / `checkFeatures` / `hasFeature`；
+- `src/android/AndroidBridge.kt` 的 `abInitIcon()` 在启动期改写 `js("CA").Icon.default` /
+  `default0`；
+- `LockClasses` 在 `installAll()` 末尾 `lockMethods(CA.Library)` 并锁住 `CA.Library` 属性。
+
+因此：
+
+- `CALibraryModule.kt`（2491 行，manager：initLibrary / addLibrary / checkPackVer /
+  enableLibrary / loadLibrary …）**一行没动，继续留在主包**；
+- 新增 `CALibraryCore.kt`：`installCaLibraryStub(api)` + `installCaLibraryCore(api)`，
+  只装 `Icon` / `Features` / `checkFeatures` / `hasFeature`，以及 UI 占位；
+- 整文件单块实测 UMD 137,708 B（>64 KiB，ClassCompiler 必失败），UI 拆成三块后都回到线内。
+
+### 11.2 三块切分
+
+| 块 | 源码 | 内容 | 安装入口 |
+|---|---|---|---|
+| `library-menus` | `CALibraryCommon.kt` + `CALibraryMenus.kt` | 管理拓展包菜单/动作：导入/打开/新建/更新/编辑/导出/快捷方式/复制/锁定/排序/安全级别/启用禁用 | `installCaLibraryMenus` |
+| `library-man` | `CALibraryCommon.kt` + `CALibraryMan.kt` | `showSourceMan` + `showLibraryMan` 的界面、列表、刷新/点击骨架 | `installCaLibraryMan` |
+| `library-views` | `CALibraryCommon.kt` + `CALibraryViews.kt` | `showOnlineLib` / `showModeChooser` / `showManageBgImage` / `showIconChooser` / `customIcon` / `drawQRCode` / `showDonateDialog` | `installCaLibraryViews` |
+
+`CALibraryCommon.kt` 是共享 helper（JS 语义 / Android 视图构造 / 具名函数包装），
+与 intellisense / batch / settings 的 common 层同构：每块各编一份，production DCE 只留
+本块用到的部分；helper 统一 `internal`，并用 `cl*` 前缀避免和 `CACore.kt` / `CAMain.kt`
+里同名的 file-private `ca*` helper 冲突（core / chunk 会编在同一模块里时不会撞名）。
+
+### 11.3 对象身份与块间接线
+
+- 三个 installer 都**原地**往同一个 `CA` 对象补方法（`showSourceMan` / `showLibraryMan` /
+  `showOnlineLib` / …），不创建新对象、不替换 `api.Library`；manager 方法一个都没覆盖。
+- `library-man` 打开管理界面时要五个菜单入口（contextMenu / itemMenu / enabledMenu /
+  disabledMenu / errMenu）。`library-menus` 把自己的实现写进
+  `CA.Library.__lazy.menus`，`library-man` 里只保留五个薄转发，调用时再取；所以
+  manifest 顺序必须是 **menus → man → views**（menus 先登记实现）。
+- `showDonateDialog` 在启动期被 `LockClasses.lockMethods(CA, ['showDonate','showDonateDialog'])`
+  锁成不可写。core 先挂一个委托，读 `CA.Library.__lazy.donate`；`library-views` 只把
+  实现写进这个槽，不碰公开方法 —— 锁定状态和 `CA.showDonateDialog` 身份都不变，
+  chunk 后加载也照样生效。
+- `Library.__lazy` 是 core 启动期建的私有桥（`{ menus: null, donate: null }`），是
+  Library 对象上的**新增**属性，不替换 Library；`installLazy` 重复调用时不会重建它，
+  避免把 chunk 已登记的实现清掉。
+- 缺块语义：`installCaLibraryStub` 给 9 个 UI 入口挂 toast 空壳（`customIcon` 退回
+  `CA.Icon.default(size)`，避免 `CAIcon` 刷新时 addView(null)）；`library-menus` 缺失时
+  管理界面菜单退化为一条「菜单尚未加载」，都不抛异常。
+
+### 11.4 构建 / 校验改动
+
+| 位置 | 改动 |
+|---|---|
+| `src/ca/library/CALibrary.kt` | 删除，拆为 Common / Core / Man / Menus / Views 五个文件 |
+| `src/ca/library/CALibraryModule.kt` | 未改（manager 留 core） |
+| `src/ca/CA.kt` | `installCaStartup` 里 `api.Library = buildCaLibraryModule()` 后调 `installCaLibraryStub(api)`；`installCaLazy` 改为 `installCaLibraryCore(api)` |
+| `cabuildtools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 在 intellisense 之后插入 `library-menus` / `library-man` / `library-views`，注释写明顺序语义 |
+| `scripts/build-lazy-all.mjs` | 新增 `LIBRARY` staging（Common + 本块，逐块 `--jar`）与 `--skip-library`；块数 21 → 24 |
+| `cabuildtools/tasks/build/buildAar.mjs` | 不改逻辑：jar 按 `LAZY_CHUNKS` 动态收集，library 三块自动进 AAR；补注释说明 |
+| `docs/integration.md` | 本文 |
+
+### 11.5 结果
+
+| 块 | UMD B | jar B | class |
+|---|---:|---:|---:|
+| `library-menus` | 59,681 | 269,345 | 344 |
+| `library-man` | 41,436 | 184,776 | 231 |
+| `library-views` | 58,215 | 261,491 | 320 |
+| 合计 | 159,332 | 715,612 | 895 |
+
+单块基线是 137,708 B；拆三块后合计多 21,624 B（+15.7%），主要是 helper 复制三份。
+
+- `npm test`：3 个套件 6 / 8 / 4 通过，0 失败。
+- `npm run build`：`lazy assets: 24/24`、`AAR rhino jars: 24/24`，
+  `build/dist/命令助手(1.2.20)-debug.aar` 生成（3,898,713 B）。
+- `node ./cabuildtools/main.mjs shellBuildDebug`：成功；APK `assets/split/` 24 个 chunk，
+  `script.manifest.json` lazy=24。
+- 主包：`build/outputs/kotlin-js/ca-kotlin.cjs` 1,437,050（§10 记录）→ **1,360,956 B**
+  （−76,094，−5.3%）；APK `assets/script.cjs` **2,036,900 B**。DCE 抽查：core 里
+  `caShowLibraryMan` / `caShowOnlineLib` / `caShowIconChooser` / `caLibrarySort` 命中 0，
+  `installCaLibraryCore` / `installCaLibraryStub` / `caBuildIcon` / `caBuildFeatures` 命中 1。
+
+### 11.6 真机
+
+- 设备：`PERM10`（`adb-7b58edb0-alm03g._adb-tls-connect._tcp`），Android 14。
+- `scripts/device-lazy-suite.sh --serial … --timeout 180`：退出码 0，**24/24**
+  `lazy chunk loaded`，`lazy chunk failed` 0、`FATAL EXCEPTION` 0。
+- 冷启动时间线（`build/logs/device-lazy-suite-20261212-191805.log`）：
+
+```text
+Start proc 10574:com.xero.ca.debug            +0.00s
+Script Compiled in 5239ms                     +6.53s
+脚本执行完毕，用了 2076ms                       +8.61s
+lazy chunk loaded: split/intellisense-core.js +11.85s
+lazy chunk loaded: split/library-menus.js     +12.14s
+lazy chunk loaded: split/library-man.js       +12.21s
+lazy chunk loaded: split/library-views.js     +12.30s
+lazy chunk loaded: split/agreement.js         +13.20s
+```
+
+- 对比上一轮 21 块同设备冷启动（`build/logs/device-lazy-suite-20261212-184431.log`）：
+  进程启动 → 首块 15.36s、末块 16.70s；本轮 11.85s / 13.20s。设备负载与编译缓存
+  不同，只作量级参考，但这轮没有因为多 3 块而变慢。
+- 运行时探针（临时 debug 覆盖层加一块 `zz-probe.js`，验证后已删除，cadroid 无残留）：
+  `CA.Library.__lazy` = `menus,donate`，`menus` = 5 个入口，`donate` 为 function；
+  `showSourceMan` / `showLibraryMan` / `showOnlineLib` / `showModeChooser` /
+  `showManageBgImage` / `showIconChooser` / `customIcon` / `drawQRCode` /
+  `showDonateDialog` 全部是 function；`CA.Icon.default` / `default_old`、`Features`
+  四个键、`checkFeatures` / `hasFeature` 齐全；`CA.Library` 的 manager 方法
+  （`initLibrary` / `checkPackVer`）仍是 function，`CA.Library` 属性
+  `writable: false`（LockClasses 生效）。
+
+### 11.7 风险 / 后续
+
+| # | 风险 | 说明 |
+|---|---|---|
+| L1 | `library-menus` 59,681 B，距 ClassCompiler 的 65,535 B 上限只剩 ~5.8 KiB | helper 固定成本约 10–12 KiB；再加动作代码前先评估，或把安全级别/下载确认拆出去 |
+| L2 | 块间靠 `Library.__lazy.menus` 这个私有桥 | 下划线前缀、非公开 API；缺 `library-menus` 时菜单降级为一条提示，不崩。改名/改顺序前先看 `lazyAssets.mjs` 注释 |
+| L3 | `showDonateDialog` 的 core 委托依赖 `LockClasses` 的现状 | 如果以后删掉 `installCaLibraryCore` 里的委托、让 chunk 直接写公开方法，启动期锁会把实现锁在空壳上 |
+| L4 | 只验证冷启动加载 + 状态探针 | 管理拓展包/源管理/在线/背景/图标/捐赠的实际点击路径没有逐项 UI 回归；缺块组合也未逐块真机验证 |
+| L5 | `Library.__lazy` 重复安装是幂等的，但 UI 公开方法会被 chunk 覆盖 | 与旧 `installCaIdList` / `installCaBatch` 覆盖 CA 方法的模式一致；`installLazy` 若被外部再次调用，只重装 core，不会清 chunk 登记 |

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import JSZip from "jszip";
-import { LAZY_CHUNKS } from "../../lib/lazyAssets.mjs";
+import { LAZY_CHUNKS, JS_ONLY_CHUNKS } from "../../lib/lazyAssets.mjs";
 
 /**
  * 把 CA 的脚本产物封装为 Android AAR。
@@ -34,6 +34,8 @@ function walk(dir, root = dir) {
 function ensureLazyJars() {
 	const missing = [];
 	for (const name of LAZY_CHUNKS) {
+		// JS-only 块没有 jar 产物，不参与缺失检查。
+		if (JS_ONLY_CHUNKS.has(name)) continue;
 		const jar = path.resolve("./split", name, name + ".jar");
 		if (!fs.existsSync(jar) || fs.statSync(jar).size === 0) missing.push(name);
 	}
@@ -84,16 +86,20 @@ async function writeAar(context) {
 	}
 
 	// Rhino ClassCompiler 产出的 lazy jar：放进 AAR 的 libs/，供 dex 路径使用。
+	// 全部按 LAZY_CHUNKS 动态收集（intellisense / library / assist / settings / …），
+	// library 三块也是 jar-backed，新增块只要登记进 manifest 就会自动进 AAR。
 	ensureLazyJars();
 	let jarCount = 0;
+	const jarChunkCount = LAZY_CHUNKS.length - JS_ONLY_CHUNKS.size;
 	for (const name of LAZY_CHUNKS) {
+		if (JS_ONLY_CHUNKS.has(name)) continue;
 		const jar = path.resolve("./split", name, name + ".jar");
 		if (fs.existsSync(jar)) {
 			zip.file("libs/" + name + ".jar", fs.readFileSync(jar));
 			jarCount++;
 		}
 	}
-	console.log("AAR rhino jars: " + jarCount + "/" + LAZY_CHUNKS.length);
+	console.log("AAR rhino jars: " + jarCount + "/" + jarChunkCount);
 
 	const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } });
 	const outDir = path.resolve("./build/outputs/aar");

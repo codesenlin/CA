@@ -5,7 +5,14 @@ import { fileURLToPath } from "node:url";
 /**
  * lazy chunk 的 manifest 顺序 —— 唯一来源。
  *
- * 顺序即语义：assist 必须 core → dialog → geo → component；settings 必须 core 最先，
+ * 顺序即语义：intellisense 拆成 core → param → ui 三块，core 先装 proc 管线与
+ * 参数标签/selector/position，param 追加 matchParam 家族，ui 最后装 show/补全/
+ * schema；三块共用一个 CA.IntelliSense 对象，运行期只能通过该对象互相调用。
+ * library 拆成 menus → man → views：manager / Icon / Features 留在主包，menus 先把
+ * 五个菜单入口写进 Library.__lazy.menus，man 再装 showSourceMan / showLibraryMan
+ * （打开管理界时读 menus），views 最后装在线/模式/背景/图标/捐赠；三块都原地补到
+ * 同一个 CA 对象，不替换 api.Library 身份。
+ * assist 必须 core → dialog → geo → component；settings 必须 core 最先，
  * 其余页面/覆盖块之间不敏感（页面注册表用 `||` 取或建）。batch 三块对应原
  * installCaBatch 的三段总装：core（提示/参数表/showActions）→ pattern（BatchPattern）
  * → builder（showBatchBuilder，运行期读 BatchPattern），且都在 agreement 之前。
@@ -13,6 +20,12 @@ import { fileURLToPath } from "node:url";
  * scripts/device-lazy-suite.sh（真机断言）。
  */
 export const LAZY_CHUNKS = [
+	"intellisense-core",
+	"intellisense-param",
+	"intellisense-ui",
+	"library-menus",
+	"library-man",
+	"library-views",
 	"assist-core",
 	"assist-dialog",
 	"assist-geo",
@@ -32,6 +45,18 @@ export const LAZY_CHUNKS = [
 	"batch-builder",
 	"agreement",
 ];
+
+/**
+ * 超过 64 KiB、暂只走 JS lazy（没有 jar）的块。
+ *
+ * Rhino ClassCompiler 的硬上限是 65,535 B（整段源码写进常量池 UTF-8 项），
+ * 这些块还没拆到线内，先以 JS 形式进 manifest；build-lazy-all / buildAar
+ * 会跳过它们的 64 KiB 与 jar 校验。
+ *
+ * 当前为空：intellisense 已拆成 intellisense-core / intellisense-param /
+ * intellisense-ui 三块，都能通过 ClassCompiler 生成 jar。
+ */
+export const JS_ONLY_CHUNKS = new Set();
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 

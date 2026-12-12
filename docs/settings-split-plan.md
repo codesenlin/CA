@@ -178,7 +178,7 @@ installCaSettings
 | `CAMain.kt` | 360、1272 | `api.showFCS(...)` |
 | `CAMain.kt` | 392 | `api.showSettings()` |
 | `CAMain.kt` | 910、915、1661 | `api.showPaste(0)` / `api.performPaste(...)` / `api.showPaste.refresh()` |
-| `CAIntelliSenseModule.kt` | 2301 | `js("CA").showSettings()` |
+| `src/ca/intellisense/IntelliSenseCore.kt` | 2301 | `js("CA").showSettings()` |
 | `CACore.kt` | 257、658 | `api.resetGUI`（unload / 主题回调） |
 | `AndroidBridge.kt` | 733 | `Common.showSettings.refreshText`（不是 `CA.showSettings`） |
 

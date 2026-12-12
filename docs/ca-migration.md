@@ -21,7 +21,7 @@
 | main | CAMain.kt | 602-1755 | showMain/showGen/hideGen/showHistory/hideHistory |
 | favorite | CAFavorite.kt | 1765-2706 | 收藏编辑、Assist、历史编辑、performExit |
 | settings | CASettings.kt | 2707-4375 | 设置、导入导出、错误管理、FCS、自定义表达式、粘贴 |
-| library | CALibrary.kt | 4376-5913 | 拓展包管理、在线库、模式/背景/图标、Features |
+| library | `library/`（Common/Core/Man/Menus/Views + Module） | 4376-5913 | 拓展包管理、在线库、模式/背景/图标、Features |
 | idlist | CAIdList.kt | 5914-6477 | 二维码/捐赠、ID 列表、缓存、过滤 |
 | batch | CABatch.kt | 6478-7990 | 提示、批量生成器、参数表、插件菜单/动作 |
 | agreement | CAAgreement.kt | 7990-8361 | 动作编辑、协议 |

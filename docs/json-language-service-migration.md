@@ -22,7 +22,7 @@ service.doValidation(document, jsonDocument)
 
 调用位置：
 
-- `src/ca/CAIntelliSenseModule.kt`
+- `src/ca/intellisense/IntelliSenseParam.kt`（jsonPro 的 matchParam 实现；原 `CAIntelliSenseModule.kt`）
   - jsonPro 补全：`doComplete`
   - 参数校验：`doValidation`
   - 光标节点定位：`findNodeAtOffset`
@@ -48,6 +48,6 @@ src/json/JsonLanguageService.kt
 2. ✅ **Schema registry / configure / validation**：schema 匹配与诊断。
 3. ✅ **Completion**：`doComplete` 的对象/数组/值候选、detail、insertText。
 4. ✅ **parity**：用旧 vendor 作为 oracle，覆盖 CA 实际使用的 schema 与 jsonPro 输入（阶段 1-3 parity 已通过）。
-5. ✅ **接入 CAIntelliSenseModule.kt，真机验证通过，已删除 vendor 和 oracle 测试。**
+5. ✅ **接入 IntelliSense 模块（现 `src/ca/intellisense/IntelliSenseParam.kt`），真机验证通过，已删除 vendor 和 oracle 测试。**
 
 迁移完成后旧 `JSONLanguageService.js` 已删除；仓库中不再保留该 vendor。

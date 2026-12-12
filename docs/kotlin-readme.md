@@ -98,5 +98,5 @@ network/   NetworkUtils、Updater、WSServer、PushService、UserManager、
 text/      Intl、FCString、ISegment
 ca/        CA.kt、CACore、CAIcon、CAMain、CAFavorite、CASettings、
            CALibrary、CALibraryModule、CAIdList、CABatch、CAAgreement、
-           CAIntelliSenseModule、CAAssistModule
+           intellisense/（IntelliSenseCore、IntelliSenseParam）、CAAssistModule
 ```
