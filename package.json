@@ -17,7 +17,7 @@
     "unpack": "node ./cabuildtools/cli/libtool.mjs unpack",
     "info": "node ./cabuildtools/cli/libtool.mjs info",
     "caaccel": "node ./cabuildtools/main.mjs caaccel",
-    "test": "node ./cabuildtools/tests/async-transform.test.mjs && node ./cabuildtools/tests/loader-ast.test.mjs && node ./cabuildtools/tests/postprocess.test.mjs",
+    "test": "node ./cabuildtools/tests/async-transform.test.mjs && node ./cabuildtools/tests/loader-ast.test.mjs && node ./cabuildtools/tests/postprocess.test.mjs && node ./cabuildtools/tests/lazy-integrity.test.mjs",
     "update": "node ./cabuildtools/cli/deps.mjs check",
     "upgrade": "node ./cabuildtools/cli/deps.mjs update",
     "publishRelease": "node ./cabuildtools/main.mjs publishRelease",

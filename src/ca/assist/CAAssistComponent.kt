@@ -315,5 +315,9 @@ internal fun installCaAssistComponentOn(a: dynamic) {
 
 /** assist-component chunk 的安装入口：把本块方法挂到 ca.Assist 上（要求 assist-core 已建立）。 */
 fun installCaAssistComponent(ca: dynamic) {
-    installCaAssistComponentOn(ca.Assist)
+    val assist = ca.Assist
+    // 防御：assist-core 缺失（或宿主没装 CA.kt 的启动占位）时静默跳过。
+    // 启动链正常时 Assist 一定存在；这里只保证缺块不会把 manifest 里的后续块带崩。
+    if (!caaTruthy(assist)) return
+    installCaAssistComponentOn(assist)
 }

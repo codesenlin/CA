@@ -633,3 +633,108 @@ lazy chunk loaded: split/agreement.js         +13.20s
 | L3 | `showDonateDialog` 的 core 委托依赖 `LockClasses` 的现状 | 如果以后删掉 `installCaLibraryCore` 里的委托、让 chunk 直接写公开方法，启动期锁会把实现锁在空壳上 |
 | L4 | 只验证冷启动加载 + 状态探针 | 管理拓展包/源管理/在线/背景/图标/捐赠的实际点击路径没有逐项 UI 回归；缺块组合也未逐块真机验证 |
 | L5 | `Library.__lazy` 重复安装是幂等的，但 UI 公开方法会被 chunk 覆盖 | 与旧 `installCaIdList` / `installCaBatch` 覆盖 CA 方法的模式一致；`installLazy` 若被外部再次调用，只重装 core，不会清 chunk 登记 |
+
+## 12. lazy 质量门禁：Node 完整性与缺块降级测试（2026-12-12）
+
+第 10/11 节的拆分把 manifest 扩到 24 块，但验证主要依赖真机“全部 loaded”；
+缺块组合、安装期异常和公开 API 面没有可重复回归。本节补一套无设备的永久测试，
+以及一个可复用的真机 UI API 探针。
+
+### 12.1 测试入口
+
+```bash
+# 先在宿主机生成 24 块 UMD + jar，并同步进 cadroid 主资源
+node scripts/build-lazy-all.mjs
+
+# npm test 末尾新增 lazy 套件（pretest 仍会先编 Kotlin/JS 主包）
+npm test
+
+# 也可以单独跑；CI/发版前加 --require-artifacts 让缺产物直接失败
+node cabuildtools/tests/lazy-integrity.test.mjs [--require-artifacts]
+```
+
+- 测试文件：`cabuildtools/tests/lazy-integrity.test.mjs`，只依赖 Node 内置
+  `vm`/`fs`/`assert` 与 `cabuildtools/lib/lazyAssets.mjs` 的 `LAZY_CHUNKS`。
+- 产物依赖：`split/<chunk>/<chunk>.js` 与共享 stdlib
+  （`build/ca-kotlin/js/packages/ca-kotlin/kotlin/kotlin-kotlin-stdlib.js`）。
+  全部缺失时默认 `SKIP`（exit 0，提示先构建）；只缺一部分直接失败；
+  `--require-artifacts` / `CA_LAZY_TEST_REQUIRE=1` 把“全缺”也变成失败。
+- 2026-12-12 结果：全量 + 24 个逐块缺块 + 6 个分组缺块 + 24 个裸宿主缺块
+  全部通过，约 0.5 s。
+
+### 12.2 覆盖范围
+
+测试在 Node `vm` 里复刻 native 的加载链：先用 fake module 载入共享 stdlib，
+再按 `LAZY_CHUNKS` 顺序执行每块 UMD 的 browser 分支（`main()` 即 `installCaXxx`）。
+加载前先摆一份**与主包启动期等价**的 `CA`：占位键从
+`src/ca/CA.kt`（`buildCaAssistStub` / `installCaSettingsStub` / … / `buildCaIntelliSenseStub`）、
+`src/ca/library/CALibraryCore.kt`（`installCaLibraryStub`）和
+`src/ca/library/CALibraryModule.kt`（`buildCaLibraryModule`）的源码抽取，
+源码新增/改名占位键时测试自动跟进，避免测试 stub 与真实启动链漂移。
+
+| 组 | 场景 | 断言 |
+|---|---|---|
+| 全量 | 24 块按 manifest 顺序 | 安装不抛异常；`SURFACES` 逐块核对公开 API（Assist / IntelliSense / settings / favorite / idlist / batch / agreement / library UI）；设置页注册表；`Library.__lazy` 的 menus 5 入口 + donate；`Library` manager 方法不被覆盖；`IntelliSense` 对象身份不变、状态常量已装；`Features` 四键、`Icon`、`hasFeature` / `checkFeatures` |
+| 逐块缺块 | 24 个场景，每次省略 1 块 | 其余 23 块安装期不抛异常；省略块的 API 仍可调用并退化：启动占位 toast `模块尚未加载：X`、空实现、降级返回值；跨块桥保持：`__lazy.menus/donate = null`、`BatchPattern` 空对象、`SpecialTips`/`getTip`/`showActions`/`Features` 由仍在的提供者接管；settings 缺页时注册表不出现该页 |
+| 分组缺块 | intellisense ×3 / library ×3 / settings ×7 / batch ×3 / assist ×4 / favorite+idlist+agreement | 同上，一次省略一组 |
+| 裸宿主 | `CA = {}`，24 块全量 + 24 个逐块缺块 | 不依赖启动占位，installer 也不得在安装期抛异常（防御性检查；正常启动链一定先装占位） |
+
+明确不在本套件内：
+
+- 真实 UI 点击/输入路径（补全键入、设置页、Library 管理/在线/背景/图标/捐赠等）；
+- Rhino `LockClasses` 的锁定语义（Node 是 V8；`idlist` 覆盖 `showDonateDialog` 等
+  行为在 Rhino 上被容忍、在 V8 strict mode 下会抛错，本测试不模拟锁）；
+- jar/ClassCompiler、DEX/AAR、APK 打包（分别由 `build-lazy-all.mjs`、`npm run build`
+  与真机套件覆盖）。
+
+### 12.3 缺块崩溃修复
+
+裸宿主矩阵暴露：`assist-dialog` / `assist-geo` / `assist-component` 的 install 直接
+`installCaAssistXxxOn(ca.Assist)`，宿主没有 `CA.Assist`（缺 `assist-core` 且没有启动
+占位）时抛 `TypeError`。三块安装入口补守卫：
+
+```kotlin
+fun installCaAssistDialog(ca: dynamic) {
+    val assist = ca.Assist
+    // 启动链正常时 Assist 一定存在；缺 core/占位时静默跳过，别把后续块带崩。
+    if (!caaTruthy(assist)) return
+    installCaAssistDialogOn(assist)
+}
+```
+
+正常启动（`assist-core` 先装或 `CA.kt` 启动占位）行为不变。三块已重建：
+
+| 块 | UMD B | jar B | 说明 |
+|---|---:|---:|---|
+| `assist-dialog` | 32,626 | 171,093 | +81 B（守卫） |
+| `assist-geo` | 37,214 | 174,028 | +81 B（守卫） |
+| `assist-component` | 24,441 | 130,780 | +81 B（守卫） |
+
+### 12.4 真机
+
+- `scripts/device-lazy-suite.sh --no-build --serial <设备> --timeout 180`：
+  退出码 0，**24/24** `lazy chunk loaded`，`lazy chunk failed` 0、`FATAL EXCEPTION` 0。
+  日志 `build/logs/device-lazy-suite-20261212-212535.log`，截图
+  `build/logs/device-lazy-suite-start-20261212-212535.png`。
+- 新增可复用探针 `scripts/device-lazy-probe.sh`：把
+  `split/zz-lazy-ui-probe.js` 追加到 debug 覆盖层 manifest 末尾（排在 24 块之后），
+  冷启动后检查并打印 `CA_UI_PROBE` JSON；默认跑完删除覆盖层并重建/重装无探针 APK。
+  2026-12-12 结果：
+  `ok=true`，`Library.__lazy = donate,menus`，`menus` 五个入口，`donate` 为 function；
+  14 个 UI API 全是 function；`Features` 四键；设置页
+  `about/appearance/intellisense/performance/userdata` 齐全；`Library` manager
+  （`initLibrary` / `loadBuiltinLibraries` / `addLibrary` / `loadLibrary` / `checkPackVer`）
+  仍是 function。日志 `build/logs/device-lazy-probe-20261212-212940.log`。
+- 环境注记：设备 `/data` 长期接近 100%，安装前用 `pm trim-caches` 释放缓存；
+  这是设备存储状态，不是构建问题。
+
+### 12.5 仍未覆盖 / 后续
+
+| # | 未覆盖 | 说明 |
+|---|---|---|
+| Q1 | intellisense 真实补全 | 普通参数 / jsonPro / selector 的键入、`apply`/`callDelay`、JSON Language Service 交互只到“API 已装、可调用”层，没有逐命令真机输入回归 |
+| Q2 | Library/设置/收藏/批处理的真实点击 | 管理拓展包、源管理、在线库、背景/图标、捐赠、设置各页、收藏编辑、ID 列表、batch builder、agreement 的实际弹窗与点击路径未逐项回归 |
+| Q3 | 缺块组合的真机行为 | Node 矩阵覆盖安装期与 stub 调用；没有在真机上逐块删 assets 验证 toast/界面降级 |
+| Q4 | Rhino `LockClasses` | 未在 Node 模拟属性锁定；`showDonateDialog` 等覆盖行为在 V8 与 Rhino 上不同（见 12.2） |
+| Q5 | jar/ClassCompiler/R8/AAR | 由 `node scripts/build-lazy-all.mjs`、`npm run build` 与真机套件覆盖，不在本测试 |
+| Q6 | 新增块维护 | 新增 lazy 块时要同步 `LAZY_CHUNKS`、`SURFACES`、`DEGRADE_CHECKS`；启动占位键会自动抽取 |
