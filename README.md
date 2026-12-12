@@ -33,8 +33,8 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 
 ## 目录结构
 
-- `modules/` — 宿主入口与启动段：`main.cjs` 由 Loader AST 拼装，`bootstrap/` 提供钩子、MapScript、Loader 与加载顺序
 - `src/` — Kotlin/JS 业务源码，按 `core / ui / android / network / ca / json` 等分类
+  （`src/bootstrap/` 是启动壳：hooks、MapScript、ctx、Log、Loader 与启动顺序；构建根是 Kotlin bundle）
 - `data/` — 从代码里剥出来的公共数据：内置命令库（`idlibs/`）、提示语、主题配色（`theme.json`）等
   （每个数据文件都有对应说明，见 `docs/data-notes/`）
 - `data/intl/` — 界面文案（`zh_CN` / `en_US`）

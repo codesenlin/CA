@@ -38,8 +38,10 @@
 ## 运行时代码位置
 
 ```text
-modules/main.cjs          宿主入口（Loader AST 的构建根）
-modules/bootstrap/       钩子、MapScript、ctx、Log、Loader、启动顺序
+src/bootstrap/           启动壳：hooks、MapScript、ctx、Log、Loader、启动顺序
 src/<分类>/              Kotlin/JS 业务源码
-build/outputs/kotlin-js/ 构建产物（不提交）
+build/outputs/kotlin-js/ 构建产物（Loader AST 的构建根，不提交）
 ```
+
+`assembleSource*` 直接以 `build/outputs/kotlin-js/Internal.kotlin.cjs` 为构建根，
+在前后拼上最小 `globalThis` shim 与 `CaKotlinBootstrap.start()` 启动层。

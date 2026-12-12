@@ -10,7 +10,9 @@ CA 核心的 Kotlin/JS 迁移工程。
 - webpack production bundle，单文件 UMD，在 Rhino 1.9.2 中验证
 - 全部业务模块、CA 主对象和 JSONLanguageService 已迁移
 - 旧 JS 模块与 JSON vendor 已删除，仓库内只剩构建工具 JS
-- `modules/main.cjs` 拆成 `modules/bootstrap/`，Kotlin bundle 由 `Loader.fromFile` 在构建期内联
+- 启动壳已全部迁进 Kotlin：`src/bootstrap/Shell.kt`（hooks / MapScript / ctx / Log / Loader）、
+  `Startup.kt`（`CaKotlinBootstrap.start()` -> `Loader.load` 异步安装）、`Pending.kt`（安装顺序）
+- 构建根是 Kotlin bundle 本身，`assembleSource*` 只补最小 `globalThis` shim 与启动调用
 - `CaKotlinPending.installAll()` 统一维护模块安装顺序
 - cadroid 已注入 `JavaBridge`
 - cabuildtools 的 assemble 任务会自动先构建 Kotlin bundle
@@ -71,6 +73,10 @@ Kotlin 侧通过 `MapScript.loadModule` 注册；`globalThis.CaKotlinInternal` �
 - Java 互操作依赖脚本作用域里的 `java` / `android` / `com`
 - 复杂 Java 调用集中到 cadroid 的 `JavaBridge`
 - production bundle 会压缩；调试时可用 `jsBrowserDevelopmentWebpack`
+- 启动壳（`Shell.kt`）是 Kotlin 字符串 + `Function` 执行，不是 `js()` 内联：webpack 的 Terser 会把
+  `js()` 里的代码一起改名，启动壳依赖 eval/toString/属性名，改名后 Rhino 会解析失败
+- 启动耗时观测：`脚本执行完毕` 现在包含 Kotlin bundle 求值（已从 Loader 线程移入脚本执行），
+  跨版本比较请看「进程启动 → lazy 完成」的总时间
 
 ## 源码分类
 

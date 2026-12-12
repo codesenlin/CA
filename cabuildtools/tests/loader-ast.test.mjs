@@ -199,13 +199,24 @@ var loaded = true;
 
     // 测试 8: 完整项目编译
     testFullProject() {
-        console.log("测试 7: 完整项目编译...");
+        console.log("测试 8: 完整项目编译...");
         loader.reset();
 
-        const mainPath = path.join(__dirname, "../../modules/main.cjs");
+        // 启动壳已经迁到 Kotlin；构建根就是 Kotlin bundle 本身，
+        // bundle 内的 Loader.fromFile（BuildConfig / 数据 JSON）由 AST 加载器展开。
+        const bundlePath = path.join(__dirname, "../../build/outputs/kotlin-js/Internal.kotlin.cjs");
+        assert(fs.existsSync(bundlePath), "缺少 Kotlin bundle，请先运行 npm run kotlin:js");
+
+        // 这两个 JSON 由 assembleSource 在构建期生成；测试自带最小占位，避免依赖上一次构建。
+        const dataDir = path.join(__dirname, "../../build/kotlin-data");
+        fs.mkdirSync(dataDir, { recursive: true });
+        const buildConfigPath = path.join(dataDir, "BuildConfig.json");
+        const updateSourcesPath = path.join(dataDir, "UpdateSources.json");
+        if (!fs.existsSync(buildConfigPath)) fs.writeFileSync(buildConfigPath, JSON.stringify({ variants: "debug", date: "test" }));
+        if (!fs.existsSync(updateSourcesPath)) fs.writeFileSync(updateSourcesPath, JSON.stringify([]));
 
         try {
-            const result = loader.load(mainPath, {});
+            const result = loader.load(bundlePath, {});
 
             // 验证基本指标
             assert(result.length > 1000000, "生成的代码应该大于 1MB");

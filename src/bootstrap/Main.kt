@@ -1,22 +1,17 @@
 package ca.kotlin.bootstrap
 
-import ca.kotlin.core.installEventSender
-import ca.kotlin.core.installGlobalUtils
-import ca.kotlin.core.installInternal
-import ca.kotlin.core.installMemSaver
-import ca.kotlin.ui.installUIHelp
-
 /**
  * Kotlin/JS 入口。
  *
- * 聚合 installAll / LockClasses 也在这里，core 包不再反向依赖 ui/ca，
- * 方便后续把 core 拆成独立 chunk。
+ * 只做两件事：
+ *   1. 安装 Rhino 启动壳（hooks / MapScript / ctx / Log / Loader），
+ *      让后面的 Kotlin 模块和 lazy chunk 都能按旧约定访问全局；
+ *   2. 暴露 CaKotlinBootstrap.start()。
+ *
+ * 实际的模块安装由构建产物末尾的启动层调用 start() 触发，并通过
+ * Loader.load 在自己的线程里执行，保持原 init.cjs 的启动时序。
  */
 fun main() {
-    installInternal()
-    installEventSender()
-    installMemSaver()
-    installUIHelp()
-    installGlobalUtils()
-    exposePending()
+    installShell()
+    exposeBootstrap()
 }

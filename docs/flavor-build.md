@@ -176,14 +176,14 @@ data/flavors/
 ## 验证
 
 ```bash
-# 只验证脚本内容（不跑 Gradle）
+# 只验证脚本内容（不跑 Gradle；先 npm run kotlin:js 生成 bundle）
 node -e '
 const getBuildConfig = require("./cabuildtools/tasks/getBuildConfig");
 const loader = require("./cabuildtools/lib/loader-ast");
 for (const flavor of ["default", "huangyxHUTAO"]) {
   const ctx = {};
   getBuildConfig(ctx, ["release", "stable", flavor]);
-  const out = loader.load("./modules/main.cjs", { buildConfig: ctx.buildConfig, updateSources: require("./config/update-sources.json") }, "utf-8", { transformAsync: true });
+  const out = loader.load("./build/outputs/kotlin-js/Internal.kotlin.cjs", { buildConfig: ctx.buildConfig, updateSources: require("./config/update-sources.json") }, "utf-8", { transformAsync: true });
   console.log(flavor, out.includes("南鸢晨星社区版 喵喵喵"), out.includes("by ProjectXero&南鸢晨星"));
 }
 '
