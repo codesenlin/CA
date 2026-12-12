@@ -7,7 +7,7 @@
     "cabuild": "./main.mjs"
   },
   "scripts": {
-    "test": "node tests/async-transform.test.mjs && node tests/loader-ast.test.mjs"
+    "test": "node tests/async-transform.test.mjs && node tests/loader-ast.test.mjs && node tests/postprocess.test.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,9 +29,9 @@
     "@babel/plugin-transform-async-to-generator": "^8.0.1",
     "@babel/traverse": "^8.0.7",
     "@babel/types": "^8.0.8",
-    "jsmin": "^1.0.1",
     "jszip": "^3.10.2",
     "ssh2": "^1.17.0",
-    "strip-json-comments": "^5.0.3"
+    "strip-json-comments": "^5.0.3",
+    "terser": "^5.51.4"
   }
 }

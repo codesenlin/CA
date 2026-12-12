@@ -77,6 +77,7 @@ Kotlin 侧通过 `MapScript.loadModule` 注册；`globalThis.CaKotlinInternal` �
   `js()` 里的代码一起改名，启动壳依赖 eval/toString/属性名，改名后 Rhino 会解析失败
 - 启动耗时观测：`脚本执行完毕` 现在包含 Kotlin bundle 求值（已从 Loader 线程移入脚本执行），
   跨版本比较请看「进程启动 → lazy 完成」的总时间
+- release 压缩用 terser（`compress` / `mangle` 关闭）：旧 jsmin 在 `/^\//` 这类正则上会截断产物
 
 ## 源码分类
 

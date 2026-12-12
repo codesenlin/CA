@@ -57,7 +57,7 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 1. 安装依赖：`npm install`
    需要 Node `^22.18.0` 或 `>=24.11.0`。构建工具用了 Babel 8（纯 ESM），
    靠 Node 22+ 的 `require(esm)` 直接在 CommonJS 里加载；Node 太老会报模块找不到。
-2. 配置（一般不用改）。`config/shell.json` 与 `config/import.json` 里只写和机器无关的默认值，
+2. 配置（一般不用改）。`config/shell.json` 里只写和机器无关的默认值，
    构建时会自动探测本机路径：
 
    | 要找到的东西 | 探测顺序 |
@@ -66,9 +66,8 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
    | Android SDK | `ANDROID_HOME` / `ANDROID_SDK_ROOT` → cadroid 的 `local.properties`（`sdk.dir`）→ 常见安装位置 |
    | Build Tools | 优先 `config/shell.json` 的 `buildToolVersion`（默认 34.0.0），否则取已安装的最高版本 |
    | JDK | `JAVA_HOME` → `~/.jdks`（优先 17）→ Android Studio 自带的 JBR → `/usr/lib/jvm` |
-   | android.jar | SDK 里最新的 platform |
 
-   解析结果会写到 `build/generated/shellConfig.json`（`generateImport` 则写 `importConfig.json`），
+   解析结果会写到 `build/generated/shellConfig.json`，
    排查问题时直接看这份就知道用了哪个 SDK / JDK / cadroid。要固定某个路径，改
    `config/shell.json` 里对应字段即可（填了就不再探测）。
 
@@ -80,7 +79,6 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
    | `update-sources.json` | 客户端检查更新用的源地址（可按渠道配置、可清空关闭），以及发布端的下载地址表、更新站点根目录 |
    | `publish.json` | 发布方式（`local` 复制到目录 / `sftp` 上传）、目标路径与 SSH 参数 |
    | `shell.json` | 壳子打包相关路径（一般不用改，自动探测） |
-   | `import.json` | `generateImport` 用的 android.jar（自动探测） |
 
    `caclib/` 里还有 clib 自己的元数据：`config.json`（发布源设置）、`config/publish.json`
    （发布方式）、`src/*/library.json`（每个命令库的 id/名称/版本/entry）。

@@ -16,7 +16,6 @@
 | [`update-sources.json`](#update-sourcesjson) | 客户端检查更新的源、发布端地址 |
 | [`publish.json`](#publishjson) | 发布方式与目标 |
 | [`shell.json`](#shelljson) | 壳子打包相关路径（多数自动探测） |
-| [`import.json`](#importjson) | `generateImport` 用的 android.jar |
 
 ## 模板与自动补全
 
@@ -215,19 +214,6 @@ NDK、Build Tools、JDK。
 | JDK | `JAVA_HOME` → `~/.jdks`（优先 17）→ Studio 自带 JBR → `/usr/lib/jvm` |
 
 解析结果写到 `build/generated/shellConfig.json`，排查问题直接看那份就知道用了哪个 SDK / JDK / cadroid。
-
----
-
-## import.json
-
-`generateImport`（生成命令库导入信息）用。
-
-| 字段 | 说明 |
-| --- | --- |
-| `androidJarPath` | 留 `null` = 自动找 SDK 里最新的 `platforms/android-NN/android.jar` |
-| `shellPath` / `androidSdk` | 留 `null` 时自动探测（一般不用填） |
-
-解析结果写到 `build/generated/importConfig.json`。
 
 ---
 

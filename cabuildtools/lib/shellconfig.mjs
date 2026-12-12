@@ -5,9 +5,9 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 
 /**
- * shell / import 配置的解析器。
+ * shell 配置的解析器。
  *
- * config/shell.json、config/import.json 里只写「和机器无关的默认值 + 平台差异」，
+ * config/shell.json 里只写「和机器无关的默认值 + 平台差异」，
  * 具体路径由这里补齐：
  *   - cadroid 项目：CA 仓库旁边叫 cadroid / ca 的目录（含 app/build.gradle 或 app/build.gradle.kts），可用 CA_CADROID 覆盖
  *   - Android SDK：ANDROID_HOME / ANDROID_SDK_ROOT → cadroid/local.properties 的 sdk.dir → 常见安装位置
@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
  *   - JDK：JAVA_HOME → Android Studio 自带的 JBR → ~/.jdks（优先 17）
  *   - android.jar：SDK 里最新的 platforms/android-NN/android.jar
  *
- * 解析结果会被 getShellConfig / generateImport 写到 build/generated 下的 json，
+ * 解析结果会被 getShellConfig 写到 build/generated/shellConfig.json，
  * 方便排查「这次到底用了哪个 SDK / JDK / cadroid」。
  */
 
@@ -197,23 +197,6 @@ function findJavaHome(configured) {
 	return firstExisting(candidates, hasJava);
 }
 
-function findAndroidJar(sdk, configured) {
-	if (configured) {
-		const p = expandHome(configured);
-		return hasFile(p) ? p : null;
-	}
-	if (!sdk) return null;
-	const dir = path.join(sdk, "platforms");
-	if (!hasFile(dir)) return null;
-	const platforms = fs.readdirSync(dir).filter(function (d) {
-		return hasFile(path.join(dir, d, "android.jar"));
-	}).sort(function (a, b) {
-		return compareVersion(a.replace(/^android-/, ""), b.replace(/^android-/, ""));
-	});
-	if (!platforms.length) return null;
-	return path.join(dir, platforms[platforms.length - 1], "android.jar");
-}
-
 function loadConfigFile(root, name) {
 	return require(path.join(root, "config", name));
 }
@@ -257,18 +240,6 @@ function shell(root) {
 	return config;
 }
 
-/** 解析 config/import.json，返回 generateImport 用的配置 */
-function importConfig(root) {
-	const raw = loadConfigFile(root, "import.json");
-	const cadroid = findCadroid(root, raw.shellPath);
-	const sdk = findSdk(cadroid, raw.androidSdk);
-	const jar = findAndroidJar(sdk, raw.androidJarPath);
-	if (!jar) {
-		throw new Error("找不到 android.jar：设 ANDROID_HOME，或在 config/import.json 里写 androidJarPath");
-	}
-	return { androidJarPath: jar, androidSdk: sdk };
-}
-
 /** 把解析结果写成 json（构建产物，不入库） */
 function writeGenerated(file, data) {
 	const out = path.resolve(file);
@@ -279,6 +250,5 @@ function writeGenerated(file, data) {
 
 export default {
 	shell: shell,
-	importConfig: importConfig,
 	writeGenerated: writeGenerated
 };

@@ -26,7 +26,6 @@ const TASK_DESC = {
 	publishSnapshot: "发布快照版",
 	publishHotfix: "发布热更新包",
 	publishCLib: "发布内置命令库",
-	generateImport: "生成 import 用的 android.jar 索引",
 	checkConfig: "检查 config/ 并补全缺失配置",
 	clean: "清理 build 目录",
 	delay: "延时若干毫秒（调试流水线用）",
@@ -47,7 +46,7 @@ const FLAVOR_ARGS = [
 const OUTPUT_ARGS = [
 	["build/outputs/", "脚本中间产物（release / snapshot / snapshotLib）"],
 	["build/dist/", "成品 APK、安装器 .lib、update.json"],
-	["build/generated/", "生成的配置（shellConfig.json / importConfig.json）"]
+	["build/generated/", "生成的配置（shellConfig.json）"]
 ];
 
 const TASK_DETAIL = {
@@ -132,10 +131,6 @@ const TASK_DETAIL = {
 		usage: "publishCLib",
 		npmUsage: "npm run publishCLib",
 		note: "发布内置命令库到配置的发布端。"
-	},
-	generateImport: {
-		usage: "generateImport",
-		note: "从 android.jar 生成 import 用的类索引。"
 	},
 	checkConfig: {
 		usage: "checkConfig",

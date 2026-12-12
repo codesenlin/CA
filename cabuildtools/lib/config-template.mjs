@@ -13,12 +13,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(__dirname, "../..");
-const CONFIG_FILES = ["build", "import", "publish", "shell", "update-sources"];
+const CONFIG_FILES = ["build", "publish", "shell", "update-sources"];
 
 /** 每个配置必须存在的顶层字段，缺失只警告，不阻塞构建 */
 const REQUIRED_KEYS = {
 	build: ["versionSource", "date"],
-	import: [],
 	publish: ["method"],
 	shell: [],
 	"update-sources": ["release", "beta"]
