@@ -3,6 +3,7 @@
 
 # ===== 构建产物 =====
 /build/
+/aar/build/
 
 # ===== Kotlin/Gradle =====
 /.gradle/

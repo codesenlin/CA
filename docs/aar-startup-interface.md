@@ -63,7 +63,7 @@ cadroid、Rhino 或脚本引擎的任何类。`VERSION` 用于日志排查 AAR/�
 ### consumer 保护规则
 
 两个类只被反射引用，消费方（R8）会当不可达代码删掉。AAR 根部带 `proguard.txt`
-（来自 `aar/proguard.txt`，通过 AAR 的 consumer rules 生效）：
+（来自 `aar/consumer-rules.pro`，通过 AAR 的 consumer rules 生效）：
 
 ```text
 -keep class com.xero.ca.aar.CaAarStartup { public *; }

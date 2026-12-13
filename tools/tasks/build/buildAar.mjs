@@ -31,7 +31,7 @@ import { checkLazySizes } from "./checkLazySize.mjs";
  *   build/dist/命令助手(<version>)-debug.aar
  */
 const AAR_JAVA_ROOT = path.resolve("./aar/src/main/java");
-const AAR_PROGUARD = path.resolve("./aar/proguard.txt");
+const AAR_PROGUARD = path.resolve("./aar/consumer-rules.pro");
 const AAR_CLASSES_DIR = path.resolve("./build/outputs/aar/classes");
 /** Android 平台目录 → 版本 tuple；android-37.2 / 36-ext18 都能比较。 */
 function platformVersion(dirName) {
@@ -89,37 +89,39 @@ function walk(dir, root = dir) {
 }
 
 /**
- * 用 javac 把 aar/src/main/java 编成 classes.jar 的内容。
- *
- * 只依赖 android.jar（不引 cadroid / Rhino），-target 8 保证 d8/R8 与老消费方都能吃。
+ * 用 Gradle :aar:jar 编译 AAR Java 源，返回 class 相对路径列表。
+ * aar/ 是标准 java-library module；这里只把 jar 里的 class 再封进 AAR。
  */
-function compileAarClasses(context) {
+async function compileAarClasses(context) {
 	if (!fs.existsSync(AAR_JAVA_ROOT)) throw new Error("缺少 AAR Java 源目录: " + AAR_JAVA_ROOT);
-	const sources = walk(AAR_JAVA_ROOT).filter(function (rel) {
-		return rel.endsWith(".java");
+	const gradlew = path.join(process.cwd(), process.platform === "win32" ? "gradlew.bat" : "gradlew");
+	const env = Object.assign({}, process.env, {
+		ANDROID_HOME: context.shellConfig.androidSdk,
+		JAVA_HOME: context.shellConfig.javaHome,
 	});
-	if (!sources.length) throw new Error("AAR Java 源目录里没有 .java: " + AAR_JAVA_ROOT);
-
-	const androidJar = findAndroidJar(context.shellConfig.androidSdk);
-	const javac = javacPath(context.shellConfig.javaHome);
+	const res = spawnSync(gradlew, [":aar:jar", "--offline", "-q"], {
+		cwd: process.cwd(),
+		stdio: "inherit",
+		env,
+	});
+	if (res.error) throw res.error;
+	if (res.status !== 0) throw new Error("Gradle :aar:jar 失败，exit " + res.status);
+	const jarPath = path.resolve("aar/build/libs/aar.jar");
+	if (!fs.existsSync(jarPath)) throw new Error("Gradle 没有产出 AAR jar: " + jarPath);
+	const zip = await JSZip.loadAsync(fs.readFileSync(jarPath));
 	fs.rmSync(AAR_CLASSES_DIR, { recursive: true, force: true });
 	fs.mkdirSync(AAR_CLASSES_DIR, { recursive: true });
-
-	// JDK 9+ 用 --release 8（锁定 Java 8 API）；老 JDK 退回 -source/-target。
-	const versionArgs = javacMajor(javac) >= 9 ? ["--release", "8"] : ["-source", "8", "-target", "8"];
-	const args = versionArgs.concat([
-		"-encoding", "UTF-8",
-		"-classpath", androidJar,
-		"-d", AAR_CLASSES_DIR,
-	].concat(sources.map(function (rel) { return path.join(AAR_JAVA_ROOT, rel); })));
-
-	console.log("AAR javac: " + path.basename(javac) + " " + versionArgs.join(" ") + " (android.jar: " + androidJar + ")");
-	const res = spawnSync(javac, args, { cwd: process.cwd(), stdio: "inherit" });
-	if (res.error) throw res.error;
-	if (res.status !== 0) throw new Error("javac 编译 AAR Java 源失败，exit " + res.status);
-
-	const classes = walk(AAR_CLASSES_DIR);
-	if (!classes.length) throw new Error("javac 没有产出任何 class 文件: " + AAR_CLASSES_DIR);
+	const classes = [];
+	for (const [name, entry] of Object.entries(zip.files)) {
+		if (entry.dir || !name.endsWith(".class")) continue;
+		const buf = await entry.async("nodebuffer");
+		const target = path.join(AAR_CLASSES_DIR, name);
+		fs.mkdirSync(path.dirname(target), { recursive: true });
+		fs.writeFileSync(target, buf);
+		classes.push(name.split("/").join(path.sep));
+	}
+	if (!classes.length) throw new Error("AAR jar 里没有 class: " + jarPath);
+	console.log("AAR :aar:jar: " + classes.length + " 个 class");
 	return classes;
 }
 
@@ -152,7 +154,7 @@ async function writeAar(context) {
 		}
 	}
 
-	const classes = compileAarClasses(context);
+	const classes = await compileAarClasses(context);
 
 	const zip = new JSZip();
 	// classes.jar：真实的 Java 启动接口（+ MANIFEST.MF），不再只是空壳。
@@ -170,7 +172,7 @@ async function writeAar(context) {
 		zip.file("proguard.txt", fs.readFileSync(AAR_PROGUARD));
 		console.log("AAR proguard.txt: " + path.relative(process.cwd(), AAR_PROGUARD));
 	} else {
-		console.log("WARN 缺少 aar/proguard.txt：消费方开 R8 时可能删掉反射入口");
+		console.log("WARN 缺少 aar/consumer-rules.pro：消费方开 R8 时可能删掉反射入口");
 	}
 
 	zip.file(
