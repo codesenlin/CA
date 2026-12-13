@@ -14,8 +14,8 @@
 
 ## 1. 接口契约
 
-AAR 源码在 `aar/src/main/java/com/xero/ca/aar/`，由 `buildAar` 用
-`javac --release 8 -classpath <android.jar>` 编译进 `classes.jar`。
+AAR 源码在 `src/androidMain/java/com/xero/ca/aar/`，由 `buildAar` 用
+由 `./gradlew -p aar assembleRelease`（AGP）编译进 `classes.jar`。
 
 ```java
 package com.xero.ca.aar;

@@ -10,13 +10,13 @@ import { checkLazySizes } from "./checkLazySize.mjs";
  *
  * 只包含运行期需要的 CA 资产，不重新构建 APK：
  *   AndroidManifest.xml
- *   classes.jar                编译 aar/src/main/java 得到的可选 Java 启动接口
+ *   classes.jar                编译 src/androidMain/java 得到的可选 Java 启动接口
  *   proguard.txt               consumer keep 规则（反射入口不能被 R8 收敛）
  *   assets/script.cjs
  *   assets/script-stdlib.js
  *   assets/script.manifest.json
  *   assets/split/*.js
- *   libs/*.jar                 Rhino ClassCompiler 产物（dex 路径用）
+ *   libs/*.jar                 可选：--with-dex 时附带的 Rhino ClassCompiler 产物（dex 路径用）
  *
  * classes.jar 里的 com.xero.ca.aar.CaAarStartup 是**可选**接口：
  * 消费方可以用 Class.forName 反射查找并委托脚本启动调度，找不到就按原来的
@@ -30,9 +30,10 @@ import { checkLazySizes } from "./checkLazySize.mjs";
  *   build/outputs/aar/ca.aar
  *   build/dist/命令助手(<version>)-debug.aar
  */
-const AAR_JAVA_ROOT = path.resolve("./aar/src/main/java");
+const AAR_JAVA_ROOT = path.resolve("./src/androidMain/java");
 const AAR_PROGUARD = path.resolve("./aar/consumer-rules.pro");
-const AAR_CLASSES_DIR = path.resolve("./build/outputs/aar/classes");
+const AAR_ASSETS_DIR = path.resolve("./aar/src/main/assets");
+const AAR_BUILD_AAR = path.resolve("./build/outputs/aar/ca.aar");
 /** Android 平台目录 → 版本 tuple；android-37.2 / 36-ext18 都能比较。 */
 function platformVersion(dirName) {
 	const parts = dirName.replace(/^android-/, "").split(/[-.]/);
@@ -89,39 +90,31 @@ function walk(dir, root = dir) {
 }
 
 /**
- * 用 Gradle :aar:jar 编译 AAR Java 源，返回 class 相对路径列表。
- * aar/ 是标准 java-library module；这里只把 jar 里的 class 再封进 AAR。
+ * 调独立 Android library build（aar/settings.gradle.kts）产出 AGP AAR。
+ * 返回 classes.jar 里的 class 相对路径，供日志/校验。
  */
-async function compileAarClasses(context) {
-	if (!fs.existsSync(AAR_JAVA_ROOT)) throw new Error("缺少 AAR Java 源目录: " + AAR_JAVA_ROOT);
+async function compileAarClasses(context, withDex) {
+	if (!fs.existsSync(AAR_JAVA_ROOT)) throw new Error("缺少 AAR Java 源目录（src/androidMain/java）: " + AAR_JAVA_ROOT);
 	const gradlew = path.join(process.cwd(), process.platform === "win32" ? "gradlew.bat" : "gradlew");
 	const env = Object.assign({}, process.env, {
 		ANDROID_HOME: context.shellConfig.androidSdk,
 		JAVA_HOME: context.shellConfig.javaHome,
 	});
-	const res = spawnSync(gradlew, [":aar:jar", "--offline", "-q"], {
+	const res = spawnSync(gradlew, ["-p", "aar", "clean", "assembleCaAar", "--offline"].concat(withDex ? ["-PwithDex=true"] : []), {
 		cwd: process.cwd(),
 		stdio: "inherit",
 		env,
 	});
 	if (res.error) throw res.error;
-	if (res.status !== 0) throw new Error("Gradle :aar:jar 失败，exit " + res.status);
-	const jarPath = path.resolve("aar/build/libs/aar.jar");
-	if (!fs.existsSync(jarPath)) throw new Error("Gradle 没有产出 AAR jar: " + jarPath);
-	const zip = await JSZip.loadAsync(fs.readFileSync(jarPath));
-	fs.rmSync(AAR_CLASSES_DIR, { recursive: true, force: true });
-	fs.mkdirSync(AAR_CLASSES_DIR, { recursive: true });
-	const classes = [];
-	for (const [name, entry] of Object.entries(zip.files)) {
-		if (entry.dir || !name.endsWith(".class")) continue;
-		const buf = await entry.async("nodebuffer");
-		const target = path.join(AAR_CLASSES_DIR, name);
-		fs.mkdirSync(path.dirname(target), { recursive: true });
-		fs.writeFileSync(target, buf);
-		classes.push(name.split("/").join(path.sep));
-	}
-	if (!classes.length) throw new Error("AAR jar 里没有 class: " + jarPath);
-	console.log("AAR :aar:jar: " + classes.length + " 个 class");
+	if (res.status !== 0) throw new Error("Gradle :aar:assembleCaAar 失败，exit " + res.status);
+	if (!fs.existsSync(AAR_BUILD_AAR)) throw new Error("Gradle 没有产出 AAR: " + AAR_BUILD_AAR);
+	const zip = await JSZip.loadAsync(fs.readFileSync(AAR_BUILD_AAR));
+	const classesJar = zip.file("classes.jar");
+	if (!classesJar) throw new Error("AGP AAR 缺少 classes.jar");
+	const jarZip = await JSZip.loadAsync(await classesJar.async("nodebuffer"));
+	const classes = Object.keys(jarZip.files).filter((name) => !jarZip.files[name].dir && name.endsWith(".class"));
+	if (!classes.length) throw new Error("AGP AAR 的 classes.jar 里没有 class");
+	console.log("AAR AGP: " + classes.length + " 个 class");
 	return classes;
 }
 
@@ -144,7 +137,7 @@ function ensureLazyJars() {
 	if (res.status !== 0) throw new Error("build-lazy-all 失败，exit " + res.status);
 }
 
-async function writeAar(context) {
+async function writeAar(context, withDex) {
 	const shellPath = context.shellConfig.shellPath;
 	const assetsRoot = path.resolve(shellPath, "./app/src/main/assets");
 	const required = ["script.cjs", "script-stdlib.js", "script.manifest.json"];
@@ -153,64 +146,33 @@ async function writeAar(context) {
 			throw new Error("缺少 CA 资产: " + path.join(assetsRoot, name));
 		}
 	}
+	if (withDex) ensureLazyJars();
 
-	const classes = await compileAarClasses(context);
-
-	const zip = new JSZip();
-	// classes.jar：真实的 Java 启动接口（+ MANIFEST.MF），不再只是空壳。
-	const jar = new JSZip();
-	jar.file("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nCreated-By: CA buildAar\n\n");
-	for (const rel of classes) {
-		jar.file(rel.split(path.sep).join("/"), fs.readFileSync(path.join(AAR_CLASSES_DIR, rel)));
-	}
-	const classesJar = await jar.generateAsync({ type: "nodebuffer" });
-	zip.file("classes.jar", classesJar);
-	console.log("AAR classes.jar: " + classes.length + " 个 class（" + classes.join(", ") + "）");
-
-	// consumer keep 规则：反射入口 + 动态代理接口不能被消费方的 R8 删掉。
-	if (fs.existsSync(AAR_PROGUARD)) {
-		zip.file("proguard.txt", fs.readFileSync(AAR_PROGUARD));
-		console.log("AAR proguard.txt: " + path.relative(process.cwd(), AAR_PROGUARD));
-	} else {
-		console.log("WARN 缺少 aar/consumer-rules.pro：消费方开 R8 时可能删掉反射入口");
-	}
-
-	zip.file(
-		"AndroidManifest.xml",
-		'<?xml version="1.0" encoding="utf-8"?>\n' +
-			'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.xero.ca.core" />\n'
-	);
-
-	// 只收 CA 运行期资产，不把 cadroid 自己的图标/配置带进 AAR。
-	for (const name of required) {
-		zip.file("assets/" + name, fs.readFileSync(path.join(assetsRoot, name)));
-	}
-	const splitRoot = path.join(assetsRoot, "split");
-	if (fs.existsSync(splitRoot)) {
-		for (const rel of walk(splitRoot)) {
-			zip.file("assets/split/" + rel.split(path.sep).join("/"), fs.readFileSync(path.join(splitRoot, rel)));
-		}
-	} else {
-		console.log("WARN 没有 assets/split，AAR 仅包含 core");
-	}
-
-	// Rhino ClassCompiler 产出的 lazy jar：放进 AAR 的 libs/，供 dex 路径使用。
-	// 全部按 LAZY_CHUNKS 动态收集（intellisense / library / assist / settings / …），
-	// library 三块也是 jar-backed，新增块只要登记进 manifest 就会自动进 AAR。
-	ensureLazyJars();
-	let jarCount = 0;
-	const jarChunkCount = LAZY_CHUNKS.length - JS_ONLY_CHUNKS.size;
+	// 只把 CA 运行期资产放进 Android module，不把 cadroid 图标/配置带进 AAR。
+	fs.rmSync(AAR_ASSETS_DIR, { recursive: true, force: true });
+	fs.mkdirSync(path.join(AAR_ASSETS_DIR, "split"), { recursive: true });
+	for (const name of required) fs.copyFileSync(path.join(assetsRoot, name), path.join(AAR_ASSETS_DIR, name));
 	for (const name of LAZY_CHUNKS) {
-		if (JS_ONLY_CHUNKS.has(name)) continue;
-		const jar = path.resolve("./build/split", name, name + ".jar");
-		if (fs.existsSync(jar)) {
-			zip.file("libs/" + name + ".jar", fs.readFileSync(jar));
-			jarCount++;
-		}
+		const src = path.join(assetsRoot, "split", name + ".js");
+		if (!fs.existsSync(src)) throw new Error("缺少 lazy 资产: " + src);
+		fs.copyFileSync(src, path.join(AAR_ASSETS_DIR, "split", name + ".js"));
 	}
-	console.log("AAR rhino jars: " + jarCount + "/" + jarChunkCount);
 
-	const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } });
+	const classes = await compileAarClasses(context, withDex);
+	const zip = await JSZip.loadAsync(fs.readFileSync(AAR_BUILD_AAR));
+	if (!zip.file("AndroidManifest.xml")) throw new Error("AGP AAR 缺少 AndroidManifest.xml");
+
+	// Gradle assembleCaAar 已注入 libs/*.jar。
+	if (withDex) {
+		let jarCount = 0;
+		for (const name of LAZY_CHUNKS) {
+			if (JS_ONLY_CHUNKS.has(name)) continue;
+			if (fs.existsSync(path.resolve("./build/split", name, name + ".jar"))) jarCount++;
+		}
+		console.log("AAR rhino jars: " + jarCount + "/" + (LAZY_CHUNKS.length - JS_ONLY_CHUNKS.size));
+	}
+
+	const buffer = fs.readFileSync(AAR_BUILD_AAR);
 	const outDir = path.resolve("./build/outputs/aar");
 	fs.mkdirSync(outDir, { recursive: true });
 	const local = path.join(outDir, "ca.aar");
@@ -223,13 +185,15 @@ async function writeAar(context) {
 	fs.copyFileSync(local, named);
 	console.log("AAR exported to: " + path.relative(process.cwd(), local) + " (" + buffer.length + " bytes)");
 	console.log("AAR dist: " + path.relative(process.cwd(), named));
+	console.log("AAR classes: " + classes.length);
 
-	// 未来 Rhino dex 预编译要求每个可调度 chunk 能放进 64 KiB 常量池，这里顺带体检。
 	checkLazySizes();
 }
 
 export default function (context, args) {
-	const flavor = args && args[0] && args[0] !== "--flavor" ? String(args[0]) : "default";
+	const withDex = Array.isArray(args) && args.includes("--with-dex");
+	const flavorArg = Array.isArray(args) ? args.find((arg) => arg !== "--with-dex" && arg !== "--flavor") : null;
+	const flavor = flavorArg ? String(flavorArg) : "default";
 	return context
 		.execute("getBuildConfig", ["debug", "stable", flavor])
 		.then(context.task("getShellConfig"))
@@ -241,7 +205,7 @@ export default function (context, args) {
 		.then(context.task("assembleSource"))
 		.then(context.pipe("shellWriteScript"))
 		.then(function () {
-			return writeAar(context);
+			return writeAar(context, withDex);
 		});
 }
 

@@ -117,6 +117,12 @@ build/outputs/js/split/*.js
 
 ```bash
 npm run buildJs -- --single
+
+需要保留 Rhino ClassCompiler 产物时：
+
+```bash
+npm run build -- --with-dex
+```
 ```
 
 高级构建（可选）：
@@ -163,10 +169,9 @@ AAR 内容：
 
 ```text
 AndroidManifest.xml
-classes.jar                javac 编译 aar/src/main/java 得到的可选 Java 启动接口
+classes.jar                AGP 编译 src/androidMain/java 得到的可选 Java 启动接口
 proguard.txt               consumer keep 规则（反射入口不能被消费方 R8 收敛）
-libs/assist-*.jar          Rhino ClassCompiler 产物
-libs/settings-*.jar
+libs/*.jar               可选：--with-dex 时附带的 Rhino ClassCompiler 产物
 assets/script.cjs
 assets/script-stdlib.js
 assets/script.manifest.json
@@ -181,7 +186,7 @@ assets/split/*.js
 `assets/script.cjs` 路径自己加载，旧消费方无需任何改动。接口契约、cadroid 的反射
 适配与真机验证方法见 [docs/aar-startup-interface.md](docs/aar-startup-interface.md)。
 
-消费方仍需按 `script.manifest.json` 的 `core / stdlib / lazy` 顺序加载；`libs/*.jar` 是 dex 化路径的输入，不是自动注册的 Java API。
+消费方仍需按 `script.manifest.json` 的 `core / stdlib / lazy` 顺序加载。`libs/*.jar` 默认不打包；只有 `npm run build -- --with-dex` 才附带，作为 dex 化路径输入，不是自动注册的 Java API。
 
 ### 只生成 JS 源码
 

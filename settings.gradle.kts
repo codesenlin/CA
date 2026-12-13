@@ -2,6 +2,7 @@
 
 pluginManagement {
     repositories {
+        google()
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,6 +10,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        google()
         mavenCentral()
     }
 }
@@ -16,5 +18,4 @@ dependencyResolutionManagement {
 rootProject.name = "ca-kotlin"
 
 include(":caaccel")
-include(":aar")
 project(":caaccel").projectDir = file("extensions/CAAccel")

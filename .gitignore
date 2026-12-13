@@ -32,3 +32,9 @@ desktop.ini
 *.tmp
 *.orig
 *.rej
+
+# AGP AAR 生成物
+/aar/src/main/assets/
+/aar/libs/
+/aar/.gradle/
+/aar/.gradle/
