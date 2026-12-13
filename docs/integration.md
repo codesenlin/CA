@@ -18,6 +18,12 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 | 缺块降级 | 真机去掉 `settings-about`：设置仍可打开、关于页空、日志 `settings page chunk not loaded: about`，不崩 |
 | APK | 21,445,797 → **20,757,542 B（−688,255 B，−3.2%）**（clean package 后测量） |
 
+> **2026-12-13 更新**：三支真机脚本已从 POSIX sh 迁到 Node ESM（`scripts/device-lazy-test.mjs`、
+> `scripts/device-lazy-suite.mjs`、`scripts/device-lazy-probe.mjs`）。adb 走 `spawnSync` 参数数组，
+> APK 用 `fs` 直接读 zip 中央目录，logcat / grep / awk / sed 都在内存里处理，不再依赖
+> bash、unzip、grep、timeout；参数、退出码（0/1/2/3）、日志与目录约定保持不变，
+> 另外可以用 `npm run device:test|suite|probe -- …` 调用。
+
 ## 1. 改动清单
 
 | 文件 | 改动 |
@@ -26,7 +32,7 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 | `tools/lib/lazyAssets.mjs` | **新增**。`LAZY_CHUNKS` 为 manifest 顺序的唯一来源；`syncLazyAssets()` 把 `split/<name>/<name>.js` 复制到 cadroid 的 `app/src/main/assets/split/`，并写 `script.manifest.json` |
 | `tools/tasks/shell/shellWriteScript.mjs` | 写完 `script.cjs` / stdlib 后调用 `syncLazyAssets()`；缺块只告警，manifest 仍按完整顺序登记 |
 | `scripts/build-lazy-all.mjs` | **新增**。按 manifest 顺序构建 11 块（assist 走 `build-lazy-umd.mjs`，settings 走 `build-settings-lazy.mjs --smoke`），逐块验收 UMD ≤ 64 KiB / jar 非空，然后同步资产 |
-| `scripts/device-lazy-suite.sh` | **新增**。11 块真机冒烟：校验 APK manifest 与 assets、安装、冷启动、等待 11 条 `lazy chunk loaded`、抓日志与截图；会先把残留的 debug manifest 改名，避免覆盖主 manifest |
+| `scripts/device-lazy-suite.mjs` | **新增**。11 块真机冒烟：校验 APK manifest 与 assets、安装、冷启动、等待 11 条 `lazy chunk loaded`、抓日志与截图；会先把残留的 debug manifest 改名，避免覆盖主 manifest |
 | `split/` | 11 个交付副本（`*.js` / `*.jar`；仍被 `split/.gitignore` 忽略，不提交） |
 | `docs/integration.md` | 本文 |
 
@@ -119,7 +125,7 @@ manifest 与 asset 复制都由 `shellWriteScript` 在每次 `shellBuildDebug` �
 ## 5. 真机验证
 
 设备：`adb-7b58edb0-alm03g._adb-tls-connect._tcp`（PERM10 / Android 14，1080×2412）。
-APK：`com.xero.ca.debug`，`scripts/device-lazy-suite.sh`（主 manifest、非 debug 覆盖层）。
+APK：`com.xero.ca.debug`，`scripts/device-lazy-suite.mjs`（主 manifest、非 debug 覆盖层）。
 
 冷启动（`build/logs/final-device-cold-start.log`）：
 
@@ -177,7 +183,7 @@ node scripts/build-lazy-all.mjs
 node ./tools/main.mjs shellBuildDebug
 
 # 4) 真机 11 块冒烟（--no-build 复用上一步 APK）
-scripts/device-lazy-suite.sh --no-build --serial <设备>
+scripts/device-lazy-suite.mjs --no-build --serial <设备>
 ```
 
 注意：`split/` 下的产物被 `.gitignore` 忽略；换机器/清构建后必须先做主构建拿到共享
@@ -190,7 +196,7 @@ stdlib，再重建 chunk，顺序反了会出现静默错绑（`docs/lazy-build-
 | R1 | `CAAssistModule.kt` / `CASettings.kt` 还留着 | 已是死代码，DCE 已移除；删除需另开写作用域，本次未动 |
 | R2 | assist 的缺块场景只做了加载期验证 | 4 块都成功加载；没有在真机做「去掉 assist-core」的 UI 降级测试（stub 的 show/hide/active 路径只在代码层保证） |
 | R3 | 设置根页首次打开后缓存 | 若在 chunk 加载前打开设置（实际不可能，lazy 在 onModulesReady 同步加载），空页会缓存到 `resetGUI` |
-| R4 | debug 覆盖层会盖主 manifest | `device-lazy-test.sh` 会写单块 debug manifest；跑完必须清掉，`device-lazy-suite.sh` 已自动改名处理 |
+| R4 | debug 覆盖层会盖主 manifest | `device-lazy-test.mjs` 会写单块 debug manifest；跑完必须清掉，`device-lazy-suite.mjs` 已自动改名处理 |
 | R5 | APK 体积测量受增量缓存影响 | 22:09 的一次 package 得到 21.44 MB，clean asset/package 后为 20.76 MB；本文采用 clean 数值，主包体积以 `ca-kotlin.cjs` 为准 |
 | R6 | chunk 与 stdlib 绑定 | 主包任何源码改动都可能改 stdlib 导出表，必须重跑第 2/3 步；本轮已用 hash 对比确认稳定 |
 | R7 | `build-lazy-all.mjs` 的 `--sync` 需要 cadroid 可解析 | 依赖 `config/shell.json` 的自动探测；CI 上需设 `CADROID`/目录约定 |
@@ -302,7 +308,7 @@ node ./tools/main.mjs shellBuildDebug
 ### 8.4 真机验证
 
 ```bash
-scripts/device-lazy-suite.sh --serial adb-7b58edb0-alm03g._adb-tls-connect._tcp
+scripts/device-lazy-suite.mjs --serial adb-7b58edb0-alm03g._adb-tls-connect._tcp
 ```
 
 PERM10 / Android 14 冷启动，退出码 0：
@@ -329,7 +335,7 @@ node scripts/build-lazy-all.mjs --skip-assist --skip-settings --skip-extra
 node ./tools/main.mjs shellBuildDebug
 
 # 3) 真机 18 块冒烟
-scripts/device-lazy-suite.sh --no-build --serial <设备>
+scripts/device-lazy-suite.mjs --no-build --serial <设备>
 ```
 
 ### 8.6 风险
@@ -392,7 +398,7 @@ chunk 本体：`split/intellisense/intellisense.js` 129,238 B（126.2 KiB），�
 
 - `node ./tools/main.mjs shellBuildDebug`：成功；APK 里 manifest lazy=19、
   `assets/split/intellisense.js` 存在。
-- `scripts/device-lazy-suite.sh --no-build`：退出码 0，**19/19** loaded，0 failed、无崩溃；
+- `scripts/device-lazy-suite.mjs --no-build`：退出码 0，**19/19** loaded，0 failed、无崩溃；
   进程启动 → 首块 lazy 约 14.2s（上一轮 16.2s，设备负载不同，仅作参考）。
   日志 `build/logs/device-lazy-suite-20261211-223607.log`。
 - `npm run build`：`AAR rhino jars: 18/18`（intellisense 是 JS-only，不计入 jar），
@@ -477,7 +483,7 @@ chunk 本体：`split/intellisense/intellisense.js` 129,238 B（126.2 KiB），�
 ### 10.5 真机
 
 - 设备：`PERM10`（`adb-7b58edb0-alm03g._adb-tls-connect._tcp`），Android 14。
-- `scripts/device-lazy-suite.sh --no-build --timeout 180`：退出码 0，**21/21**
+- `scripts/device-lazy-suite.mjs --no-build --timeout 180`：退出码 0，**21/21**
   `lazy chunk loaded`，0 failed、`FATAL EXCEPTION` 0；三块 intellisense 的加载顺序与
   manifest 一致：
 
@@ -597,7 +603,7 @@ I/Script: 脚本执行完毕，用了 2871ms
 ### 11.6 真机
 
 - 设备：`PERM10`（`adb-7b58edb0-alm03g._adb-tls-connect._tcp`），Android 14。
-- `scripts/device-lazy-suite.sh --serial … --timeout 180`：退出码 0，**24/24**
+- `scripts/device-lazy-suite.mjs --serial … --timeout 180`：退出码 0，**24/24**
   `lazy chunk loaded`，`lazy chunk failed` 0、`FATAL EXCEPTION` 0。
 - 冷启动时间线（`build/logs/device-lazy-suite-20261212-191805.log`）：
 
@@ -712,11 +718,11 @@ fun installCaAssistDialog(ca: dynamic) {
 
 ### 12.4 真机
 
-- `scripts/device-lazy-suite.sh --no-build --serial <设备> --timeout 180`：
+- `scripts/device-lazy-suite.mjs --no-build --serial <设备> --timeout 180`：
   退出码 0，**24/24** `lazy chunk loaded`，`lazy chunk failed` 0、`FATAL EXCEPTION` 0。
   日志 `build/logs/device-lazy-suite-20261212-212535.log`，截图
   `build/logs/device-lazy-suite-start-20261212-212535.png`。
-- 新增可复用探针 `scripts/device-lazy-probe.sh`：把
+- 新增可复用探针 `scripts/device-lazy-probe.mjs`：把
   `split/zz-lazy-ui-probe.js` 追加到 debug 覆盖层 manifest 末尾（排在 24 块之后），
   冷启动后检查并打印 `CA_UI_PROBE` JSON；默认跑完删除覆盖层并重建/重装无探针 APK。
   2026-12-12 结果：

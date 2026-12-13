@@ -241,6 +241,28 @@ build/outputs/js/single/script.single.js
     node ./tools/tests/async-transform.test.mjs
     node ./tools/tests/loader-ast.test.mjs
 
+### 真机 lazy 测试（需要 adb + 在线设备）
+
+三支脚本是 Node ESM，不再依赖 bash / unzip / grep（`JAVA_HOME` / `ANDROID_HOME`
+未设置时用仓库默认值；`--help` 看全部参数）：
+
+```bash
+node scripts/device-lazy-suite.mjs --no-build        # 主 manifest 全部 chunk 冷启动（24/24）
+node scripts/device-lazy-test.mjs --list             # 列出可注入的单块候选
+node scripts/device-lazy-test.mjs idlist --no-build  # 单块冒烟（debug 覆盖层会保留）
+node scripts/device-lazy-probe.mjs                   # UI API 探针（跑完自动清理 debug 覆盖层）
+
+# 也可以用 npm 脚本（参数放在 -- 之后）
+npm run device:suite -- --no-build
+npm run device:test -- idlist
+npm run device:probe
+```
+
+退出码：`0` 成功 / `1` 本地问题（参数、构建、APK 校验）/ `2` 无可用设备 /
+`3` 设备侧失败；构建日志、logcat 与截图都在 `build/logs/`。
+单块测试会写 `cadroid/app/src/debug/assets/` 下的 debug 覆盖层（设计如此，方便重复
+测试）；主 manifest 验证走 `device-lazy-suite`，它会把残留的 debug manifest 改名备份。
+
 ### 检查 / 更新依赖
 
     npm run update                      # 检查：有可更新的依赖就返回码 1（适合 CI）

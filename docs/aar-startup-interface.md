@@ -215,10 +215,10 @@ node ./tools/tasks/build/checkLazySize.mjs
 #      ca.aar=/home/forest/StudioProjects/CA/build/outputs/aar/CA-debug.aar
 #    （不想留任何机器级痕迹也可以放在 cadroid/gradle.properties，验证完删掉。）
 cd /home/forest/StudioProjects/CA
-scripts/device-lazy-suite.sh            # 构建 + 真机冷启动 + 24 块逐块断言
+scripts/device-lazy-suite.mjs            # 构建 + 真机冷启动 + 24 块逐块断言
 
 # 2) 无接口：删掉上面那行（cadroid 的 app/libs/ 也没有 CA.aar），再跑一次
-scripts/device-lazy-suite.sh
+scripts/device-lazy-suite.mjs
 
 # 3) 单文件冒烟（可选，不是启动路径）：
 node ./tools/main.mjs buildJs --single

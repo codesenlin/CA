@@ -293,7 +293,7 @@ Debug APK exported to: ./build/outputs/debugApk/app-debug.apk
    `settings-about.js`，设置应仍可打开、关于页空、日志有
    `settings page chunk not loaded: about`）。
    现成的真机通道是 cadroid 的 debug 覆盖层（`app/src/debug/assets/`）+
-   `scripts/device-lazy-test.sh`：它会把 chunk 复制到 `app/src/debug/assets/split/`、
+   `scripts/device-lazy-test.mjs`：它会把 chunk 复制到 `app/src/debug/assets/split/`、
    把 debug 版 `script.manifest.json` 写成单 chunk 覆盖层，再打包装机、抓 logcat。
    注意两点：
    - 该脚本的 manifest 只写**一个** chunk；settings 需要 7 个（core 在前），要么扩展

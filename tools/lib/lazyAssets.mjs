@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
  * installCaBatch 的三段总装：core（提示/参数表/showActions）→ pattern（BatchPattern）
  * → builder（showBatchBuilder，运行期读 BatchPattern），且都在 agreement 之前。
  * 改动这里会同时影响 shellWriteScript（主资源 manifest）与
- * scripts/device-lazy-suite.sh（真机断言）。
+ * scripts/device-lazy-suite.mjs（真机断言）。
  */
 export const LAZY_CHUNKS = [
 	"intellisense-core",
