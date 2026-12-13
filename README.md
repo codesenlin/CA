@@ -90,50 +90,58 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 
 ### 构建代码
 
-    npm run help               # 简版任务列表
-    npm run help -- buildRelease  # 查看某个任务的详细参数
+对外只保留两条构建命令：
 
-    npm run build              # 默认：CA AAR
-    npm run buildJs            # 只生成 JS 源码
-    npm run buildApp           # 正式版 APK（原 buildRelease）
-    npm run snapshot           # 快照版
+```bash
+npm run build      # CA AAR
+npm run buildJs    # JS 源码（默认多文件）
+```
 
-    # 渠道参数要放在 -- 后面（npm 会把 -- 之后的参数传给脚本）
-    npm run buildApp -- -beta      # 测试渠道 APK
-    npm run buildApp -- -dev       # 开发渠道 APK
-    npm run buildApp -- -canary    # 前沿渠道 APK
+`build` 产物：
 
-    # 等价于直接调用构建脚本
-    node ./tools/main.mjs buildAar
-    node ./tools/main.mjs buildJs
-    node ./tools/main.mjs buildRelease
-    node ./tools/main.mjs buildSnapshot
+```text
+build/outputs/aar/ca.aar
+build/dist/命令助手(<version>)-debug.aar
+```
 
-产物导出至 `build/outputs/release/main.js` 与 `build/outputs/snapshot/main.js`。
+`buildJs` 产物：
 
-### 生成渠道版 JS（stable / beta / dev / canary）
+```text
+build/outputs/js/script.cjs
+build/outputs/js/script-stdlib.js
+build/outputs/js/script.manifest.json
+build/outputs/js/split/*.js
+```
 
-构建命令可以附加渠道参数，产物名会带上渠道名，一眼能看出是什么构建物：
+需要单文件 JS 调试产物时：
 
-    node ./tools/main.mjs buildRelease            # 命令助手(2026-10-15) stable.js + 命令助手stable<日期>.lib
-    node ./tools/main.mjs buildRelease -beta      # 命令助手(2026-10-15) beta.js + 命令助手beta<日期>.lib
-    node ./tools/main.mjs buildSnapshot           # build/outputs/snapshot/snapshot.js + 命令助手snapshot<日期>.lib
-    node ./tools/main.mjs buildSnapshot -dev      # dev.js + 命令助手dev<日期>.lib
-    node ./tools/main.mjs buildSnapshot -canary   # canary.js + 命令助手canary<日期>.lib
+```bash
+npm run buildJs -- --single
+```
 
-渠道名和构建形态是分开的两个概念：
+高级构建（可选）：
 
-- **形态**（`BuildConfig.variants`）决定核心行为：`buildRelease` -> `release`，`buildSnapshot` -> `snapshot`
-  （快照形态：不写 `update.json`，核心按非正式版处理）
-- **渠道**（产物名 + `.lib` 的 uuid）默认都是 **stable**，加 `-beta` / `-dev` / `-canary` 才换成对应渠道
+```bash
+npm run buildApp             # 正式版 APK
+npm run buildDebug           # 调试版 APK
+npm run snapshot             # 快照版脚本
+```
 
-`stable` 只是对外的名字，内部仍然是 `release`/`snapshot`，所以核心代码里 `variants == "release"`
-这类判断不受影响。
+渠道参数放在 `--` 后：
 
-`.lib` 是安装器：装进 App 后把该渠道的脚本设为调试源并建快捷方式。每个渠道固定一个 uuid，
-版本号取构建时刻 `[年, 月, 日, 时, 分, 秒]`，同一天重新构建的包也会被识别为更新。**快照形态沿用作者原来的
-`f6cf1729-...` uuid**（唯一特例，保证老的快照包还能被覆盖更新）；**同版本号下渠道优先级
-`canary > dev > beta > stable`**，低优先级不会覆盖高优先级。
+```bash
+npm run buildApp -- -beta
+npm run buildApp -- -dev
+npm run buildApp -- -canary
+npm run snapshot -- -dev
+```
+
+风味参数仍可叠加：
+
+```bash
+npm run build -- -huangyxHUTAO
+npm run buildApp -- -beta -huangyxHUTAO
+```
 
 ### 风味构建（可选：-huangyxHUTAO / -flavor <名字>）
 
@@ -149,37 +157,7 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 `data/flavors/default` 是基线，其它风味在它上面合并，完整说明见
 [`docs/flavor-build.md`](docs/flavor-build.md)。
 
-### 生成 APP
-
-    npm run buildApp              # 正式版 APK
-
-    # 等价于
-    node ./tools/main.mjs shellBuildRelease
-    node ./tools/main.mjs shellBuildDebug
-
-正式版产物在 `build/dist/`，调试版在 `build/outputs/debugApk/app-debug.apk`。
-壳子的 Gradle 任务由 `shellGradle` 内部调用，不需要手动执行。
-
-> 调试包也开启了 R8（`minifyEnabled true`）。Rhino 1.9 的 `SlotMapOwner$ThreadedAccess`
-> 用了 `MethodHandle.invoke`，D8 在 minSdk 21 下不会做兼容转换，不开 R8 会直接报
-> `Error while dexing`；release 一直是开着的，所以只有 debug 会撞上。
-
-### 生成 AAR
-
-默认构建就是 AAR：
-
-```bash
-npm run build
-# 等价于
-node ./tools/main.mjs buildAar
-```
-
-产物：
-
-```text
-build/outputs/aar/CA-debug.aar
-build/dist/命令助手(1.2.20)-debug.aar
-```
+### AAR 产物
 
 AAR 内容：
 

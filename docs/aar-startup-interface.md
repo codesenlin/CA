@@ -212,7 +212,7 @@ node ./tools/tasks/build/checkLazySize.mjs
 ```bash
 # 1) 有接口：把 AAR 作为可选依赖交给 cadroid（不新增 gradle 依赖）
 #    在用户级 ~/.gradle/gradle.properties 临时加一行（AAR 路径用绝对路径）：
-#      ca.aar=/home/forest/StudioProjects/CA/build/outputs/aar/CA-debug.aar
+#      ca.aar=/home/forest/StudioProjects/CA/build/outputs/aar/ca.aar
 #    （不想留任何机器级痕迹也可以放在 cadroid/gradle.properties，验证完删掉。）
 cd /home/forest/StudioProjects/CA
 scripts/device-lazy-suite.mjs            # 构建 + 真机冷启动 + 24 块逐块断言

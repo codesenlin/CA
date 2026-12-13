@@ -27,7 +27,7 @@ import { checkLazySizes } from "./checkLazySize.mjs";
  *   node ./cabuildtools/main.mjs buildAar --flavor <name>
  *
  * 产物：
- *   build/outputs/aar/CA-debug.aar
+ *   build/outputs/aar/ca.aar
  *   build/dist/命令助手(<version>)-debug.aar
  */
 const AAR_JAVA_ROOT = path.resolve("./aar/src/main/java");
@@ -213,7 +213,7 @@ async function writeAar(context) {
 	const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } });
 	const outDir = path.resolve("./build/outputs/aar");
 	fs.mkdirSync(outDir, { recursive: true });
-	const local = path.join(outDir, "CA-debug.aar");
+	const local = path.join(outDir, "ca.aar");
 	fs.writeFileSync(local, buffer);
 
 	const version = context.buildConfig.version || "unknown";

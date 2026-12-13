@@ -52,13 +52,13 @@ const OUTPUT_ARGS = [
 const TASK_DETAIL = {
 	buildRelease: {
 		usage: "buildRelease [渠道参数] [风味参数]",
-		npmUsage: "npm run build -- [渠道参数] [风味参数]",
+		npmUsage: "npm run buildApp -- [渠道参数] [风味参数]",
 		note: "构建正式版脚本和安装器 .lib。",
 		args: CHANNEL_ARGS.concat(FLAVOR_ARGS),
 		examples: [
 			"npm run build",
-			"npm run build -- -beta",
-			"npm run build -- -huangyxHUTAO"
+			"npm run buildApp -- -beta",
+			"npm run buildApp -- -huangyxHUTAO"
 		],
 		outputs: OUTPUT_ARGS
 	},
@@ -76,17 +76,17 @@ const TASK_DETAIL = {
 	},
 	shellBuildRelease: {
 		usage: "shellBuildRelease [渠道参数] [风味参数]",
-		npmUsage: "npm run gradlew -- [渠道参数] [风味参数]",
+		npmUsage: "npm run snapshot -- [渠道参数] [风味参数]",
 		note: "打包正式版 APK，包含签名与 zipalign。",
 		args: CHANNEL_ARGS.concat(FLAVOR_ARGS),
-		examples: ["npm run gradlew", "npm run gradlew -- -huangyxHUTAO"]
+		examples: ["npm run snapshot", "npm run snapshot -- -huangyxHUTAO"]
 	},
 	shellBuildDebug: {
 		usage: "shellBuildDebug [风味参数]",
-		npmUsage: "npm run gradlew -- -debug [风味参数]",
+		npmUsage: "npm run buildDebug -- [风味参数]",
 		note: "打包调试版 APK，debuggable，走 R8。",
 		args: FLAVOR_ARGS,
-		examples: ["npm run gradlew -- -debug", "npm run gradlew -- -debug -huangyxHUTAO"]
+		examples: ["npm run buildDebug", "npm run buildDebug -- -huangyxHUTAO"]
 	},
 	shellBuildReleaseHotfix: {
 		usage: "shellBuildReleaseHotfix [渠道参数] [风味参数]",

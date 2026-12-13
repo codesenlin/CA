@@ -10,7 +10,6 @@
   },
   "scripts": {
     "build": "node ./tools/main.mjs buildAar",
-    "snapshot": "node ./tools/main.mjs buildSnapshot",
     "postinstall": "node scripts/check-legacy.mjs && node scripts/link-extensions.mjs",
     "help": "node ./tools/main.mjs help",
     "pack": "node ./tools/cli/libtool.mjs pack",
@@ -32,6 +31,8 @@
     "extensions:link": "node scripts/link-extensions.mjs",
     "analyze:modules": "node scripts/analyze-modules.mjs",
     "buildJs": "node ./tools/main.mjs buildJs",
-    "buildApp": "node ./tools/main.mjs buildRelease"
+    "buildApp": "node ./tools/main.mjs buildRelease",
+    "buildDebug": "node ./tools/main.mjs shellBuildDebug",
+    "snapshot": "node ./tools/main.mjs buildSnapshot"
   }
 }
