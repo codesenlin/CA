@@ -185,7 +185,8 @@ AAR 内容：
 
 ```text
 AndroidManifest.xml
-classes.jar                空 Java API（保留标准 AAR 结构）
+classes.jar                javac 编译 aar/src/main/java 得到的可选 Java 启动接口
+proguard.txt               consumer keep 规则（反射入口不能被消费方 R8 收敛）
 libs/assist-*.jar          Rhino ClassCompiler 产物
 libs/settings-*.jar
 assets/script.cjs
@@ -196,17 +197,23 @@ assets/split/*.js
 
 缺少 Rhino jar 时 `buildAar` 会自动调用 `scripts/build-lazy-all.mjs` 补齐，然后重打包。
 
+`classes.jar` 里的 `com.xero.ca.aar.CaAarStartup` 是**可选**接口：消费方可以用
+`Class.forName` 反射查找，实现 `Host` 回调（执行 asset / 加载 lazy / 完成/失败）后
+把「stdlib → core → 按 manifest 逐块 lazy」的调度交给它；找不到就继续按原来的
+`assets/script.cjs` 路径自己加载，旧消费方无需任何改动。接口契约、cadroid 的反射
+适配与真机验证方法见 [docs/aar-startup-interface.md](docs/aar-startup-interface.md)。
+
 消费方仍需按 `script.manifest.json` 的 `core / stdlib / lazy` 顺序加载；`libs/*.jar` 是 dex 化路径的输入，不是自动注册的 Java API。
 
 ### 只生成 JS 源码
 
 ```bash
-npm run buildJs
-# 等价于
-node ./cabuildtools/main.mjs buildJs
+npm run buildJs            # 默认多文件（等价 --multi）
+node ./cabuildtools/main.mjs buildJs --multi
+node ./cabuildtools/main.mjs buildJs --single
 ```
 
-产物：
+多文件（默认，APK/AAR 的启动路径）：
 
 ```text
 build/outputs/js/script.cjs
@@ -215,7 +222,16 @@ build/outputs/js/script.manifest.json
 build/outputs/js/split/*.js
 ```
 
-不构建 APK/AAR。`buildJs` 会同时同步一份到 cadroid 的 debug assets，方便直接真机测试。
+单文件（`--single`，自包含：stdlib + 主脚本 + 全部 lazy chunk；仅源码/调试用，
+**不是**启动路径，必然 > 64 KiB）：
+
+```text
+build/outputs/js/single/script.single.js
+```
+
+不构建 APK/AAR。多文件模式会同时同步一份到 cadroid 的 debug assets，方便直接真机测试；
+单文件模式不写 cadroid assets。两种模式结束时都会打印逐块大小表（每块目标 <= 64 KiB），
+超限/缺失会告警，详见 [docs/aar-startup-interface.md](docs/aar-startup-interface.md)。
 
 ### 跑构建工具的测试
 

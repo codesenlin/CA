@@ -166,6 +166,10 @@ Kotlin/JS 给模块导出编号（`$_.$_$` 的 `a/b/c…`）是按**本程序 DC
 ### 5. 体积、自检、jar
 
 - 输出 JS 体积；`> 64 KiB` 打印警告（docs/shared-runtime-plan.md 的 jar/dex 工程上限）。
+- 整批 24 块的大小由 `cabuildtools/tasks/build/checkLazySize.mjs` 统一检查：
+  `buildAar` / `buildJs`（multi/single）结束时会打印逐块大小、最大块、超限与缺失；
+  独立运行 `node ./cabuildtools/tasks/build/checkLazySize.mjs` 在超限时返回码 1，
+  适合当发布门禁。当前全部 <= 65,535 B（最大 batch-builder 59,901 B）。
 - Node 自检：按 native 的顺序（先 fake module 载入共享 stdlib，再在没有
   `define`/`exports` 的全局里执行 chunk），用全通配 Proxy 模拟宿主。成功时打印
   `CA 上安装 N 个成员`。**这只是本地冒烟，不能代替真机。**
@@ -173,6 +177,26 @@ Kotlin/JS 给模块导出编号（`$_.$_$` 的 `a/b/c…`）是按**本程序 DC
   用 `javac` 编译内置的 `RhinoJar.java`，再 `java ... RhinoJar <js> <jar> <mainClass>`
   调 `ClassCompiler`（ES6、optimizationLevel=9）。输出 class 数、jar 体积。
   `RhinoJar` 的 main class 是 `ca.generated.<PascalName>Main`。
+
+### 6. dex 产物（`buildDex`，PoC）
+
+`buildDex` 把 jar-backed chunk 的 jar 转成 dex，供 startup core/dex 方向验证：
+
+```bash
+node ./cabuildtools/main.mjs buildDex agreement   # 单块
+node ./cabuildtools/main.mjs buildDex             # 全部 jar-backed chunk（24 块里除 JS-only）
+```
+
+- 输出 `build/outputs/dex/<chunk>.dex` + `dex.manifest.json`（mainClass、
+  `<mainClass>Main`、大小、sha256、class 数、入口契约）。
+- 默认 `d8 --min-api 26`：Rhino 1.9.2 的生成类用 invoke-custom 实现属性/变量访问，
+  D8 在 min-api < 26 时会把它们替换成运行时 throw（`Instruction is unrepresentable
+  in DEX V35: invoke-dynamic`），只能用于对比。
+- 入口不是静态 `exec`：`<mainClass>Main` 的静态初始化会构建 `<mainClass>._descriptors`，
+  再 `new JSScript(descriptors[0], null)` 后调 `exec(Context, Scriptable)`。
+- 2026-12-12 真机 PoC 结论：**Rhino 1.9.2 编译模式在 Android 上缺 `jdk.dynalink`，
+  exec 失败**；详见 [startup-dex-plan.md](startup-dex-plan.md) §十四。
+  `buildDex` 仅作为构建侧产物保留。
 
 ## 已验证（2026-12-08）
 
@@ -238,3 +262,5 @@ node scripts/build-lazy-umd.mjs --source /tmp/lazy-umd-smoke/src \
   一条命令复现；该文档没有提到共享 stdlib 的导出表编号差异，本流水线补上了重映射。
 - 真机加载链路不变：core 先加载 `script-stdlib.js` → chunk 进
   `script.manifest.json` 的 `lazy` 数组 → `onModulesReady()` 里逐个执行。
+  可选路径（AAR 的 `CaAarStartup` 接口委托、`buildJs --single` 自包含单文件）
+  见 [aar-startup-interface.md](aar-startup-interface.md)。

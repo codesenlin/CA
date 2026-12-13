@@ -3,15 +3,24 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import JSZip from "jszip";
 import { LAZY_CHUNKS, JS_ONLY_CHUNKS } from "../../lib/lazyAssets.mjs";
+import { checkLazySizes } from "./checkLazySize.mjs";
 
 /**
  * 把 CA 的脚本产物封装为 Android AAR。
  *
  * 只包含运行期需要的 CA 资产，不重新构建 APK：
+ *   AndroidManifest.xml
+ *   classes.jar                编译 aar/src/main/java 得到的可选 Java 启动接口
+ *   proguard.txt               consumer keep 规则（反射入口不能被 R8 收敛）
  *   assets/script.cjs
  *   assets/script-stdlib.js
  *   assets/script.manifest.json
  *   assets/split/*.js
+ *   libs/*.jar                 Rhino ClassCompiler 产物（dex 路径用）
+ *
+ * classes.jar 里的 com.xero.ca.aar.CaAarStartup 是**可选**接口：
+ * 消费方可以用 Class.forName 反射查找并委托脚本启动调度，找不到就按原来的
+ * assets/script.cjs 路径自己加载 —— 旧消费方无需任何改动。
  *
  * 用法：
  *   node ./cabuildtools/main.mjs buildAar
@@ -21,6 +30,54 @@ import { LAZY_CHUNKS, JS_ONLY_CHUNKS } from "../../lib/lazyAssets.mjs";
  *   build/outputs/aar/CA-debug.aar
  *   build/dist/命令助手(<version>)-debug.aar
  */
+const AAR_JAVA_ROOT = path.resolve("./aar/src/main/java");
+const AAR_PROGUARD = path.resolve("./aar/proguard.txt");
+const AAR_CLASSES_DIR = path.resolve("./build/outputs/aar/classes");
+/** Android 平台目录 → 版本 tuple；android-37.2 / 36-ext18 都能比较。 */
+function platformVersion(dirName) {
+	const parts = dirName.replace(/^android-/, "").split(/[-.]/);
+	return parts.map(function (part) {
+		const n = parseInt(part, 10);
+		return Number.isFinite(n) ? n : 0;
+	});
+}
+function comparePlatform(a, b) {
+	const pa = platformVersion(a), pb = platformVersion(b);
+	const n = Math.max(pa.length, pb.length);
+	for (let i = 0; i < n; i++) {
+		const d = (pa[i] || 0) - (pb[i] || 0);
+		if (d) return d;
+	}
+	return 0;
+}
+/** 取 SDK 里最新平台的 android.jar；javac 需要它来解析 android.* / org.json。 */
+function findAndroidJar(sdk) {
+	if (!sdk) throw new Error("找不到 Android SDK，无法编译 AAR Java 源（设 ANDROID_HOME 或 config/shell.json）");
+	const platforms = path.join(sdk, "platforms");
+	if (!fs.existsSync(platforms)) throw new Error("SDK 里没有 platforms/: " + platforms);
+	const versions = fs
+		.readdirSync(platforms)
+		.filter(function (name) {
+			return fs.existsSync(path.join(platforms, name, "android.jar"));
+		})
+		.sort(comparePlatform);
+	if (!versions.length) throw new Error("没有可用的 android.jar（platforms/*/android.jar）: " + platforms);
+	return path.join(platforms, versions[versions.length - 1], "android.jar");
+}
+function javacPath(javaHome) {
+	if (javaHome) {
+		const candidate = path.join(javaHome, "bin", process.platform === "win32" ? "javac.exe" : "javac");
+		if (fs.existsSync(candidate)) return candidate;
+	}
+	return "javac";
+}
+function javacMajor(javac) {
+	const res = spawnSync(javac, ["-version"], { encoding: "utf-8" });
+	if (res.error) throw res.error;
+	const out = String(res.stdout || "") + String(res.stderr || "");
+	const m = out.match(/javac\s+(?:1\.)?(\d+)/);
+	return m ? parseInt(m[1], 10) : 17;
+}
 function walk(dir, root = dir) {
 	const out = [];
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -29,6 +86,41 @@ function walk(dir, root = dir) {
 		else if (entry.isFile()) out.push(path.relative(root, full));
 	}
 	return out;
+}
+
+/**
+ * 用 javac 把 aar/src/main/java 编成 classes.jar 的内容。
+ *
+ * 只依赖 android.jar（不引 cadroid / Rhino），-target 8 保证 d8/R8 与老消费方都能吃。
+ */
+function compileAarClasses(context) {
+	if (!fs.existsSync(AAR_JAVA_ROOT)) throw new Error("缺少 AAR Java 源目录: " + AAR_JAVA_ROOT);
+	const sources = walk(AAR_JAVA_ROOT).filter(function (rel) {
+		return rel.endsWith(".java");
+	});
+	if (!sources.length) throw new Error("AAR Java 源目录里没有 .java: " + AAR_JAVA_ROOT);
+
+	const androidJar = findAndroidJar(context.shellConfig.androidSdk);
+	const javac = javacPath(context.shellConfig.javaHome);
+	fs.rmSync(AAR_CLASSES_DIR, { recursive: true, force: true });
+	fs.mkdirSync(AAR_CLASSES_DIR, { recursive: true });
+
+	// JDK 9+ 用 --release 8（锁定 Java 8 API）；老 JDK 退回 -source/-target。
+	const versionArgs = javacMajor(javac) >= 9 ? ["--release", "8"] : ["-source", "8", "-target", "8"];
+	const args = versionArgs.concat([
+		"-encoding", "UTF-8",
+		"-classpath", androidJar,
+		"-d", AAR_CLASSES_DIR,
+	].concat(sources.map(function (rel) { return path.join(AAR_JAVA_ROOT, rel); })));
+
+	console.log("AAR javac: " + path.basename(javac) + " " + versionArgs.join(" ") + " (android.jar: " + androidJar + ")");
+	const res = spawnSync(javac, args, { cwd: process.cwd(), stdio: "inherit" });
+	if (res.error) throw res.error;
+	if (res.status !== 0) throw new Error("javac 编译 AAR Java 源失败，exit " + res.status);
+
+	const classes = walk(AAR_CLASSES_DIR);
+	if (!classes.length) throw new Error("javac 没有产出任何 class 文件: " + AAR_CLASSES_DIR);
+	return classes;
 }
 
 function ensureLazyJars() {
@@ -60,12 +152,27 @@ async function writeAar(context) {
 		}
 	}
 
+	const classes = compileAarClasses(context);
+
 	const zip = new JSZip();
-	// AAR 消费端通常期望 classes.jar 存在；这里没有 Java API，放一个空 jar。
+	// classes.jar：真实的 Java 启动接口（+ MANIFEST.MF），不再只是空壳。
 	const jar = new JSZip();
-	jar.file("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n\n");
-	const emptyJar = await jar.generateAsync({ type: "nodebuffer" });
-	zip.file("classes.jar", emptyJar);
+	jar.file("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nCreated-By: CA buildAar\n\n");
+	for (const rel of classes) {
+		jar.file(rel.split(path.sep).join("/"), fs.readFileSync(path.join(AAR_CLASSES_DIR, rel)));
+	}
+	const classesJar = await jar.generateAsync({ type: "nodebuffer" });
+	zip.file("classes.jar", classesJar);
+	console.log("AAR classes.jar: " + classes.length + " 个 class（" + classes.join(", ") + "）");
+
+	// consumer keep 规则：反射入口 + 动态代理接口不能被消费方的 R8 删掉。
+	if (fs.existsSync(AAR_PROGUARD)) {
+		zip.file("proguard.txt", fs.readFileSync(AAR_PROGUARD));
+		console.log("AAR proguard.txt: " + path.relative(process.cwd(), AAR_PROGUARD));
+	} else {
+		console.log("WARN 缺少 aar/proguard.txt：消费方开 R8 时可能删掉反射入口");
+	}
+
 	zip.file(
 		"AndroidManifest.xml",
 		'<?xml version="1.0" encoding="utf-8"?>\n' +
@@ -114,6 +221,9 @@ async function writeAar(context) {
 	fs.copyFileSync(local, named);
 	console.log("AAR exported to: " + path.relative(process.cwd(), local) + " (" + buffer.length + " bytes)");
 	console.log("AAR dist: " + path.relative(process.cwd(), named));
+
+	// 未来 Rhino dex 预编译要求每个可调度 chunk 能放进 64 KiB 常量池，这里顺带体检。
+	checkLazySizes();
 }
 
 export default function (context, args) {
