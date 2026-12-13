@@ -165,7 +165,7 @@ dex 路径不能使用字符串 chunk，必须是真正的 `core.cjs` / `lazy-*.
 已建独立工程：
 
 ```text
-split/core/
+build/split/core/（历史 PoC，已移除）
   settings.gradle.kts
   build.gradle.kts
   src/Main.kt
@@ -174,7 +174,7 @@ split/core/
 只引用 `src/core`，产物：
 
 ```bash
-./gradlew -p split/core jsBrowserProductionWebpack
+./gradlew -p build/split/core jsBrowserProductionWebpack  # 历史命令，目录已移除
 # build/kotlin-webpack/js/productionExecutable/ca-split-core.js
 ```
 

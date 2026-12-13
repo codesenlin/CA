@@ -206,7 +206,7 @@ function parseArgs(argv) {
 	let serial = process.env.ANDROID_SERIAL || "";
 	let waitTimeout = 90;
 	const searchDirs = [
-		path.join(CA_DIR, "split"),
+		path.join(CA_DIR, "build/split"),
 		path.join(CA_DIR, "build/dist"),
 		path.join(CA_DIR, "build/outputs"),
 		path.join(CA_DIR, "build/ca-kotlin/js/packages"),

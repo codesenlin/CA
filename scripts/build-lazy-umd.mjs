@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GRADLEW = path.join(REPO_ROOT, 'gradlew');
 const KOTLIN_VERSION = '2.4.21';
-const DEFAULT_NODE_MODULES = path.join(REPO_ROOT, 'split/ca/build/js/node_modules');
+const DEFAULT_NODE_MODULES = path.join(REPO_ROOT, 'build/ca-kotlin/js/node_modules');
 const DEFAULT_SHARED_STDLIB = path.join(
   REPO_ROOT,
   'build/ca-kotlin/js/packages/ca-kotlin/kotlin/kotlin-kotlin-stdlib.js',
@@ -76,7 +76,7 @@ const USAGE = `用法：
 
 Rhino / 环境：
   --rhino-jar <p>       指定 rhino jar（默认在 ~/.gradle/caches 里找）
-  --node-modules <p>    node_modules 缓存（默认 split/ca/build/js/node_modules）
+  --node-modules <p>    node_modules 缓存（默认 build/ca-kotlin/js/node_modules）
   --verbose             打印 Gradle 完整输出
   -h, --help            显示本帮助
 
@@ -502,8 +502,8 @@ function validateNodeModules(cacheDir) {
   if (!fs.existsSync(cacheDir) || !fs.statSync(cacheDir).isDirectory()) {
     die(
       `node_modules 缓存不存在：${cacheDir}\n` +
-        `本流水线不自己安装 npm 依赖，需要复用 split/ca 已生成的缓存。\n` +
-        `请先在 split/ca 跑一次会触发 kotlinNpmInstall 的 Gradle 构建，或传 --node-modules <已有目录>。`,
+        `本流水线不自己安装 npm 依赖，需要复用 build/ca-kotlin 已生成的缓存。\n` +
+        `请先在主构建（npm run build 或 shellBuildDebug）跑一次会触发 kotlinNpmInstall 的 Gradle 构建，或传 --node-modules <已有目录>。`,
       1,
     );
   }
@@ -515,17 +515,22 @@ function ensureNodeModulesCache(workDir, cacheDir) {
   ensureDir(buildJs);
   const link = path.join(buildJs, 'node_modules');
   let needLink = true;
+  let exists = false;
   try {
     const lst = fs.lstatSync(link);
-    if (lst.isSymbolicLink() && fs.realpathSync(link) === fs.realpathSync(cacheDir)) {
-      needLink = false;
-    } else {
-      safeRemove(link, workDir);
+    exists = true;
+    if (lst.isSymbolicLink()) {
+      try {
+        if (fs.realpathSync(link) === fs.realpathSync(cacheDir)) needLink = false;
+      } catch {
+        // 断链（旧 split 路径等）：下面删掉重连
+      }
     }
   } catch {
     /* 不存在：下面创建 */
   }
   if (needLink) {
+    if (exists) safeRemove(link, workDir);
     fs.symlinkSync(cacheDir, link, 'dir');
   }
 }

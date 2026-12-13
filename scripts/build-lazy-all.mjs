@@ -266,8 +266,8 @@ function stageFavoriteChunk(chunk) {
 function checkArtifacts(opts) {
   const rows = [];
   for (const name of LAZY_CHUNKS) {
-    const jsPath = path.join(REPO_ROOT, "split", name, `${name}.js`);
-    const jarPath = path.join(REPO_ROOT, "split", name, `${name}.jar`);
+    const jsPath = path.join(REPO_ROOT, "build/split", name, `${name}.js`);
+    const jarPath = path.join(REPO_ROOT, "build/split", name, `${name}.jar`);
     const row = { name, js: null, jar: null, ok: false, reason: "" };
     if (!fs.existsSync(jsPath)) {
       row.reason = "缺少 UMD";
@@ -334,7 +334,7 @@ function main() {
           "--source", staging,
           "--install", chunk.install,
           "--name", chunk.name,
-          "--out", "split",
+          "--out", "build/split",
         ];
         if (opts.jar) args.push("--jar");
         if (opts.clean) args.push("--clean");
@@ -349,7 +349,7 @@ function main() {
           "--source", staging,
           "--install", chunk.install,
           "--name", chunk.name,
-          "--out", "split",
+          "--out", "build/split",
         ];
         if (opts.jar) args.push("--jar");
         if (opts.clean) args.push("--clean");
@@ -363,7 +363,7 @@ function main() {
           "--source", "src/jsMain/kotlin/ca/kotlin/ca/assist",
           "--install", chunk.install,
           "--name", chunk.name,
-          "--out", "split",
+          "--out", "build/split",
         ];
         if (opts.jar) args.push("--jar");
         if (opts.clean) args.push("--clean");
@@ -384,7 +384,7 @@ function main() {
           "--source", staging,
           "--install", chunk.install,
           "--name", chunk.name,
-          "--out", "split",
+          "--out", "build/split",
         ];
         if (opts.jar) args.push("--jar");
         if (opts.clean) args.push("--clean");
@@ -396,14 +396,14 @@ function main() {
         const eargs = [LAZY_BUILDER, "--source", chunk.source];
         if (chunk.main) eargs.push("--main", chunk.main);
         else eargs.push("--install", chunk.install);
-        eargs.push("--name", chunk.name, "--out", "split");
+        eargs.push("--name", chunk.name, "--out", "build/split");
         if (opts.jar) eargs.push("--jar");
         if (opts.clean) eargs.push("--clean");
         runNode(eargs, chunk.name);
       }
       for (const chunk of FAVORITE) {
         const staging = stageFavoriteChunk(chunk);
-        const fargs = [LAZY_BUILDER, "--source", staging, "--install", chunk.install, "--name", chunk.name, "--out", "split"];
+        const fargs = [LAZY_BUILDER, "--source", staging, "--install", chunk.install, "--name", chunk.name, "--out", "build/split"];
         if (opts.jar) fargs.push("--jar");
         if (opts.clean) fargs.push("--clean");
         runNode(fargs, chunk.name);

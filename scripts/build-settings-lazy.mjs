@@ -30,7 +30,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const SETTINGS_SRC = path.join(REPO_ROOT, 'src/jsMain/kotlin/ca/kotlin/ca/settings');
 const LAZY_SCRIPT = path.join(REPO_ROOT, 'scripts/build-lazy-umd.mjs');
 const DEFAULT_OUT = path.join(REPO_ROOT, 'build/lazy-umd');
-const DEFAULT_DELIVER = path.join(REPO_ROOT, 'split');
+const DEFAULT_DELIVER = path.join(REPO_ROOT, 'build/split');
 const JS_HARD_LIMIT = 64 * 1024;
 const JS_TARGET = 43 * 1024;
 

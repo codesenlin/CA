@@ -75,7 +75,7 @@ node scripts/build-lazy-umd.mjs \
 | `--no-stdlib-remap` | 不按符号名重映射 `$_.$_$` 索引（见下文，**不推荐**） |
 | `--no-verify` | 跳过 Node 运行自检 |
 | `--rhino-jar <p>` | 指定 rhino jar（也可用 `RHINO_JAR`），默认在 `~/.gradle/caches` 里找 |
-| `--node-modules <p>` | node_modules 缓存，默认 `split/ca/build/js/node_modules` |
+| `--node-modules <p>` | node_modules 缓存，默认 `build/ca-kotlin/js/node_modules` |
 | `--verbose` | 打印 Gradle 完整输出 |
 
 退出码：`0` 成功；`1` 构建/环境失败；`2` 参数错误。
@@ -90,7 +90,7 @@ build/lazy-umd/<name>/
     settings.gradle.kts
     build.gradle.kts
     src/             # 源码副本 + __LazyEntry.kt + __LazyHostShims.kt
-    build/           # Gradle 产物；build/js/node_modules 是 split/ca 缓存的软链
+    build/           # 构建产物；lazy 工作区在 build/split，node_modules 复用 build/ca-kotlin/js
     .rhino/          # RhinoJar.java/.class
 ```
 
@@ -131,8 +131,8 @@ tasks.matching { it.name == "kotlinNpmInstall" }.configureEach { enabled = false
 ```
 
 - 只跑 `jsProductionExecutableCompileSync`，不跑 webpack / npm install；
-- `work/build/js/node_modules` 软链到 `split/ca/build/js/node_modules`。缓存不存在时
-  在开跑前直接报错，并提示先构建 `split/ca` 或传 `--node-modules`；
+- `work/build/js/node_modules` 软链到 `build/ca-kotlin/js/node_modules`。缓存不存在时
+  在开跑前直接报错，并提示先跑主构建 或传 `--node-modules`；
 - 首次构建约 2–4 分钟（Gradle 配置 + Kotlin 编译）；源码不变时增量 10 秒–2 分钟，
   取决于 Gradle daemon / Kotlin daemon / 配置缓存是否热。
 

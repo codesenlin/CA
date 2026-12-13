@@ -363,7 +363,7 @@ core/lazy 的模块边界与 CaKotlin 桥接
 
 ## CA core UMD 验证
 
-`split/core` 已产出 UMD，并用共享 stdlib 执行：
+`split/core`（历史 PoC，已移除）曾产出 UMD，并用共享 stdlib 执行：
 
 ```text
 shared stdlib  ✅

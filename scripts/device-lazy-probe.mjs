@@ -405,7 +405,7 @@ function main() {
 	const chunks = LAZY_CHUNKS;
 	if (!chunks.length) die("chunk 清单为空");
 	for (const name of chunks) {
-		if (!isFile(path.join(CA_DIR, "split", name, `${name}.js`))) {
+		if (!isFile(path.join(CA_DIR, "build/split", name, `${name}.js`))) {
 			die(`缺少 chunk 产物: split/${name}/${name}.js（先跑 node scripts/build-lazy-all.mjs）`);
 		}
 	}

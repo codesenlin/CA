@@ -61,7 +61,7 @@ export const JS_ONLY_CHUNKS = new Set();
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 export function chunkSourcePath(repoRoot, name) {
-	return path.join(repoRoot, "split", name, name + ".js");
+	return path.join(repoRoot, "build/split", name, name + ".js");
 }
 
 /**

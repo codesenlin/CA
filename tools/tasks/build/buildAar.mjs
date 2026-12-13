@@ -130,7 +130,7 @@ function ensureLazyJars() {
 	for (const name of LAZY_CHUNKS) {
 		// JS-only 块没有 jar 产物，不参与缺失检查。
 		if (JS_ONLY_CHUNKS.has(name)) continue;
-		const jar = path.resolve("./split", name, name + ".jar");
+		const jar = path.resolve("./build/split", name, name + ".jar");
 		if (!fs.existsSync(jar) || fs.statSync(jar).size === 0) missing.push(name);
 	}
 	if (!missing.length) return;
@@ -202,7 +202,7 @@ async function writeAar(context) {
 	const jarChunkCount = LAZY_CHUNKS.length - JS_ONLY_CHUNKS.size;
 	for (const name of LAZY_CHUNKS) {
 		if (JS_ONLY_CHUNKS.has(name)) continue;
-		const jar = path.resolve("./split", name, name + ".jar");
+		const jar = path.resolve("./build/split", name, name + ".jar");
 		if (fs.existsSync(jar)) {
 			zip.file("libs/" + name + ".jar", fs.readFileSync(jar));
 			jarCount++;
