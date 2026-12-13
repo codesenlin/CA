@@ -37,22 +37,22 @@ globalThis['<name>'] = factory(..., globalThis['kotlin-kotlin-stdlib']); // brow
 ```bash
 # CAIdList：安装函数 installCaIdList(js("CA"))，并顺带生成 jar
 node scripts/build-lazy-umd.mjs \
-  --source src/ca/CAIdList.kt \
+  --source src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt \
   --install installCaIdList \
   --name lazy-idlist \
   --jar
 
 # favorite
 node scripts/build-lazy-umd.mjs \
-  --source src/ca/CAFavorite.kt --install installCaFavorite --name lazy-favorite
+  --source src/jsMain/kotlin/ca/kotlin/ca/CAFavorite.kt --install installCaFavorite --name lazy-favorite
 
 # 目录（递归收集 .kt，保留相对路径）
 node scripts/build-lazy-umd.mjs \
-  --source src/ca/favorite --install installCaFavorite --name lazy-favorite
+  --source src/jsMain/kotlin/ca/kotlin/ca/favorite --install installCaFavorite --name lazy-favorite
 
 # 自定义入口：直接插入 main 体（需要写 FQN，脚本不会自动 import）
 node scripts/build-lazy-umd.mjs \
-  --source src/ca/CAAssistModule.kt \
+  --source src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt \
   --main 'js("CA").Assist = ca.kotlin.ca.buildCaAssistModule()' \
   --name lazy-assist
 ```
@@ -166,9 +166,9 @@ Kotlin/JS 给模块导出编号（`$_.$_$` 的 `a/b/c…`）是按**本程序 DC
 ### 5. 体积、自检、jar
 
 - 输出 JS 体积；`> 64 KiB` 打印警告（docs/shared-runtime-plan.md 的 jar/dex 工程上限）。
-- 整批 24 块的大小由 `cabuildtools/tasks/build/checkLazySize.mjs` 统一检查：
+- 整批 24 块的大小由 `tools/tasks/build/checkLazySize.mjs` 统一检查：
   `buildAar` / `buildJs`（multi/single）结束时会打印逐块大小、最大块、超限与缺失；
-  独立运行 `node ./cabuildtools/tasks/build/checkLazySize.mjs` 在超限时返回码 1，
+  独立运行 `node ./tools/tasks/build/checkLazySize.mjs` 在超限时返回码 1，
   适合当发布门禁。当前全部 <= 65,535 B（最大 batch-builder 59,901 B）。
 - Node 自检：按 native 的顺序（先 fake module 载入共享 stdlib，再在没有
   `define`/`exports` 的全局里执行 chunk），用全通配 Proxy 模拟宿主。成功时打印
@@ -183,8 +183,8 @@ Kotlin/JS 给模块导出编号（`$_.$_$` 的 `a/b/c…`）是按**本程序 DC
 `buildDex` 把 jar-backed chunk 的 jar 转成 dex，供 startup core/dex 方向验证：
 
 ```bash
-node ./cabuildtools/main.mjs buildDex agreement   # 单块
-node ./cabuildtools/main.mjs buildDex             # 全部 jar-backed chunk（24 块里除 JS-only）
+node ./tools/main.mjs buildDex agreement   # 单块
+node ./tools/main.mjs buildDex             # 全部 jar-backed chunk（24 块里除 JS-only）
 ```
 
 - 输出 `build/outputs/dex/<chunk>.dex` + `dex.manifest.json`（mainClass、
@@ -201,13 +201,13 @@ node ./cabuildtools/main.mjs buildDex             # 全部 jar-backed chunk（24
 ## 已验证（2026-12-08）
 
 ```bash
-node scripts/build-lazy-umd.mjs --source src/ca/CAIdList.kt \
+node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt \
   --install installCaIdList --name lazy-idlist --jar
 ```
 
 ```text
-source      src/ca/CAIdList.kt
-strip       import ca.kotlin.core.* ← src/ca/CAIdList.kt (1 处)
+source      src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt
+strip       import ca.kotlin.core.* ← src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt (1 处)
 shim        android, MapScript, com
 gradle      OK（首次 219.7s）
 stdlib      build/ca-kotlin/js/packages/ca-kotlin/kotlin/kotlin-kotlin-stdlib.js · 2 个导入，重映射 a→c, b→k

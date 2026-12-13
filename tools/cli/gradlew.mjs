@@ -1,6 +1,6 @@
 /**
  * npm run gradlew 的入口：按参数选择 Release / debug 形态。
- * （放在 cabuildtools/ 下，和 main.mjs 同级）
+ * （放在 tools/ 下，和 main.mjs 同级）
  *
  *   npm run gradlew              # 正式版 APK（shellBuildRelease）
  *   npm run gradlew -- -debug    # 调试版 APK（shellBuildDebug）

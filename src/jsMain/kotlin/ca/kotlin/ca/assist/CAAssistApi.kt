@@ -5,7 +5,7 @@ package ca.kotlin.ca.assist
 /**
  * CA.Assist 的顶层 API：buildCaAssistModule 构造 Assist 对象，其余是查询 / 选择逻辑。
  *
- * 从 src/ca/CAAssistModule.kt 拆出（见 docs/assist-implementation.md）。五个跨块方法
+ * 从 src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt 拆出（见 docs/assist-implementation.md）。五个跨块方法
  * （editParamDialog / editParamJSON / editParamPosition / editParamSelector /
  * editComponent）在这里只留占位，由 assist-dialog / assist-geo / assist-component 的
  * installCaAssistXxx 覆盖 —— caaEditParam 调用时才取属性，所以晚绑定与原来的行为等价。

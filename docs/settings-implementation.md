@@ -7,14 +7,14 @@
 
 | 项 | 结果 |
 |---|---|
-| 七块源码 | 完成：`src/ca/settings/`（8 个文件，116,240 B）+ 门面 `src/ca/CASettings.kt`（1,436 B） |
+| 七块源码 | 完成：`src/jsMain/kotlin/ca/kotlin/ca/settings/`（8 个文件，116,240 B）+ 门面 `src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt`（1,436 B） |
 | 七块 lazy UMD | 25,289–42,543 B（最大 41.5 KiB），**全部 ≤ 43 KiB 目标、≤ 64 KiB 硬线** |
 | 每块 ClassCompiler | **7/7 jar 成功**，156–241 class（无 `Too big string` / `method exceeds 64K`） |
 | 主构建 | `shellBuildDebug` **成功**（159.70 s，APK 21,445,795 B） |
 | 跨块冒烟 | 9 项全通过（15 个 API 占位/覆盖、5 页注册表、根页跨块分派、缺块降级） |
-| 方案 §5.4 主包移除 / manifest 接线 | **未做**（`src/ca/CA.kt`、`cabuildtools/` 不在本任务写作用域，步骤见 §7） |
+| 方案 §5.4 主包移除 / manifest 接线 | **未做**（`src/jsMain/kotlin/ca/kotlin/ca/CA.kt`、`tools/` 不在本任务写作用域，步骤见 §7） |
 | 真机 smoke | 未做（无设备；用 Node vm 模拟 native 加载顺序代替，§5） |
-| git | **未 commit**；`src/ca/CAAssistModule.kt`、`src/ca/assist/` 未触碰 |
+| git | **未 commit**；`src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt`、`src/jsMain/kotlin/ca/kotlin/ca/assist/` 未触碰 |
 
 主构建后主包 `ca-kotlin.js` 为 **1,815,353 B**，与方案记录的基线 1,815,194 B 基本一致
 （+159 B）——说明源码搬家/注册表本身没有让主包膨胀；主包仍然包含全部 settings 实现，
@@ -25,7 +25,7 @@
 包名统一 `ca.kotlin.ca.settings`（与主包 `ca.kotlin.ca` 分开，避免拆文件后 private/internal
 声明与 base 组互相遮蔽，和 assist 拆分的做法一致）。
 
-| chunk | 源文件（`src/ca/settings/`） | 内容 = 原 `CASettings.kt`（2,910 行）行段 | 源码 B |
+| chunk | 源文件（`src/jsMain/kotlin/ca/kotlin/ca/settings/`） | 内容 = 原 `CASettings.kt`（2,910 行）行段 | 源码 B |
 |---|---|---|---:|
 | common | `common/SettingsCommon.kt` | helper L35–247 + 支持判断 L527–575 + 工厂 L433–454 + 通用项 L1201–1216 + **新增**注册表/缺块占位 | 15,737 |
 | core | `core/SettingsCore.kt` | `casShowSettings` L251–266、语言 L268–272、根页 L274–431、`casResetGUI` L2080–2089 + **新增** `installCaSettingsCore` | 10,333 |
@@ -35,7 +35,7 @@
 | userdata-io | `userdata-io/SettingsUserdataIo.kt` | 用户数据/导入/导出/错误记录 L1760–2078 + 页面注册 + 4 个 API 覆盖 | 11,366 |
 | fcs-custom | `fcs-custom/SettingsFcsCustom.kt` | FCS + 自定义短语 L2093–2478 + 4 个 API 覆盖 | 16,904 |
 | paste | `paste/SettingsPaste.kt` | 粘贴实现/动画/触摸/粘贴栏 L2482–2859 + 5 个 API 覆盖 | 18,078 |
-| 门面 | `src/ca/CASettings.kt` | 只保留 `installCaSettings(api)`：core → 页面块 → API 覆盖块 | 1,436 |
+| 门面 | `src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt` | 只保留 `installCaSettings(api)`：core → 页面块 → API 覆盖块 | 1,436 |
 
 整函数原样搬移，不做格式化、不改缩进（方案 R6）。搬移时只做了三类机械改动：
 
@@ -92,7 +92,7 @@ L396–430 的 intellisense parser 动态区逻辑原样保留（只操作 `self
 
 ### 2.4 主包门面（保行为）
 
-`src/ca/CASettings.kt` 从 2,910 行变成 21 行，`git diff` = `-2899 / +21`：
+`src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt` 从 2,910 行变成 21 行，`git diff` = `-2899 / +21`：
 
 ```kotlin
 fun installCaSettings(api: dynamic) {
@@ -106,17 +106,17 @@ fun installCaSettings(api: dynamic) {
 }
 ```
 
-`src/ca/CA.kt` 未改，`installCaSettings(api)` 仍在 `installCaLazy` 里调用 → 主包行为不变
+`src/jsMain/kotlin/ca/kotlin/ca/CA.kt` 未改，`installCaSettings(api)` 仍在 `installCaLazy` 里调用 → 主包行为不变
 （core 先装 15 个成员，随后同一次调用里被覆盖成真实实现，外部观察不到占位态）。
 
 ## 3. 与方案的差异（逐条）
 
-### D1 源码落在 `src/ca/settings/`，不是方案 §5.1 的 `settings-src/`
+### D1 源码落在 `src/jsMain/kotlin/ca/kotlin/ca/settings/`，不是方案 §5.1 的 `settings-src/`
 
-任务写作用域是 `src/ca/settings/`，所以按写作用域落位。**后果**：主构建仍会编译这七个块
+任务写作用域是 `src/jsMain/kotlin/ca/kotlin/ca/settings/`，所以按写作用域落位。**后果**：主构建仍会编译这七个块
 （`build.gradle.kts` 的 `srcDirs = listOf("src")`），主包不会因此减重（实测 1,815,353 B，
-与基线持平）。这与 assist 拆分的现状同构（`src/ca/assist/` + 主包门面）。方案 §5.4 的
-「主包移除」是拆分真正生效的前提，但需要改 `src/ca/CA.kt` 与 `cabuildtools/`，不在本次
+与基线持平）。这与 assist 拆分的现状同构（`src/jsMain/kotlin/ca/kotlin/ca/assist/` + 主包门面）。方案 §5.4 的
+「主包移除」是拆分真正生效的前提，但需要改 `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` 与 `tools/`，不在本次
 写作用域，步骤见 §7。
 
 ### D2 支持判断 helper（原 L527–575）提到 common，而不是在 C / D 两块各留一份
@@ -249,7 +249,7 @@ PASS  缺 about：设置仍可打开，只有 about 空页 — ok
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 \
        ANDROID_HOME=/home/forest/Android/Sdk
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 ```
 
 结果（主构建在这一批源码改动**之后**跑，包含 D3 的 fcs 改动）：
@@ -269,7 +269,7 @@ Debug APK exported to: ./build/outputs/debugApk/app-debug.apk
 ## 7. 还没做的事（按顺序，供集成）
 
 1. **资产复制**：把 `split/settings-<part>/settings-<part>.js`（7 个）放进 cadroid
-   `app/src/main/assets/split/`。`cabuildtools/tasks/shell/shellWriteScript.mjs` 目前只写
+   `app/src/main/assets/split/`。`tools/tasks/shell/shellWriteScript.mjs` 目前只写
    `{ core, stdlib, lazy: [] }`，没有复制 split 的步骤，需要补一段（7 行左右的
    copyFileSync + `lazy` 列表）。
 2. **manifest**：`shellWriteScript.mjs` 里 `lazy: []` 改成：
@@ -283,8 +283,8 @@ Debug APK exported to: ./build/outputs/debugApk/app-debug.apk
    路径按第 1 步的落位（方案 §4.5 的列表是平铺 `split/settings-core.js`；当前交付目录是
    `split/settings-core/settings-core.js`，二选一，别混）。
 3. **主包移除**（方案 §5.4，拆分真正生效的前提）：
-   - `src/ca/CA.kt` L29：从 `installCaLazy` 删掉 `installCaSettings(api)`；
-   - 删掉 `src/ca/CASettings.kt` 门面（或保留但不再被调用）；
+   - `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` L29：从 `installCaLazy` 删掉 `installCaSettings(api)`；
+   - 删掉 `src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt` 门面（或保留但不再被调用）；
    - 重跑主构建，确认主包减少 ≈71 KB（方案预估）、`installCaSettings` 符号消失；
    - **注意顺序**：第 1、2 步与第 3 步要在同一个改动里落地。只加 manifest 不删主包
      = 同一份设置代码加载两遍（行为幂等，但白付解析/内存）；只删主包不加 manifest =
@@ -310,7 +310,7 @@ cd /home/forest/StudioProjects/CA
 
 # 主构建（重生成 ca-kotlin.js / script.cjs / APK，同时生成共享 stdlib）
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ANDROID_HOME=/home/forest/Android/Sdk
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 
 # 七块 UMD + jar（串行；每块 15–25 s 增量）
 node scripts/build-settings-lazy.mjs
@@ -325,7 +325,7 @@ node scripts/build-settings-lazy.mjs --smoke-only
 ls -la split/settings-*/
 ```
 
-回滚：`git checkout -- src/ca/CASettings.kt && rm -rf src/ca/settings`（`split/settings-*`、
+回滚：`git checkout -- src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt && rm -rf src/jsMain/kotlin/ca/kotlin/ca/settings`（`split/settings-*`、
 `build/lazy-umd/settings-*` 是构建产物，可随时删）。
 
 ## 9. 风险

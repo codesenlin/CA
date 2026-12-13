@@ -2,8 +2,8 @@
 /**
  * 依赖检查 / 更新。
  *
- *   node ./cabuildtools/deps.js check    [--json] [--no-error] [目录]
- *   node ./cabuildtools/deps.js update   [--latest] [--dry-run] [--no-test] [--verify] [目录]
+ *   node ./tools/deps.js check    [--json] [--no-error] [目录]
+ *   node ./tools/deps.js update   [--latest] [--dry-run] [--no-test] [--verify] [目录]
  *
  * 对应 npm 脚本：
  *   npm run update                    检查有没有可更新的依赖（有就返回码 1，适合 CI）
@@ -35,8 +35,8 @@ const ROOT = path.resolve(__dirname, "../..");
 function usage() {
 	console.log([
 		"用法：",
-		"  node ./cabuildtools/deps.js check  [选项] [目录]",
-		"  node ./cabuildtools/deps.js update [选项] [目录]",
+		"  node ./tools/deps.js check  [选项] [目录]",
+		"  node ./tools/deps.js update [选项] [目录]",
 		"",
 		"check（npm run update）",
 		"  --json       输出 JSON（给脚本用）",

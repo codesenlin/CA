@@ -36,7 +36,7 @@
 #   3. 复制到 <cadroid>/app/src/debug/assets/split/<name>.js
 #   4. 写 debug 覆盖层的 assets/script.manifest.json
 #      {"core":"script.cjs","stdlib":"script-stdlib.js","lazy":["split/<name>.js"]}
-#   5. cd CA && node ./cabuildtools/main.mjs shellBuildDebug
+#   5. cd CA && node ./tools/main.mjs shellBuildDebug
 #   6. 校验 APK 里真的有 assets/split/<name>.js 和对应 manifest（防 --no-build 用旧包）
 #   7. adb install -r -d → force-stop → 冷启动 com.xero.ca.debug/com.xero.ca.MainActivity
 #   8. 轮询 logcat，抓 shared stdlib / lazy chunk / 脚本错误 / 崩溃
@@ -434,7 +434,7 @@ run_build() {
 	(
 		cd "$CA_DIR"
 		export JAVA_HOME ANDROID_HOME
-		node ./cabuildtools/main.mjs shellBuildDebug
+		node ./tools/main.mjs shellBuildDebug
 	) 2>&1 | tee "$BUILD_LOG"
 	rc=${PIPESTATUS[0]}
 	set -e

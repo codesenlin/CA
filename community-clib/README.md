@@ -58,7 +58,7 @@ source-config.json 源配置（sourceId、线上地址、私钥路径）
 ## 更新流程
 
 ```bash
-# 1. 把新包放进 src/json/ 或 src/lib/（LIBRARY 格式 .lib 也行，构建时会解包重签）
+# 1. 把新包放进 src/jsMain/kotlin/ca/kotlin/json/ 或 src/lib/（LIBRARY 格式 .lib 也行，构建时会解包重签）
 # 2. 重新生成 dist/
 node build.mjs
 
@@ -84,7 +84,7 @@ git add -A && git commit -m "add: 新包 xxx" && git push
   （也可以用环境变量 `CA_SIGN_KEY` 指定别的路径），**不会**提交进仓库
 - `verify.key` 是从私钥导出的公钥（DER），App 靠它验签
 - 格式：`SIGNLIB01` + RSA-SHA256 签名（256 字节）+ 8 字节时间戳 + gzip 载荷，
-  与 `cabuildtools/js2signlib.js` 完全一致
+  与 `tools/js2signlib.js` 完全一致
 
 ## 不收录的包
 

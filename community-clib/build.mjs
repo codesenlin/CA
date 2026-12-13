@@ -66,7 +66,7 @@ function gzip(content) {
 }
 
 /**
- * 与 cabuildtools/js2signlib.js 完全一致的容器：SIGNLIB01 + RSA-SHA256 + 时间戳 + gzip
+ * 与 tools/js2signlib.js 完全一致的容器：SIGNLIB01 + RSA-SHA256 + 时间戳 + gzip
  * 时间戳用源文件的 mtime，而不是当前时间 —— 这样内容没变时重新构建，
  * 产物逐字节一致，不会把整个 packs/ 都变脏。
  */

@@ -17,7 +17,7 @@ npm install
 ## 常用命令
 
 ```bash
-node ./cabuildtools/main.mjs help
+node ./tools/main.mjs help
 
 npm run build        # 正式版脚本 + 安装器 .lib
 npm run snapshot     # 快照版
@@ -65,7 +65,7 @@ tests/                Loader AST / async 转换测试
 - `caclib` 写入 `CA_CACLIB`
 - 没有条目、`null`、`false` 都按不可用处理
 
-所以 `node /path/to/cabuildtools/main.mjs ...` 可以在任意工作区执行，只要当前目录的 `config/workspace.json` 写对了。
+所以 `node /path/to/tools/main.mjs ...` 可以在任意工作区执行，只要当前目录的 `config/workspace.json` 写对了。
 
 ## 注意
 

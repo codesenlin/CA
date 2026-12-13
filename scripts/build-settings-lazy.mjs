@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * build-settings-lazy.mjs — 按 docs/settings-split-plan.md 的七块边界，
- * 把 src/ca/settings/ 下的源码逐块装配成独立源目录，调用 build-lazy-umd.mjs
+ * 把 src/jsMain/kotlin/ca/kotlin/ca/settings/ 下的源码逐块装配成独立源目录，调用 build-lazy-umd.mjs
  * 编成「共享 stdlib」的 lazy UMD（默认同时跑 Rhino ClassCompiler 打 jar）。
  *
  * 每块的源码 = SettingsCommon.kt + 本块文件（公共层每块各编一份，方案 §1.3）。
@@ -27,7 +27,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SETTINGS_SRC = path.join(REPO_ROOT, 'src/ca/settings');
+const SETTINGS_SRC = path.join(REPO_ROOT, 'src/jsMain/kotlin/ca/kotlin/ca/settings');
 const LAZY_SCRIPT = path.join(REPO_ROOT, 'scripts/build-lazy-umd.mjs');
 const DEFAULT_OUT = path.join(REPO_ROOT, 'build/lazy-umd');
 const DEFAULT_DELIVER = path.join(REPO_ROOT, 'split');
@@ -503,7 +503,7 @@ function main() {
   if (!fs.existsSync(path.join(REPO_ROOT, 'build/ca-kotlin/js/packages/ca-kotlin/kotlin/kotlin-kotlin-stdlib.js'))) {
     console.warn(
       'warning  共享 stdlib 不存在；build-lazy-umd 会回退到 compileSync 产物路径，' +
-      '若仍失败请先跑一次主构建（node ./cabuildtools/main.mjs shellBuildDebug）。',
+      '若仍失败请先跑一次主构建（node ./tools/main.mjs shellBuildDebug）。',
     );
   }
 

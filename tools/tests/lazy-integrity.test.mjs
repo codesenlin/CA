@@ -1,6 +1,6 @@
 /**
  * 24 块 lazy chunk 完整性 / 缺块降级测试（Node vm，无设备依赖）
- * 运行: node cabuildtools/tests/lazy-integrity.test.mjs
+ * 运行: node tools/tests/lazy-integrity.test.mjs
  *
  * 背景：
  *   - 主包 `script.cjs` 装好 CA 启动占位（CA.kt 的 installCaStartup / installCaLazy），
@@ -191,9 +191,9 @@ let STUB_SOURCE = null;
 
 function stubSource() {
 	if (STUB_SOURCE) return STUB_SOURCE;
-	const caKt = readText("src/ca/CA.kt");
-	const libraryCoreKt = readText("src/ca/library/CALibraryCore.kt");
-	const libraryModuleKt = readText("src/ca/library/CALibraryModule.kt");
+	const caKt = readText("src/jsMain/kotlin/ca/kotlin/ca/CA.kt");
+	const libraryCoreKt = readText("src/jsMain/kotlin/ca/kotlin/ca/library/CALibraryCore.kt");
+	const libraryModuleKt = readText("src/jsMain/kotlin/ca/kotlin/ca/library/CALibraryModule.kt");
 	STUB_SOURCE = {
 		assist: extractAssignedKeys(caKt, "buildCaAssistStub", "asApi"),
 		settings: extractAssignedKeys(caKt, "installCaSettingsStub", "api"),

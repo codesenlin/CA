@@ -30,7 +30,7 @@
 单独检查可以运行：
 
 ```sh
-node ./cabuildtools/main.mjs checkConfig
+node ./tools/main.mjs checkConfig
 ```
 
 ---
@@ -76,8 +76,8 @@ node ./cabuildtools/main.mjs checkConfig
 
 使用方：
 
-- `cabuildtools/tasks/config/getBuildConfig.js` 读出来作为 `context.buildConfig`
-- 核心脚本的 `BuildConfig`（`src/core/BuildConfigData.kt` 生成的 JSON 内联）
+- `tools/tasks/config/getBuildConfig.js` 读出来作为 `context.buildConfig`
+- 核心脚本的 `BuildConfig`（`src/jsMain/kotlin/ca/kotlin/core/BuildConfigData.kt` 生成的 JSON 内联）
 - `writeUpdateRelease` / `writeUpdateSnapshot` 写 `update.json`
 - `shellUpdateGradle` 用 `date` 算 cadroid 的 versionCode，写入它的 `app/version.json`；`app/build.gradle.kts` 从该文件读取版本
 
@@ -166,7 +166,7 @@ README 的版本徽标也直接读取这个文件。
 | `sftp` | 通过 SFTP 上传到 `remoteRoot` | `remoteRoot`、`sshConfig`（`ssh2.Client.connect` 的参数） |
 
 多套发布目标：在 `preparePublish` 里支持「名字 → 配置文件名」的映射，
-运行时 `node ./cabuildtools/main.mjs publish <名字>` 选择，例如另建
+运行时 `node ./tools/main.mjs publish <名字>` 选择，例如另建
 `config/publish.sftp.json`：
 
 ```json
@@ -180,7 +180,7 @@ README 的版本徽标也直接读取这个文件。
 ## shell.json
 
 壳子（cadroid）打包用。这里**只写和机器无关的默认值**，具体路径由
-`cabuildtools/lib/shellconfig.mjs` 自动探测：cadroid 项目位置、Android SDK、
+`tools/lib/shellconfig.mjs` 自动探测：cadroid 项目位置、Android SDK、
 NDK、Build Tools、JDK。
 
 想覆盖不用改这个文件，用环境变量：
@@ -225,5 +225,5 @@ NDK、Build Tools、JDK。
 - `caclib/config/publish.json`：发布方式
 - `caclib/src/*/library.json`：每个命令库的 id / 名称 / 版本 / 入口
 
-那套原来是 `@key value` 的 txt 格式，已统一转成 JSON，由 `cabuildtools/lib/clibspawn.js`
+那套原来是 `@key value` 的 txt 格式，已统一转成 JSON，由 `tools/lib/clibspawn.js`
 读取，**不要**和 `config/` 下的构建配置混在一起。

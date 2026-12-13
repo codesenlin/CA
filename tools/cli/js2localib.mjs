@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
  * 也就是 App 在 downloadLib 里做的事（CA.Library.js）。
  *
  * 用法：
- *   node ./cabuildtools/cli/js2localib.mjs <输入.lib> <源站 uuid> <输出.lib> [app 公钥]
+ *   node ./tools/cli/js2localib.mjs <输入.lib> <源站 uuid> <输出.lib> [app 公钥]
  *
  * app 公钥 = App 内置的 ScriptInterface.getVerifyKey()，在 cadroid 的
  *   app/src/main/java/config/standard/Secret.java 里（HOTFIX_PUBLIC_KEY，Base64 DER）。

@@ -5,7 +5,7 @@ package ca.kotlin.ca.assist
 /**
  * CA.Assist 的公共层：JS 语义 helper + Android UI helper + 跨块共用的小工具。
  *
- * 从 src/ca/CAAssistModule.kt 拆出（见 docs/assist-implementation.md）。四个 lazy chunk
+ * 从 src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt 拆出（见 docs/assist-implementation.md）。四个 lazy chunk
  * （assist-core / assist-dialog / assist-geo / assist-component）各带一份：Kotlin/JS 把
  * 本文件的全部顶层 `js("...")` val 塞进同一个 `_init_properties` 整函数，只要用到任意
  * 一个 helper，整层都无法被 DCE 裁掉，所以没做成共享 chunk（方案 §9 的取舍）。

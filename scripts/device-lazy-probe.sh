@@ -79,7 +79,7 @@ ADB="${ADB:-$ANDROID_HOME/platform-tools/adb}"
 [[ -x "$ADB" ]] || ADB="$(command -v adb || true)"
 [[ -n "$ADB" ]] || die "找不到 adb（设 ANDROID_HOME 或 ADB）"
 
-CADROID_DIR="${CADROID_DIR:-$(node -e "import('$CA_DIR/cabuildtools/lib/shellconfig.mjs').then(m=>console.log(m.default.shell('$CA_DIR').shellPath))" 2>/dev/null | tail -1)}"
+CADROID_DIR="${CADROID_DIR:-$(node -e "import('$CA_DIR/tools/lib/shellconfig.mjs').then(m=>console.log(m.default.shell('$CA_DIR').shellPath))" 2>/dev/null | tail -1)}"
 [[ -n "$CADROID_DIR" && -d "$CADROID_DIR" ]] || die "解析不到 cadroid 目录（可设 CADROID_DIR）"
 [[ -f "$CADROID_DIR/app/src/main/AndroidManifest.xml" ]] || die "cadroid 目录不像 cadroid 工程: $CADROID_DIR"
 
@@ -94,7 +94,7 @@ DBG_MANIFEST="$DBG_ASSETS/script.manifest.json"
 PROBE_PATH="$DBG_ASSETS/$PROBE_ASSET"
 
 # ---------- chunk 顺序：唯一来源 lazyAssets.mjs ----------
-mapfile -t CHUNKS < <(node -e "import('$CA_DIR/cabuildtools/lib/lazyAssets.mjs').then(m=>console.log(m.LAZY_CHUNKS.join('\n')))")
+mapfile -t CHUNKS < <(node -e "import('$CA_DIR/tools/lib/lazyAssets.mjs').then(m=>console.log(m.LAZY_CHUNKS.join('\n')))")
 [[ ${#CHUNKS[@]} -ge 1 ]] || die "chunk 清单为空"
 for c in "${CHUNKS[@]}"; do
 	[[ -f "$CA_DIR/split/$c/$c.js" ]] || die "缺少 chunk 产物: split/$c/$c.js（先跑 node scripts/build-lazy-all.mjs）"
@@ -133,7 +133,7 @@ cleanup() {
 	fi
 	if (( CLEAN_BUILD )); then
 		info "清理：重建无探针的 debug APK"
-		(cd "$CA_DIR" && node ./cabuildtools/main.mjs shellBuildDebug) > "$LOG_DIR/device-lazy-probe-clean-$STAMP.log" 2>&1
+		(cd "$CA_DIR" && node ./tools/main.mjs shellBuildDebug) > "$LOG_DIR/device-lazy-probe-clean-$STAMP.log" 2>&1
 		if [[ $? -ne 0 ]]; then
 			warn "清理构建失败（看 device-lazy-probe-clean-$STAMP.log）；源码树已清理，APK 可能仍含探针"
 		else
@@ -244,7 +244,7 @@ ok "debug manifest: ${#CHUNKS[@]} 块 + 探针"
 # ---------- 构建 ----------
 info "构建 debug APK（shellBuildDebug），日志: $BUILD_LOG"
 set +e
-(cd "$CA_DIR" && node ./cabuildtools/main.mjs shellBuildDebug) 2>&1 | tee "$BUILD_LOG"
+(cd "$CA_DIR" && node ./tools/main.mjs shellBuildDebug) 2>&1 | tee "$BUILD_LOG"
 rc=${PIPESTATUS[0]}
 set -e
 (( rc == 0 )) || die "构建失败（exit=$rc），日志: $BUILD_LOG"

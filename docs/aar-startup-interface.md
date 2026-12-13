@@ -124,9 +124,9 @@ I Script  : lazy chunk loaded: split/intellisense-core.js   （默认路径逐�
 ## 3. buildJs：`--multi`（默认）与 `--single`
 
 ```bash
-node ./cabuildtools/main.mjs buildJs            # 默认，等价 --multi
-node ./cabuildtools/main.mjs buildJs --multi
-node ./cabuildtools/main.mjs buildJs --single
+node ./tools/main.mjs buildJs            # 默认，等价 --multi
+node ./tools/main.mjs buildJs --multi
+node ./tools/main.mjs buildJs --single
 ```
 
 ### `--multi`（默认、APK/AAR 的启动路径）
@@ -163,7 +163,7 @@ build/outputs/js/split/*.js
 产物，**不是**默认启动路径。该模式不写 cadroid assets，避免误覆盖多文件启动资源；
 APK/AAR 与 `shellBuildDebug/shellBuildRelease` 全部仍用多文件。
 
-实现细节（`cabuildtools/tasks/build/buildJs.mjs`）：
+实现细节（`tools/tasks/build/buildJs.mjs`）：
 
 - 单文件模式在 `assembleSource` 的产物的唯一启动标记
   `CaKotlinBootstrap.start();` 前插入 `CaSingle.install();`，用 `Loader.load` 包裹
@@ -190,13 +190,13 @@ APK/AAR 与 `shellBuildDebug/shellBuildRelease` 全部仍用多文件。
 
 未来要把 lazy chunk 预编译成 dex（见 [lazy-build-pipeline.md](lazy-build-pipeline.md)），
 每个 chunk 必须能放进 Rhino ClassCompiler 的 64 KiB 常量池上限。构建期检查实现：
-`cabuildtools/tasks/build/checkLazySize.mjs`。
+`tools/tasks/build/checkLazySize.mjs`。
 
 - `buildAar` 与 `buildJs`（两种模式）结束时都会打印逐块大小表、最大块、超限/缺失列表；
 - 独立检查（超限返回码 1，可当门禁）：
 
 ```bash
-node ./cabuildtools/tasks/build/checkLazySize.mjs
+node ./tools/tasks/build/checkLazySize.mjs
 ```
 
 当前 24 块全部 <= 65,535 B（最大 `batch-builder` 59,901 B）。超过时构建仍可完成
@@ -221,7 +221,7 @@ scripts/device-lazy-suite.sh            # 构建 + 真机冷启动 + 24 块逐�
 scripts/device-lazy-suite.sh
 
 # 3) 单文件冒烟（可选，不是启动路径）：
-node ./cabuildtools/main.mjs buildJs --single
+node ./tools/main.mjs buildJs --single
 # 用临时 debug 覆盖层：app/src/debug/assets/script.single.js + manifest
 #   {"core":"script.single.js","stdlib":"script-stdlib.js","lazy":[]}
 # 注意 cadroid 的 assets 脚本要求明文头 `//CA-PLAIN-1\n`（ScriptFileStream 的

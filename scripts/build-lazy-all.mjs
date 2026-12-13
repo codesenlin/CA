@@ -5,12 +5,12 @@
  *   intellisense ×3：common + 本块摊平后逐块编（core / param / ui，各带 jar）
  *   library ×3：common + 本块摊平后逐块编（menus / man / views，各带 jar）；
  *               core（Icon/Features/checkFeatures）留在主包，不在这里
- *   assist  ×4：build-lazy-umd.mjs 直接编 src/ca/assist（production DCE 只留本块）
+ *   assist  ×4：build-lazy-umd.mjs 直接编 src/jsMain/kotlin/ca/kotlin/ca/assist（production DCE 只留本块）
  *   settings×7：build-settings-lazy.mjs（common + 本块，带跨块冒烟）
  *   batch   ×3：common + 本块摊平后逐块编（core / pattern / builder）
  *   extra   ×4：favorite-core / favorite-fav / agreement / idlist
  *
- * 顺序就是 manifest 顺序（cabuildtools/lib/lazyAssets.mjs 的唯一来源）：
+ * 顺序就是 manifest 顺序（tools/lib/lazyAssets.mjs 的唯一来源）：
  *   intellisense-core → intellisense-param → intellisense-ui → library-menus →
  *   library-man → library-views → assist-core → … →
  *   settings-paste → favorite-core → favorite-fav → idlist → batch-core → batch-pattern →
@@ -31,8 +31,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { LAZY_CHUNKS, JS_ONLY_CHUNKS, syncLazyAssets } from "../cabuildtools/lib/lazyAssets.mjs";
-import shellconfig from "../cabuildtools/lib/shellconfig.mjs";
+import { LAZY_CHUNKS, JS_ONLY_CHUNKS, syncLazyAssets } from "../tools/lib/lazyAssets.mjs";
+import shellconfig from "../tools/lib/shellconfig.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LAZY_BUILDER = path.join(REPO_ROOT, "scripts/build-lazy-umd.mjs");
@@ -46,7 +46,7 @@ const JS_LIMIT = 64 * 1024;
  * IntelliSenseCommon.kt；安装时在同一个 CA.IntelliSense 对象上追加方法，
  * manifest 顺序 core → param → ui。
  */
-const INTELLISENSE_SRC = path.join(REPO_ROOT, "src/ca/intellisense");
+const INTELLISENSE_SRC = path.join(REPO_ROOT, "src/jsMain/kotlin/ca/kotlin/ca/intellisense");
 const INTELLISENSE = [
   {
     name: "intellisense-core",
@@ -76,7 +76,7 @@ const INTELLISENSE = [
  * 三块共用 CALibraryCommon.kt；manager（CALibraryModule.kt）与 Icon/Features/
  * checkFeatures/hasFeature 留在主包。顺序 menus → man → views。
  */
-const LIBRARY_SRC = path.join(REPO_ROOT, "src/ca/library");
+const LIBRARY_SRC = path.join(REPO_ROOT, "src/jsMain/kotlin/ca/kotlin/ca/library");
 const LIBRARY = [
   {
     name: "library-menus",
@@ -98,7 +98,7 @@ const LIBRARY = [
   },
 ];
 
-const FAVORITE_SRC = path.join(REPO_ROOT, "src/ca/favorite");
+const FAVORITE_SRC = path.join(REPO_ROOT, "src/jsMain/kotlin/ca/kotlin/ca/favorite");
 const FAVORITE = [
   {
     name: "favorite-core",
@@ -113,8 +113,8 @@ const FAVORITE = [
 ];
 
 const EXTRA = [
-  { name: "agreement", source: "src/ca/base/CAAgreement.kt", install: "installCaAgreement" },
-  { name: "idlist", source: "src/ca/CAIdList.kt", install: "installCaIdList" },
+  { name: "agreement", source: "src/jsMain/kotlin/ca/kotlin/ca/base/CAAgreement.kt", install: "installCaAgreement" },
+  { name: "idlist", source: "src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt", install: "installCaIdList" },
 ];
 
 /**
@@ -125,7 +125,7 @@ const EXTRA = [
  *   batch-pattern BatchPattern（运行期被 builder 读取，因此先于 builder 加载）
  *   batch-builder showBatchBuilder（初始化时才用 BatchPattern）
  */
-const BATCH_SRC = path.join(REPO_ROOT, "src/ca/batch");
+const BATCH_SRC = path.join(REPO_ROOT, "src/jsMain/kotlin/ca/kotlin/ca/batch");
 const BATCH = [
   {
     name: "batch-core",
@@ -360,7 +360,7 @@ function main() {
       for (const chunk of ASSIST) {
         const args = [
           LAZY_BUILDER,
-          "--source", "src/ca/assist",
+          "--source", "src/jsMain/kotlin/ca/kotlin/ca/assist",
           "--install", chunk.install,
           "--name", chunk.name,
           "--out", "split",

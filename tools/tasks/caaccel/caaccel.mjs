@@ -2,7 +2,7 @@ import caaccel from "../../lib/caaccel.mjs";
 
 /**
  * CA 加速库任务：
- *   node ./cabuildtools/main.mjs caaccel [build|test|bench]
+ *   node ./tools/main.mjs caaccel [build|test|bench]
  */
 export default function (context, args) {
 	const command = args[0] || "build";
@@ -14,7 +14,7 @@ export default function (context, args) {
 			"用法：",
 			"  npm run caaccel",
 			"  npm run caaccel -- <命令>",
-			"  node ./cabuildtools/main.mjs caaccel <命令>",
+			"  node ./tools/main.mjs caaccel <命令>",
 			"",
 			"  build   构建 build/extensions/CAAccel/caaccel.jar（Kotlin/JVM Gradle 模块）",
 			"  test    跑 caaccel/test 下的单测",

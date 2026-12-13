@@ -10,7 +10,7 @@ CA 核心的 Kotlin/JS 迁移工程。
 - webpack production bundle，单文件 UMD，在 Rhino 1.9.2 中验证
 - 全部业务模块、CA 主对象和 JSONLanguageService 已迁移
 - 旧 JS 模块与 JSON vendor 已删除，仓库内只剩构建工具 JS
-- 启动壳已全部迁进 Kotlin：`src/bootstrap/Shell.kt`（hooks / MapScript / ctx / Log / Loader）、
+- 启动壳已全部迁进 Kotlin：`src/jsMain/kotlin/ca/kotlin/bootstrap/Shell.kt`（hooks / MapScript / ctx / Log / Loader）、
   `Startup.kt`（`CaKotlinBootstrap.start()` -> `Loader.load` 异步安装）、`Pending.kt`（安装顺序）
 - 构建根是 Kotlin bundle 本身，`assembleSource*` 只补最小 `globalThis` shim 与启动调用
 - `CaKotlinPending.installAll()` 统一维护模块安装顺序
@@ -25,14 +25,14 @@ CA 核心的 Kotlin/JS 迁移工程。
 源码按职责分类，直接看目录即可：
 
 ```text
-src/core/       运行时、互操作、线程、加速、安装器
-src/ui/         通用 UI、弹窗、页面与列表适配器
-src/android/    AndroidBridge、存储、设置、Dex、插件
-src/game/       MC / 网易适配
-src/network/    网络、更新、WebSocket、账号与反馈
-src/text/       多语言、样式文本、ISegment
-src/ca/         CA 主对象与 9 组共享 caApi 模块
-src/json/       JSONLanguageService
+src/jsMain/kotlin/ca/kotlin/core/       运行时、互操作、线程、加速、安装器
+src/jsMain/kotlin/ca/kotlin/ui/         通用 UI、弹窗、页面与列表适配器
+src/jsMain/kotlin/ca/kotlin/android/    AndroidBridge、存储、设置、Dex、插件
+src/jsMain/kotlin/ca/kotlin/game/       MC / 网易适配
+src/jsMain/kotlin/ca/kotlin/network/    网络、更新、WebSocket、账号与反馈
+src/jsMain/kotlin/ca/kotlin/text/       多语言、样式文本、ISegment
+src/jsMain/kotlin/ca/kotlin/ca/         CA 主对象与 9 组共享 caApi 模块
+src/jsMain/kotlin/ca/kotlin/json/       JSONLanguageService
 ```
 
 包名与目录对应（`ca.kotlin.core`、`ca.kotlin.ui` 等）。

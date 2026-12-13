@@ -6,10 +6,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /**
  * 构建工具帮助。
  *
- *   node ./cabuildtools/main.mjs help
- *   node ./cabuildtools/main.mjs help buildRelease
- *   node ./cabuildtools/main.mjs help caaccel
- *   node ./cabuildtools/main.mjs help caaccel test
+ *   node ./tools/main.mjs help
+ *   node ./tools/main.mjs help buildRelease
+ *   node ./tools/main.mjs help caaccel
+ *   node ./tools/main.mjs help caaccel test
  *
  * 普通 help 只列任务和入口；help <任务> 才展开该任务的参数与示例。
  */
@@ -204,9 +204,9 @@ function concise(lines, cliTasks) {
 	lines.push("命令助手构建工具");
 	lines.push("");
 	lines.push("用法");
-	lines.push("  node ./cabuildtools/main.mjs <任务> [参数...]");
+	lines.push("  node ./tools/main.mjs <任务> [参数...]");
 	lines.push("  npm run <脚本>");
-	lines.push("  node ./cabuildtools/main.mjs help <任务>    查看任务详细参数");
+	lines.push("  node ./tools/main.mjs help <任务>    查看任务详细参数");
 	lines.push("  npm run help -- <任务>");
 	lines.push("");
 	lines.push("常用任务");
@@ -241,7 +241,7 @@ function detail(lines, name, subcommand, cliTasks) {
 			lines.push("  " + (TASK_DESC[name] || "CLI 任务"));
 			lines.push("");
 			lines.push("用法");
-			lines.push("  node ./cabuildtools/main.mjs " + name);
+			lines.push("  node ./tools/main.mjs " + name);
 			lines.push("");
 			return;
 		}
@@ -276,7 +276,7 @@ function detail(lines, name, subcommand, cliTasks) {
 		lines.push("");
 		lines.push("用法");
 		lines.push("  npm run " + name + " -- " + subcommand);
-		lines.push("  node ./cabuildtools/main.mjs " + name + " " + subcommand);
+		lines.push("  node ./tools/main.mjs " + name + " " + subcommand);
 		lines.push("");
 		lines.push("更多帮助：help " + name);
 		lines.push("");
@@ -284,7 +284,7 @@ function detail(lines, name, subcommand, cliTasks) {
 	}
 
 	lines.push("用法");
-	lines.push("  node ./cabuildtools/main.mjs " + info.usage);
+	lines.push("  node ./tools/main.mjs " + info.usage);
 	if (info.npmUsage) lines.push("  " + info.npmUsage);
 	lines.push("");
 

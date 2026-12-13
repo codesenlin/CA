@@ -15,8 +15,8 @@
 ```bash
 npm run build -- -huangyxHUTAO                  # 正式版 + 南鸢晨星社区版风味
 npm run snapshot -- -huangyxHUTAO          # 快照版 + 社区版风味
-node ./cabuildtools/main.mjs shellBuildRelease -huangyxHUTAO
-node ./cabuildtools/main.mjs shellBuildDebug -huangyxHUTAO
+node ./tools/main.mjs shellBuildRelease -huangyxHUTAO
+node ./tools/main.mjs shellBuildDebug -huangyxHUTAO
 
 # 自定义风味（需先在 config/build.json 的 flavors 里定义）
 npm run build -- -flavor <名字>
@@ -142,7 +142,7 @@ data/flavors/
 - 主题列表顺序默认按 `data/theme.json` 的键顺序；风味仍可在 `flavor.json`
   里用 `themeOrder` 覆盖（可选，不是必填）
 
-构建时 `src/core/BuiltinData.kt` 用 `Loader.fromFile("../data/theme.json")`
+构建时 `src/jsMain/kotlin/ca/kotlin/core/BuiltinData.kt` 用 `Loader.fromFile("../data/theme.json")`
 生成 `Common.themelist`；风味再用 `theme` / `themeOrder` 覆盖默认值和顺序。
 
 ## 新增风味
@@ -169,7 +169,7 @@ data/flavors/
 社区版（命令助手 Reforged）的效果参考图在本地下载里（历史页、设置页、主题选择页），
 对应源码在 `Git/CA_reforged`。主题 id 的对应关系：
 
-- `pink` ← `pink_theme`（颜色定义在 `src/ui/Common.kt`）
+- `pink` ← `pink_theme`（颜色定义在 `src/jsMain/kotlin/ca/kotlin/ui/Common.kt`）
 - `blue` ← `blue_theme`
 - `purple` ← `purple_theme`
 
@@ -178,8 +178,8 @@ data/flavors/
 ```bash
 # 只验证脚本内容（不跑 Gradle；先 npm run kotlin:js 生成 bundle）
 node -e '
-const getBuildConfig = require("./cabuildtools/tasks/getBuildConfig");
-const loader = require("./cabuildtools/lib/loader-ast");
+const getBuildConfig = require("./tools/tasks/getBuildConfig");
+const loader = require("./tools/lib/loader-ast");
 for (const flavor of ["default", "huangyxHUTAO"]) {
   const ctx = {};
   getBuildConfig(ctx, ["release", "stable", flavor]);
@@ -189,7 +189,7 @@ for (const flavor of ["default", "huangyxHUTAO"]) {
 '
 
 # 真机
-node ./cabuildtools/main.mjs shellBuildDebug -huangyxHUTAO
+node ./tools/main.mjs shellBuildDebug -huangyxHUTAO
 adb install -r build/outputs/debugApk/app-debug-huangyxHUTAO.apk
 ```
 

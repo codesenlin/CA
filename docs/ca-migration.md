@@ -1,11 +1,11 @@
 # CA.js → Kotlin/JS 迁移记录
 
-> 状态：已完成。本文保留迁移约定；当前源码在 `src/ca/`，旧 `modules/CA.js` 已删除。
+> 状态：已完成。本文保留迁移约定；当前源码在 `src/jsMain/kotlin/ca/kotlin/ca/`，旧 `modules/CA.js` 已删除。
 
 `modules/CA.js` 是最后的核心单例（约 8361 行、82 个顶层成员）。它不能像普通模块一样替换一半，
 因此采用“共享 API 对象 + 分组安装”的方式：
 
-- `src/ca/CA.kt` 定义 `caApi` 和 `installCA()`。
+- `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` 定义 `caApi` 和 `installCA()`。
 - 每个分组文件只提供 `fun installCaXxx(api: dynamic)`，把本组字段/方法挂到同一个 API 对象上。
 - 所有分组完成后，`installCA()` 按固定顺序调用各组安装函数，并 `MapScript.loadModule("CA", caApi)`。
 - 迁移期间 `modules/main.js` 曾继续加载旧 `modules/CA.js`；完成后由启动段统一调用 `CaKotlinPending.installAll()`，旧文件已删除。

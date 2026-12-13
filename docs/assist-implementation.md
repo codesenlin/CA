@@ -15,24 +15,24 @@
 
 | 验收项 | 结果 |
 |---|---|
-| 主构建 `node ./cabuildtools/main.mjs shellBuildDebug` | ✅ 成功（两次实测 116.4 s / 61.2 s），APK `build/outputs/debugApk/app-debug.apk`（约 21.4 MB） |
+| 主构建 `node ./tools/main.mjs shellBuildDebug` | ✅ 成功（两次实测 116.4 s / 61.2 s），APK `build/outputs/debugApk/app-debug.apk`（约 21.4 MB） |
 | 拆分前单块（对照） | 90,910 B → ClassCompiler 失败 `IllegalArgumentException: Too big string` |
 | 四块合计 | 127,896 B（比单块 90,910 B 多 40.7%：公共层带四份，见 §3 D6） |
 | 链式安装自检 | ✅ 21/21 通过：`node split/assist-core/verify-chain.mjs` |
 
 ## 1. 源码落位
 
-全部落在 `src/ca/assist/`，包名 `ca.kotlin.ca.assist`（见 §3 D1），另加一个主包门面：
+全部落在 `src/jsMain/kotlin/ca/kotlin/ca/assist/`，包名 `ca.kotlin.ca.assist`（见 §3 D1），另加一个主包门面：
 
 | 文件 | 来源（原 `CAAssistModule.kt` 行区间） | 行数 | 字节 | 内容 |
 |---|---|---:|---:|---|
-| `src/ca/assist/CAAssistCommon.kt` | 34–263 + 1323–1330 | 258 | 12,069 | JS 语义 / Android UI helper（59 个 `js("...")` val + 包装函数）+ `caaDialogReset`（原 `caaSelectorReset` 上提，方案 §3.2） |
-| `src/ca/assist/CAAssistCore.kt` | 383–700 | 329 | 10,898 | `caaShowItemClick` / `caaShowRefresh` / `caaShow` / `caaHide` / `caaParamAdapter` / `caaRefreshCommand` / `caaEditParam` / `caaEditParamEnum` |
-| `src/ca/assist/CAAssistDialog.kt` | 265–381 + 701–981 | 436 | 15,095 | 参数编辑器公共逻辑 + `caaEditParamDialogUi/Dialog` + `caaEditParamJSON` |
-| `src/ca/assist/CAAssistGeo.kt` | 983–1322 + 1331–1539 | 580 | 18,253 | 坐标编辑器 + 选择器编辑器（去掉已上提的 `caaSelectorReset`） |
-| `src/ca/assist/CAAssistComponent.kt` | 1541–1831 | 319 | 10,372 | 组件编辑器（`caaSelectorReset` 调用改成 `caaDialogReset`） |
-| `src/ca/assist/CAAssistApi.kt` | 1833–2001 | 196 | 7,300 | `buildCaAssistModule`（五个跨块方法用占位）+ 查询/选择 + `installCaAssistCore` |
-| `src/ca/CAAssistModule.kt` | 新写的门面（19 行） | 30 | 1,446 | 保留 `ca.kotlin.ca.buildCaAssistModule()` 这个 FQN，主包在此补齐五块装配（§3 D2） |
+| `src/jsMain/kotlin/ca/kotlin/ca/assist/CAAssistCommon.kt` | 34–263 + 1323–1330 | 258 | 12,069 | JS 语义 / Android UI helper（59 个 `js("...")` val + 包装函数）+ `caaDialogReset`（原 `caaSelectorReset` 上提，方案 §3.2） |
+| `src/jsMain/kotlin/ca/kotlin/ca/assist/CAAssistCore.kt` | 383–700 | 329 | 10,898 | `caaShowItemClick` / `caaShowRefresh` / `caaShow` / `caaHide` / `caaParamAdapter` / `caaRefreshCommand` / `caaEditParam` / `caaEditParamEnum` |
+| `src/jsMain/kotlin/ca/kotlin/ca/assist/CAAssistDialog.kt` | 265–381 + 701–981 | 436 | 15,095 | 参数编辑器公共逻辑 + `caaEditParamDialogUi/Dialog` + `caaEditParamJSON` |
+| `src/jsMain/kotlin/ca/kotlin/ca/assist/CAAssistGeo.kt` | 983–1322 + 1331–1539 | 580 | 18,253 | 坐标编辑器 + 选择器编辑器（去掉已上提的 `caaSelectorReset`） |
+| `src/jsMain/kotlin/ca/kotlin/ca/assist/CAAssistComponent.kt` | 1541–1831 | 319 | 10,372 | 组件编辑器（`caaSelectorReset` 调用改成 `caaDialogReset`） |
+| `src/jsMain/kotlin/ca/kotlin/ca/assist/CAAssistApi.kt` | 1833–2001 | 196 | 7,300 | `buildCaAssistModule`（五个跨块方法用占位）+ 查询/选择 + `installCaAssistCore` |
+| `src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt` | 新写的门面（19 行） | 30 | 1,446 | 保留 `ca.kotlin.ca.buildCaAssistModule()` 这个 FQN，主包在此补齐五块装配（§3 D2） |
 
 搬迁核对：原文件 1,820 行非空行里，未出现在新文件的 **161 行**全部可解释，逐类核对无遗漏：
 
@@ -104,7 +104,7 @@ Kotlin 没有「同包但互不遮蔽」的隔离粒度；把六块文件放到�
 如果本次就只留占位，`shellBuildDebug` 出的 APK 里五个编辑器会变成「尚未加载」——那是可见的功能回归。
 所以本次取「拆块 + 保行为」的中间态：
 
-`src/ca/CAAssistModule.kt`（19 行，`ca.kotlin.ca` 包）保留 `buildCaAssistModule()` 这个 FQN，
+`src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt`（19 行，`ca.kotlin.ca` 包）保留 `buildCaAssistModule()` 这个 FQN，
 内部 `assembleCaAssistModule()` → `installCaAssistDialogOn/GeoOn/ComponentOn` 补齐五个方法。
 主包编译时四块都编进来 → 行为与拆分前一致；lazy chunk 编译时**不编这个文件** → 仍然是
 「core 建门面 + B/C/D 覆盖」的方案形态。
@@ -114,11 +114,11 @@ Kotlin 没有「同包但互不遮蔽」的隔离粒度；把六块文件放到�
 ### D3 构建方式：同一份源码 + production DCE，不是四个 Gradle 工程
 
 方案 §5.2 设想四份独立工程、各自用 `kotlin.setSrcDirs(...)` 拼出 `common + <part>`。
-实际用的是**同一份 `src/ca/assist/` 源码 + 四个不同入口**：
+实际用的是**同一份 `src/jsMain/kotlin/ca/kotlin/ca/assist/` 源码 + 四个不同入口**：
 
 ```bash
-node scripts/build-lazy-umd.mjs --source src/ca/assist --install installCaAssistCore   --name assist-core   --out split --jar
-node scripts/build-lazy-umd.mjs --source src/ca/assist --install installCaAssistDialog --name assist-dialog --out split --jar
+node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/assist --install installCaAssistCore   --name assist-core   --out split --jar
+node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/assist --install installCaAssistDialog --name assist-dialog --out split --jar
 # geo / component 同理
 ```
 
@@ -145,7 +145,7 @@ common+core+api，dialog/geo/component 的顶层函数全被裁掉。证据（�
 
 ### D5 `MapScript`：去掉对 `ca.kotlin.core` 的唯一真实依赖
 
-原文件里 `caaEditParamJSON` 用 core 的 `external val MapScript`（`src/core/Interop.kt`）。
+原文件里 `caaEditParamJSON` 用 core 的 `external val MapScript`（`src/jsMain/kotlin/ca/kotlin/core/Interop.kt`）。
 方案 §8.1 要求 chunk「不 import core」，而 `scripts/build-lazy-umd.mjs` 只自动剥
 `import ca.kotlin.core.*`（显式 import 会直接报错）。改成 `js("MapScript").toSource(...)`
 访问同一个宿主全局，行为一致，六块源码里现在没有任何 `ca.kotlin.core` 引用。
@@ -173,7 +173,7 @@ common+core+api，dialog/geo/component 的顶层函数全被裁掉。证据（�
 
 ### D7 未改的：`CA.kt`、manifest、cadroid
 
-按写作用域（`src/ca/CAAssistModule.kt`、`src/ca/assist/`、`split/assist-*/`、
+按写作用域（`src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt`、`src/jsMain/kotlin/ca/kotlin/ca/assist/`、`split/assist-*/`、
 `docs/assist-implementation.md`）只动了这些。`CA.kt`、模块清单/manifest、cadroid 的 gradle 都没碰。
 
 ## 4. 主包体积账（供集成时对照）
@@ -229,7 +229,7 @@ PASS  editParamJSON 首次调用后 self.refresh / self.modify 挂在函数对�
 
 1. **`CA.kt` 换 stub + 删门面**（方案 §7.3，需要改 `CA.kt`，不在本次写作用域）：（方案 §7.3，需要改 `CA.kt`，不在本次写作用域）：
    去掉 `api.Assist = buildCaAssistModule()`，改成极小占位（`{ active:false, show:{}, hide:{} }`），
-   同时删掉 `src/ca/CAAssistModule.kt`；主包会由 1.81 MB 回到约 1.78 MB。
+   同时删掉 `src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt`；主包会由 1.81 MB 回到约 1.78 MB。
 2. **manifest 注册四个 chunk**（方案 §7.4），顺序固定 `assist-core → assist-dialog → assist-geo →
    assist-component`，产物就在：
 
@@ -253,13 +253,13 @@ export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 export ANDROID_HOME=/home/forest/Android/Sdk
 
 # 主构建
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 ls -la build/outputs/debugApk/app-debug.apk
 
 # 四块 lazy UMD + jar
 for b in core dialog geo component; do
   n=$(python3 -c "print('$b'.capitalize())")
-  node scripts/build-lazy-umd.mjs --source src/ca/assist \
+  node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/assist \
       --install "installCaAssist$n" --name "assist-$b" --out split --jar
 done
 
@@ -270,11 +270,11 @@ wc -c split/assist-*/assist-*.js
 node split/assist-core/verify-chain.mjs
 
 # 搬迁完整性核对（原文件 1,820 行非空行，未出现行只应有 153 行：文件头/改名/占位）
-git show HEAD:src/ca/CAAssistModule.kt > /tmp/CAAssistModule.kt.orig   # 拆分前的原始文件
+git show HEAD:src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt > /tmp/CAAssistModule.kt.orig   # 拆分前的原始文件
 python3 - <<'PY'
 import pathlib
 orig = pathlib.Path('/tmp/CAAssistModule.kt.orig').read_text().split('\n')
-new = [l for p in pathlib.Path('src/ca/assist').glob('*.kt') for l in p.read_text().split('\n')]
+new = [l for p in pathlib.Path('src/jsMain/kotlin/ca/kotlin/ca/assist').glob('*.kt') for l in p.read_text().split('\n')]
 newset = {l.rstrip() for l in new}
 missing = [(i, l.rstrip()) for i, l in enumerate(orig, 1) if l.strip() and l.rstrip() not in newset]
 print(len(missing), '行未出现在新文件里')
@@ -288,7 +288,7 @@ PY
 |---|---|---|---|
 | R1 | 主包仍是全量装配（1.81 MB），没走到方案 §7.3 的「主包 DCE 掉 assist」 | 低（体积目标未达成，功能正常） | 本次刻意保行为；§6 第 1、2 步做完就回归方案终态 |
 | R2 | 集成窗口期会出现「主包全量 + chunk 全量」双份代码 | 低 | chunk install 幂等，覆盖后行为正确；集成完删门面文件即消失 |
-| R3 | chunk 构建依赖 production DCE；不带 DCE 的产物会把整份源码编进单块（约 91 KB，直接超线） | 中 | 只用 `--source src/ca/assist` 的 production 产物（`jsProductionExecutableCompileSync`）；体积门禁 ≤45 KB，某块突然变大先查是不是有新的跨块静态引用让 DCE 失效 |
+| R3 | chunk 构建依赖 production DCE；不带 DCE 的产物会把整份源码编进单块（约 91 KB，直接超线） | 中 | 只用 `--source src/jsMain/kotlin/ca/kotlin/ca/assist` 的 production 产物（`jsProductionExecutableCompileSync`）；体积门禁 ≤45 KB，某块突然变大先查是不是有新的跨块静态引用让 DCE 失效 |
 | R4 | B/C/D 先于 core 加载会 `TypeError: Cannot set properties of undefined` | 中 | core 占位只是兜底（防 undefined is not a function），manifest 顺序必须 A→B→C→D；方案 §6.5 的合并式安装未做 |
 | R5 | 这次只在 Node 模拟宿主上验证，没上真机 | 中 | `_init_properties` / DCE / 晚绑定都是编译期+加载期语义；六个编辑路径的真机 smoke 见 §6 第 3 步 |
 | R6 | 64 KB 仍是经验线，ClassCompiler 源码不在本仓 | 低 | 最大块 36.3 KB，余量 27.6 KB；四块 jar 都实测通过 |

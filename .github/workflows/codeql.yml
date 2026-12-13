@@ -61,7 +61,7 @@ jobs:
         if: matrix.language == 'java-kotlin'
         run: |
           npm run kotlin:js
-          node ./cabuildtools/main.mjs buildSnapshot
+          node ./tools/main.mjs buildSnapshot
 
       - name: Build JVM sources
         if: matrix.language == 'java-kotlin'

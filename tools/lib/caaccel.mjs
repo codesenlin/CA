@@ -1,9 +1,9 @@
 /**
  * caaccel（加速库）的构建 / 测试 / 基准脚本。
  *
- *   node ./cabuildtools/main.mjs caaccel build   # 构建 build/extensions/CAAccel/caaccel.jar
- *   node ./cabuildtools/main.mjs caaccel test    # 跑 caaccel/test 下的单测
- *   node ./cabuildtools/main.mjs caaccel bench   # matchString 的 Kotlin/JVM vs Rhino 基准
+ *   node ./tools/main.mjs caaccel build   # 构建 build/extensions/CAAccel/caaccel.jar
+ *   node ./tools/main.mjs caaccel test    # 跑 caaccel/test 下的单测
+ *   node ./tools/main.mjs caaccel bench   # matchString 的 Kotlin/JVM vs Rhino 基准
  *
  * 源码已改为 Kotlin/JVM，构建统一走 caaccel/build.gradle.kts；
  * 这个脚本只负责定位 CA 根目录并转调 Gradle wrapper。

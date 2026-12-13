@@ -5,7 +5,7 @@ import { LAZY_CHUNKS, syncLazyAssets } from "../../lib/lazyAssets.mjs";
 export default function (context, args) {
 	const script = path.resolve(context.shellConfig.shellPath, "./app/src/main/assets/script.cjs");
 	fs.writeFileSync(script, args[0]);
-	// 多脚本启动入口：core 仍是完整 script.cjs，lazy chunk 见 cabuildtools/lib/lazyAssets.mjs。
+	// 多脚本启动入口：core 仍是完整 script.cjs，lazy chunk 见 tools/lib/lazyAssets.mjs。
 	// 共享 Kotlin stdlib：native 以 fake module/exports 载入后挂到全局。
 	// 注意用 build 目录里的 compileSync 产物，不能用 dist 的 library distribution。
 	const stdlib = path.resolve(context.shellConfig.shellPath, "./app/src/main/assets/script-stdlib.js");

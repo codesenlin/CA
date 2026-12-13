@@ -233,7 +233,7 @@ CA 设置页会扫描 `assets/cpack` 生成「内核版本」列表；找不到�
 ```sh
 cd CA
 npm run kotlin:js
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 ```
 
 调试 APK：

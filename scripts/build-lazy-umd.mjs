@@ -15,7 +15,7 @@
  *   4. --jar 时用 ~/.gradle 缓存里的 rhino jar 调 ClassCompiler 生成 jar。
  *
  * 用法：
- *   node scripts/build-lazy-umd.mjs --source src/ca/CAIdList.kt --install installCaIdList --name lazy-idlist --jar
+ *   node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt --install installCaIdList --name lazy-idlist --jar
  *
  * 完整参数见 `--help`。
  */
@@ -81,9 +81,9 @@ Rhino / 环境：
   -h, --help            显示本帮助
 
 示例：
-  node scripts/build-lazy-umd.mjs --source src/ca/CAIdList.kt --install installCaIdList --name lazy-idlist --jar
-  node scripts/build-lazy-umd.mjs --source src/ca/CAFavorite.kt --install installCaFavorite --name lazy-favorite
-  node scripts/build-lazy-umd.mjs --source src/ca/CAAssistModule.kt \\
+  node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/CAIdList.kt --install installCaIdList --name lazy-idlist --jar
+  node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/CAFavorite.kt --install installCaFavorite --name lazy-favorite
+  node scripts/build-lazy-umd.mjs --source src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt \\
       --main 'js("CA").Assist = ca.kotlin.ca.buildCaAssistModule()' --name lazy-assist
 `;
 

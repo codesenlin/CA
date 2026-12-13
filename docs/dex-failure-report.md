@@ -217,7 +217,7 @@ D. 换启动核心引擎
 ## 9. 复现资料
 
 - 设计稿：[startup-dex-plan.md](startup-dex-plan.md) §14
-- 构建脚本：`cabuildtools/tasks/build/buildDex.mjs`（实验性，未提交）
+- 构建脚本：`tools/tasks/build/buildDex.mjs`（实验性，未提交）
 - D8：Android build-tools 37.0.0，`--min-api 26`
 - 真机：PERM10 / Android 14 / API 34
 - 关键日志：`build/logs/dex-poc-device-20261212-221859.log`

@@ -50,7 +50,7 @@ const observer = new PerformanceObserver((list) => {
 observer.observe({ entryTypes: ["gc"] });
 const pack = readFileSync(packPath);
 const glue = readFileSync(
-  new URL("../CHelper-Web/src/core/libCHelperWeb.js", import.meta.url),
+  new URL("../CHelper-Web/src/jsMain/kotlin/ca/kotlin/core/libCHelperWeb.js", import.meta.url),
   "utf8",
 ).replace(/^import wasmUrl[^\n]*\n/, "");
 const commands = [

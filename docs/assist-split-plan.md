@@ -1,7 +1,7 @@
 # CA.Assist 拆分方案（90.9 KB → 4 块，每块 ≤ 43 KB）
 
-> 任务：task-3（只读分析，未改动 `src/ca/CAAssistModule.kt`）。
-> 现状：`src/ca/CAAssistModule.kt` 2001 行 / 69,177 B 源码，去掉 `ca.kotlin.core.*` import、补
+> 任务：task-3（只读分析，未改动 `src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt`）。
+> 现状：`src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt` 2001 行 / 69,177 B 源码，去掉 `ca.kotlin.core.*` import、补
 > `Shim.kt`（`android` / `MapScript` / `com`）后可单独编译，lazy UMD **90,910 B**，
 > ClassCompiler 失败：`IllegalArgumentException: Too big string`（`ClassCompiler.buildDescriptor`）。
 > 目标：拆成 2–4 个 ≤64 KB chunk，每块能独立 ClassCompiler → jar。
@@ -38,7 +38,7 @@
 ### 1.1 本次实测
 
 ```text
-源文件      src/ca/CAAssistModule.kt            2,001 行 / 69,177 B
+源文件      src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt            2,001 行 / 69,177 B
 lazy 工程   /tmp/lazy-assist（去 core import + Shim.kt）
 产物        /tmp/lazy-assist/build/js/packages/lazy-assist/kotlin/lazy-assist.js   90,910 B
             （compileSync 产物同尺寸）
@@ -197,7 +197,7 @@ ClassCompiler  java.lang.IllegalArgumentException: Too big string
 - `caaEditParamJSON`（969 行）调 `asApi.editComponent` —— dialog → component 的跨块边。
 - 选择器/组件 UI 里调 `asApi.editParam` —— geo/component → core 的边。
 - 外部调用方（全仓 grep）：`CAMain.kt` 用 `Assist.active / show / hide`；
-  `src/ca/intellisense/IntelliSenseCore.kt`（原 `CAIntelliSenseModule.kt:2284`）用 `Assist.editParamJSON`；`CAFavorite.kt:667` 用 `Assist.hide`。
+  `src/jsMain/kotlin/ca/kotlin/ca/intellisense/IntelliSenseCore.kt`（原 `CAIntelliSenseModule.kt:2284`）用 `Assist.editParamJSON`；`CAFavorite.kt:667` 用 `Assist.hide`。
   全部都是**调用时取属性**，没有缓存对象引用 → 替换/挂载法安全。
 
 ## 4. 拆分边界（4 块）
@@ -264,7 +264,7 @@ D component  L34-263 + L1541-1831              33.9 KB
 ### 5.1 源码（建议）
 
 ```text
-src/ca/assist/
+src/jsMain/kotlin/ca/kotlin/ca/assist/
   CAAssistCommon.kt      L34-263    helper + caaDialogReset（从 L1323 上提）
   CAAssistCore.kt        L383-700   show/hide/刷新/分派/enum
   CAAssistDialog.kt      L265-381 + L701-981
@@ -284,7 +284,7 @@ src/ca/assist/
 kotlin {
     js(IR) { browser(); binaries.executable() }
     sourceSets { getByName("jsMain") {
-        kotlin.setSrcDirs(listOf("../../src/ca/assist/common", "../../src/ca/assist/<part>", "src"))
+        kotlin.setSrcDirs(listOf("../../src/jsMain/kotlin/ca/kotlin/ca/assist/common", "../../src/jsMain/kotlin/ca/kotlin/ca/assist/<part>", "src"))
     } }
 }
 ```
@@ -538,7 +538,7 @@ lazy chunk loaded: split/assist-component.js
 
 ### 附：本方案怎么算出来的（可复核）
 
-1. `wc -l -c src/ca/CAAssistModule.kt` → 2,001 行 / 69,177 B。
+1. `wc -l -c src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt` → 2,001 行 / 69,177 B。
 2. 实测 `/tmp/lazy-assist` 产物 90,910 B；该副本与仓库文件只差第 5 行 `import ca.kotlin.core.*`。
 3. 用正则提取产物里 297 个顶层 `function` 的字节跨度，按名字映射回 170 个顶层声明
    （`$lambda` 记到父函数、`get_*` 记到对应 `val`），得到每组实测 JS 字节；

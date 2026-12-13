@@ -67,7 +67,7 @@ ADB="${ADB:-$ANDROID_HOME/platform-tools/adb}"
 [[ -x "$ADB" ]] || ADB="$(command -v adb || true)"
 [[ -n "$ADB" ]] || die "找不到 adb（设 ANDROID_HOME 或 ADB）"
 
-CADROID_DIR="${CADROID_DIR:-$(node -e "import('$CA_DIR/cabuildtools/lib/shellconfig.mjs').then(m=>console.log(m.default.shell('$CA_DIR').shellPath))" 2>/dev/null | tail -1)}"
+CADROID_DIR="${CADROID_DIR:-$(node -e "import('$CA_DIR/tools/lib/shellconfig.mjs').then(m=>console.log(m.default.shell('$CA_DIR').shellPath))" 2>/dev/null | tail -1)}"
 [[ -n "$CADROID_DIR" && -d "$CADROID_DIR" ]] || die "解析不到 cadroid 目录（可设 CADROID_DIR）"
 APK="$CA_DIR/$APK_REL"
 LOG_DIR="$CA_DIR/build/logs"
@@ -78,7 +78,7 @@ LOGCAT_LOG="$LOG_DIR/device-lazy-suite-$STAMP.log"
 SHOT="$LOG_DIR/device-lazy-suite-start-$STAMP.png"
 
 # ---------- chunk 顺序：唯一来源 lazyAssets.mjs ----------
-mapfile -t CHUNKS < <(node -e "import('$CA_DIR/cabuildtools/lib/lazyAssets.mjs').then(m=>console.log(m.LAZY_CHUNKS.join('\n')))")
+mapfile -t CHUNKS < <(node -e "import('$CA_DIR/tools/lib/lazyAssets.mjs').then(m=>console.log(m.LAZY_CHUNKS.join('\n')))")
 [[ ${#CHUNKS[@]} -ge 1 ]] || die "chunk 清单为空"
 
 # ---------- 设备 ----------
@@ -107,7 +107,7 @@ if (( SKIP_BUILD )); then
 else
 	info "构建 debug APK（shellBuildDebug），日志: $BUILD_LOG"
 	set +e
-	(cd "$CA_DIR" && node ./cabuildtools/main.mjs shellBuildDebug) 2>&1 | tee "$BUILD_LOG"
+	(cd "$CA_DIR" && node ./tools/main.mjs shellBuildDebug) 2>&1 | tee "$BUILD_LOG"
 	rc=${PIPESTATUS[0]}
 	set -e
 	(( rc == 0 )) || die "构建失败（exit=$rc），日志: $BUILD_LOG"

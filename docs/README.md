@@ -39,7 +39,7 @@
 ## 运行时代码位置
 
 ```text
-src/bootstrap/           启动壳：hooks、MapScript、ctx、Log、Loader、启动顺序
+src/jsMain/kotlin/ca/kotlin/bootstrap/           启动壳：hooks、MapScript、ctx、Log、Loader、启动顺序
 src/<分类>/              Kotlin/JS 业务源码
 build/outputs/kotlin-js/ 构建产物（Loader AST 的构建根，不提交）
 ```

@@ -355,7 +355,7 @@ CA 整包 → jar：被 64K 阻塞
 
 ### 14.1 本次落地
 
-- CA 新增 `buildDex` 任务（`cabuildtools/tasks/build/buildDex.mjs`）：
+- CA 新增 `buildDex` 任务（`tools/tasks/build/buildDex.mjs`）：
   `split/<chunk>/<chunk>.jar` → `d8 --min-api 26` → `build/outputs/dex/<chunk>.dex`
   + `dex.manifest.json`（mainClass、大小、sha256、class 数、入口契约说明）。
   支持单块/全部；jar 缺失时自动先跑 `scripts/build-lazy-all.mjs`。
@@ -502,11 +502,11 @@ B3  换启动核心引擎
 ```bash
 # 1) 构建单块 dex（默认 --min-api 26）
 cd /home/forest/StudioProjects/CA
-node ./cabuildtools/main.mjs buildDex agreement
+node ./tools/main.mjs buildDex agreement
 # -> build/outputs/dex/agreement.dex + dex.manifest.json
 
 # 2) 对照：min-api 21 会生成运行时 throw 的 dex
-node ./cabuildtools/main.mjs buildDex agreement --min-api 21 --out build/outputs/dex-api21
+node ./tools/main.mjs buildDex agreement --min-api 21 --out build/outputs/dex-api21
 ~/Android/Sdk/build-tools/37.0.0/dexdump -d build/outputs/dex-api21/agreement.dex \
   | grep -c 'Instruction is unrepresentable in DEX V35: invoke-dynamic'   # 169
 

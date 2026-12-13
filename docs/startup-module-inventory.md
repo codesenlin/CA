@@ -63,9 +63,9 @@ core
 `bootstrap` 已从 `core` 移出：
 
 ```text
-src/bootstrap/Main.kt
-src/bootstrap/Pending.kt
-src/bootstrap/LockClasses.kt
+src/jsMain/kotlin/ca/kotlin/bootstrap/Main.kt
+src/jsMain/kotlin/ca/kotlin/bootstrap/Pending.kt
+src/jsMain/kotlin/ca/kotlin/bootstrap/LockClasses.kt
 ```
 
 现在 `core` 不再 import `ui` / `ca`，只被其他组依赖。
@@ -259,13 +259,13 @@ CACore / CAIcon / CAMain / CAAgreement
 
 ## 十一、base 再拆
 
-`src/ca/base` 已继续按文件分目录：
+`src/jsMain/kotlin/ca/kotlin/ca/base` 已继续按文件分目录：
 
 ```text
-src/ca/base/CACore.kt
-src/ca/base/CAIcon.kt
-src/ca/base/CAMain.kt
-src/ca/base/CAAgreement.kt
+src/jsMain/kotlin/ca/kotlin/ca/base/CACore.kt
+src/jsMain/kotlin/ca/kotlin/ca/base/CAIcon.kt
+src/jsMain/kotlin/ca/kotlin/ca/base/CAMain.kt
+src/jsMain/kotlin/ca/kotlin/ca/base/CAAgreement.kt
 ```
 
 96 KB 的 base chunk 不再作为一个整体；下一步逐文件跑 ClassCompiler。

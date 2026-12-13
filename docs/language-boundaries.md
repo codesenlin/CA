@@ -29,7 +29,7 @@ cadroid 不维护 `data/intl`，也不解析 CA 的 `Intl` 命名空间。
 
 - `data/intl/zh_CN/main.json`
 - `data/intl/en_US/main.json`
-- `src/text/Intl.kt`、`src/text/IntlIndex.kt`
+- `src/jsMain/kotlin/ca/kotlin/text/Intl.kt`、`src/jsMain/kotlin/ca/kotlin/text/IntlIndex.kt`
 - CA 的 JS UI 通过 `Intl.get()` / `Intl.getNamespace()` 取文案
 - 语言选择由 `Intl.lookupLang()` 根据系统/应用 locale 决定
 
@@ -99,8 +99,8 @@ app/src/main/res/xml/locales_config.xml
 ```text
 data/intl/zh_CN/main.json
 data/intl/en_US/main.json
-src/text/Intl.kt
-src/text/IntlIndex.kt
+src/jsMain/kotlin/ca/kotlin/text/Intl.kt
+src/jsMain/kotlin/ca/kotlin/text/IntlIndex.kt
 ```
 
 CA 的语言资源在构建时由 `Loader.fromFile` 内联，`installIntlIndex()` 根据

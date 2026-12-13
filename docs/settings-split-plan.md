@@ -1,7 +1,7 @@
 # CA.Settings 拆分方案（148 KB → 7 块，每块 ≤ 43 KB）
 
-> 任务：task-2（只读分析，未改动 `src/ca/CASettings.kt`；验证用 PoC 工程在 `/tmp`，未入库）。
-> 现状：`src/ca/CASettings.kt` 2,910 行 / 109,551 B；去掉 `ca.kotlin.core.*` import、补
+> 任务：task-2（只读分析，未改动 `src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt`；验证用 PoC 工程在 `/tmp`，未入库）。
+> 现状：`src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt` 2,910 行 / 109,551 B；去掉 `ca.kotlin.core.*` import、补
 > `Shim.kt` 后可单独编译，lazy UMD **148,167 B**（实测），超过 64 KB，预期 ClassCompiler 失败。
 > 目标：拆成多个 ≤ 64 KB 的 lazy chunk，每块能独立 ClassCompiler → jar。
 >
@@ -41,7 +41,7 @@
 ### 1.1 本次实测
 
 ```text
-源文件        src/ca/CASettings.kt                     2,910 行 / 109,551 B
+源文件        src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt                     2,910 行 / 109,551 B
 lazy 工程     /tmp/lazy-settings（去 core import + Shim.kt）
 产物          /tmp/lazy-settings/build/js/packages/lazy-settings/kotlin/lazy-settings.js
                                                      148,167 B
@@ -178,7 +178,7 @@ installCaSettings
 | `CAMain.kt` | 360、1272 | `api.showFCS(...)` |
 | `CAMain.kt` | 392 | `api.showSettings()` |
 | `CAMain.kt` | 910、915、1661 | `api.showPaste(0)` / `api.performPaste(...)` / `api.showPaste.refresh()` |
-| `src/ca/intellisense/IntelliSenseCore.kt` | 2301 | `js("CA").showSettings()` |
+| `src/jsMain/kotlin/ca/kotlin/ca/intellisense/IntelliSenseCore.kt` | 2301 | `js("CA").showSettings()` |
 | `CACore.kt` | 257、658 | `api.resetGUI`（unload / 主题回调） |
 | `AndroidBridge.kt` | 733 | `Common.showSettings.refreshText`（不是 `CA.showSettings`） |
 
@@ -526,7 +526,7 @@ settings-src/
 ```
 
 放在 `settings-src/`（主 `build.gradle.kts` 的 `kotlin.setSrcDirs(listOf("src"))` 看不到）
-而不是 `src/ca/settings/`，可以保证主包不再编译这些文件，不用改主构建的 exclude 规则。
+而不是 `src/jsMain/kotlin/ca/kotlin/ca/settings/`，可以保证主包不再编译这些文件，不用改主构建的 exclude 规则。
 
 ### 5.2 用现有 lazy 流水线逐块构建
 
@@ -569,15 +569,15 @@ build/lazy-umd/lazy-settings-<part>/
 ```
 
 - 7 个 `.js` 复制到 cadroid `app/src/main/assets/split/`（构建产物，不入库）；
-- `cabuildtools/tasks/shell/shellWriteScript.mjs` 里 `lazy: []` 改成真实列表
+- `tools/tasks/shell/shellWriteScript.mjs` 里 `lazy: []` 改成真实列表
   （现有注释已经预留：“后续拆分产物在这里写入真实 lazy chunk 列表”）；
 - 每块首次构建约 2–4 分钟（流水线文档实测 219.7s），增量 10 s–2 分钟；7 块串行约
   10–20 分钟。
 
 ### 5.4 主包移除（拆分真正生效的前提）
 
-1. `src/ca/CA.kt` L29：从 `installCaLazy` 移除 `installCaSettings(api)`（只此一处引用）。
-2. `src/ca/CASettings.kt` 从 `src/` 删除（或移到 `settings-src/`，§5.1）。
+1. `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` L29：从 `installCaLazy` 移除 `installCaSettings(api)`（只此一处引用）。
+2. `src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt` 从 `src/` 删除（或移到 `settings-src/`，§5.1）。
 3. 主包 `ca-kotlin.cjs` 预计减少 **≈ 71 KB**（source map 归属 70,953 B），不是 148 KB——
    148 KB 是独立 lazy 产物的体积，主包里只有优化后的 71 KB。
 4. 重新跑主包构建，确认 `installCaSettings` 符号消失、设置菜单点击前 A 块已加载。

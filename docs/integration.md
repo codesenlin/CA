@@ -8,9 +8,9 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 | 项目 | 结果 |
 
 > **2026-12-12 更新**：manifest 已扩到 **24 块**（`intellisense` 拆成 core/param/ui，见第 10 节；`library` 的 UI 拆成 menus/man/views 三块，manager 与 Icon/Features 留在主包，见第 11 节）。`favorite` 拆成 `favorite-core`（51.5 KiB）与 `favorite-fav`（34.6 KiB），均带 jar；`idlist` 59.4 KiB + jar；`agreement` 37.3 KiB + jar；`batch`（105.5 KiB，原先只能 JS lazy）已拆成 `batch-core`（31.6 KiB）/ `batch-pattern`（44.2 KiB）/ `batch-builder`（58.5 KiB），三块均带 jar，详见第 8 节。
-> 以下 11 块段落是上一轮记录，块数以 `cabuildtools/lib/lazyAssets.mjs` 为准。
+> 以下 11 块段落是上一轮记录，块数以 `tools/lib/lazyAssets.mjs` 为准。
 |---|---|
-| `src/ca/CA.kt` | Assist / Settings 改为稳定 stub；启动装配不再引用 `buildCaAssistModule` / `installCaSettings` |
+| `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | Assist / Settings 改为稳定 stub；启动装配不再引用 `buildCaAssistModule` / `installCaSettings` |
 | 主包 DCE | `ca-kotlin.cjs` 1,815,368 → **1,667,942 B（−147,426 B，−8.1%）**；`script.cjs` 3,850,930 → **3,636,731 B（−214,199 B，−5.6%）** |
 | 11 个 lazy asset | 全部重建，UMD 24,360–42,543 B（合计 347,527 B），jar 全部通过（1.63 MB，127–241 class） |
 | manifest | 主资源 `assets/script.manifest.json` 的 `lazy` 固定 11 项，顺序 assist-core → … → settings-paste |
@@ -22,16 +22,16 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 
 | 文件 | 改动 |
 |---|---|
-| `src/ca/CA.kt` | 新增 `buildCaAssistStub()`（19 个成员的空壳）与 `installCaSettingsStub()`（15 个 CA 级设置 API 占位）；`installCaStartup` 先挂 stub；`installCaLazy` 删掉 `installCaSettings(api)`。不再引用 assist/settings 两个包的实现 |
-| `cabuildtools/lib/lazyAssets.mjs` | **新增**。`LAZY_CHUNKS` 为 manifest 顺序的唯一来源；`syncLazyAssets()` 把 `split/<name>/<name>.js` 复制到 cadroid 的 `app/src/main/assets/split/`，并写 `script.manifest.json` |
-| `cabuildtools/tasks/shell/shellWriteScript.mjs` | 写完 `script.cjs` / stdlib 后调用 `syncLazyAssets()`；缺块只告警，manifest 仍按完整顺序登记 |
+| `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | 新增 `buildCaAssistStub()`（19 个成员的空壳）与 `installCaSettingsStub()`（15 个 CA 级设置 API 占位）；`installCaStartup` 先挂 stub；`installCaLazy` 删掉 `installCaSettings(api)`。不再引用 assist/settings 两个包的实现 |
+| `tools/lib/lazyAssets.mjs` | **新增**。`LAZY_CHUNKS` 为 manifest 顺序的唯一来源；`syncLazyAssets()` 把 `split/<name>/<name>.js` 复制到 cadroid 的 `app/src/main/assets/split/`，并写 `script.manifest.json` |
+| `tools/tasks/shell/shellWriteScript.mjs` | 写完 `script.cjs` / stdlib 后调用 `syncLazyAssets()`；缺块只告警，manifest 仍按完整顺序登记 |
 | `scripts/build-lazy-all.mjs` | **新增**。按 manifest 顺序构建 11 块（assist 走 `build-lazy-umd.mjs`，settings 走 `build-settings-lazy.mjs --smoke`），逐块验收 UMD ≤ 64 KiB / jar 非空，然后同步资产 |
 | `scripts/device-lazy-suite.sh` | **新增**。11 块真机冒烟：校验 APK manifest 与 assets、安装、冷启动、等待 11 条 `lazy chunk loaded`、抓日志与截图；会先把残留的 debug manifest 改名，避免覆盖主 manifest |
 | `split/` | 11 个交付副本（`*.js` / `*.jar`；仍被 `split/.gitignore` 忽略，不提交） |
 | `docs/integration.md` | 本文 |
 
-未改：`src/ca/assist/`、`src/ca/settings/`（一行没动）、`src/ca/CAAssistModule.kt`、
-`src/ca/CASettings.kt`（变成死代码，未删除）、cadroid 的 gradle 文件。没有 git commit。
+未改：`src/jsMain/kotlin/ca/kotlin/ca/assist/`、`src/jsMain/kotlin/ca/kotlin/ca/settings/`（一行没动）、`src/jsMain/kotlin/ca/kotlin/ca/CAAssistModule.kt`、
+`src/jsMain/kotlin/ca/kotlin/ca/CASettings.kt`（变成死代码，未删除）、cadroid 的 gradle 文件。没有 git commit。
 
 ### stub 的边界
 
@@ -168,13 +168,13 @@ export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 export ANDROID_HOME=/home/forest/Android/Sdk
 
 # 1) 主构建：产出新 stdlib + 带 stub 的 script.cjs（首次 chunk 可能缺失，只告警）
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 
 # 2) 构建 11 块（assist 4 + settings 7 + settings 冒烟），并同步到 cadroid assets
 node scripts/build-lazy-all.mjs
 
 # 3) 再跑一次主构建：webpack UP-TO-DATE，shellWriteScript 把 11 块和 manifest 打进 APK
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 
 # 4) 真机 11 块冒烟（--no-build 复用上一步 APK）
 scripts/device-lazy-suite.sh --no-build --serial <设备>
@@ -204,7 +204,7 @@ stdlib，再重建 chunk，顺序反了会出现静默错绑（`docs/lazy-build-
 
 ### 8.1 拆分结构
 
-源码仍放在 `src/ca/batch/`，改为「共享层 + 三块各自的部分」：
+源码仍放在 `src/jsMain/kotlin/ca/kotlin/ca/batch/`，改为「共享层 + 三块各自的部分」：
 
 | 文件 | 内容 | 编进哪块 |
 |---|---|---|
@@ -274,7 +274,7 @@ sync 18/18 chunk -> cadroid/app/src/main/assets/split
   common 和各自的 UMD 运行时，换来三块都能 ClassCompiler → jar。
 - 最大块 `batch-builder` 58.5 KiB，距 64 KiB 硬线还有 5.5 KiB 余量；以后再加功能先看这块。
 - staging 目录由 `build-lazy-all.mjs` 生成：`build/lazy-umd/batch-src/<chunk>/`
-  （`CABatchCommon.kt` + 本块文件摊平），不要再对 `src/ca/batch` 整目录直接跑
+  （`CABatchCommon.kt` + 本块文件摊平），不要再对 `src/jsMain/kotlin/ca/kotlin/ca/batch` 整目录直接跑
   `build-lazy-umd.mjs`（会把三块文件和三个 installer 一起编进来）。
 
 ### 8.3 主构建
@@ -282,7 +282,7 @@ sync 18/18 chunk -> cadroid/app/src/main/assets/split
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 export ANDROID_HOME=/home/forest/Android/Sdk
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 ```
 
 结果：`Success shellBuildDebug in 175.38s`（`build/logs/batch-split-mainbuild.log`）。
@@ -326,7 +326,7 @@ I Script: lazy chunk loaded: split/batch-builder.js
 node scripts/build-lazy-all.mjs --skip-assist --skip-settings --skip-extra
 
 # 2) 主构建（把 18 块同步进 cadroid assets 并打 APK）
-node ./cabuildtools/main.mjs shellBuildDebug
+node ./tools/main.mjs shellBuildDebug
 
 # 3) 真机 18 块冒烟
 scripts/device-lazy-suite.sh --no-build --serial <设备>
@@ -339,24 +339,24 @@ scripts/device-lazy-suite.sh --no-build --serial <设备>
 | B1 | 「能 jar」的实际上限是 65,535 B，不是 65,536 B | ClassCompiler 把整段源写成常量池 UTF-8 项；UMD 正好 64 KiB 也会 `Too big string`。builder 块已留 5.5 KiB 余量，别再往它塞代码 |
 | B2 | 内部接缝 `__batchDefaultContent` 出现在 CA 上 | 下划线前缀、非公开 API；缺 `batch-core` 时 builder 退回空菜单，功能降级但不崩。若以后要清理，需把菜单实现移回 builder 并重新平衡三块体积 |
 | B3 | lazy 资产总量变大 | 三块合计 134.4 KiB，比旧单块多 27.3%（common 复制三份）；APK 里只多约 30 KiB，换到三块都能 jar/dex |
-| B4 | 构建入口不再是整目录 | 手工构建必须用 `build-lazy-all.mjs` 的 staging；直接对 `src/ca/batch` 跑 `build-lazy-umd.mjs` 会把三块 installer 都编进同一块 |
+| B4 | 构建入口不再是整目录 | 手工构建必须用 `build-lazy-all.mjs` 的 staging；直接对 `src/jsMain/kotlin/ca/kotlin/ca/batch` 跑 `build-lazy-umd.mjs` 会把三块 installer 都编进同一块 |
 | B5 | 旧 `installCaBatch` 已移除 | 仓库内没有其它调用方；外部脚本若引用该名字需改为三个 partial installer。`split/batch/` 下旧 JS-only 产物是历史残留，未提交 |
 | B6 | 缺块组合未逐个真机验证 | 本地 Node vm 只验证了「三块齐全」的安装集；真机只验证了 18 块齐全的冷启动，没有逐块去掉做 UI 降级测试（缺 core 时 builder 退回空菜单只在代码层保证） |
 
 ## 9. intellisense 拆出主包（2026-12-11，manifest 18 → 19 块）
 
-`CA.IntelliSense`（`src/ca/CAIntelliSenseModule.kt`，3123 行）此前整块编在 core 里；
+`CA.IntelliSense`（`src/jsMain/kotlin/ca/kotlin/ca/CAIntelliSenseModule.kt`，3123 行）此前整块编在 core 里；
 本轮把它迁到 lazy：主包只留占位对象，完整实现由 `split/intellisense.js` 加载后替换。
 
 ### 9.1 改动
 
 | 位置 | 改动 |
 |---|---|
-| `src/ca/CA.kt` | `buildCaIntelliSenseStub()`：`library = null` + `show/hide/showHelp/callDelay/proc` 空实现；`installCaStartup` 用它替代 `buildCaIntelliSenseModule()` |
-| `src/ca/CAIntelliSenseModule.kt` | 新增 `installCaIntelliSenseLazy(api)`：构建完整对象 → 把旧 `library` 带过去 → 整体替换 `CA.IntelliSense` |
-| `cabuildtools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 首位加 `intellisense`；新增 `JS_ONLY_CHUNKS`（超 64 KiB、暂只走 JS lazy 的块） |
+| `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | `buildCaIntelliSenseStub()`：`library = null` + `show/hide/showHelp/callDelay/proc` 空实现；`installCaStartup` 用它替代 `buildCaIntelliSenseModule()` |
+| `src/jsMain/kotlin/ca/kotlin/ca/CAIntelliSenseModule.kt` | 新增 `installCaIntelliSenseLazy(api)`：构建完整对象 → 把旧 `library` 带过去 → 整体替换 `CA.IntelliSense` |
+| `tools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 首位加 `intellisense`；新增 `JS_ONLY_CHUNKS`（超 64 KiB、暂只走 JS lazy 的块） |
 | `scripts/build-lazy-all.mjs` | 新增 intellisense 构建（`--no-verify`，不生成 jar）；JS-only 块跳过 64 KiB / jar 校验 |
-| `cabuildtools/tasks/build/buildAar.mjs` | JS-only 块不参与 jar 缺失检查与打包，jar 计数按可 jar 块算 |
+| `tools/tasks/build/buildAar.mjs` | JS-only 块不参与 jar 缺失检查与打包，jar 计数按可 jar 块算 |
 
 ### 9.2 为什么这样拆
 
@@ -390,7 +390,7 @@ chunk 本体：`split/intellisense/intellisense.js` 129,238 B（126.2 KiB），�
 
 ### 9.4 验证
 
-- `node ./cabuildtools/main.mjs shellBuildDebug`：成功；APK 里 manifest lazy=19、
+- `node ./tools/main.mjs shellBuildDebug`：成功；APK 里 manifest lazy=19、
   `assets/split/intellisense.js` 存在。
 - `scripts/device-lazy-suite.sh --no-build`：退出码 0，**19/19** loaded，0 failed、无崩溃；
   进程启动 → 首块 lazy 约 14.2s（上一轮 16.2s，设备负载不同，仅作参考）。
@@ -446,11 +446,11 @@ chunk 本体：`split/intellisense/intellisense.js` 129,238 B（126.2 KiB），�
 
 | 位置 | 改动 |
 |---|---|
-| `src/ca/CAIntelliSenseModule.kt` | 删除，拆到 `src/ca/intellisense/`（Common / Core / Param / Ui） |
-| `src/ca/CA.kt` | stub 补齐 21 个公开方法空实现（含 apply / matchParam / 补全入口） |
-| `cabuildtools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 用三块替换 `intellisense`；`JS_ONLY_CHUNKS` 清空 |
+| `src/jsMain/kotlin/ca/kotlin/ca/CAIntelliSenseModule.kt` | 删除，拆到 `src/jsMain/kotlin/ca/kotlin/ca/intellisense/`（Common / Core / Param / Ui） |
+| `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | stub 补齐 21 个公开方法空实现（含 apply / matchParam / 补全入口） |
+| `tools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 用三块替换 `intellisense`；`JS_ONLY_CHUNKS` 清空 |
 | `scripts/build-lazy-all.mjs` | intellisense 三块走 staging（Common + 本块），逐块 `--jar` |
-| `cabuildtools/tasks/build/buildAar.mjs` | jar 缺失检查跳过 JS-only（当前集合为空，保持兼容） |
+| `tools/tasks/build/buildAar.mjs` | jar 缺失检查跳过 JS-only（当前集合为空，保持兼容） |
 | `docs/*` | 旧 `CAIntelliSenseModule.kt` 路径改指新文件 |
 
 ### 10.4 结果
@@ -466,7 +466,7 @@ chunk 本体：`split/intellisense/intellisense.js` 129,238 B（126.2 KiB），�
   jar 合计 3.68 MB。
 - `npm run build`：`lazy assets: 21/21`，`AAR rhino jars: 21/21`，
   `build/dist/命令助手(1.2.20)-debug.aar` 生成。
-- `node ./cabuildtools/main.mjs shellBuildDebug`：成功；APK `assets/split/` 里 21 个
+- `node ./tools/main.mjs shellBuildDebug`：成功；APK `assets/split/` 里 21 个
   chunk 齐全、`script.manifest.json` lazy=21。
 - DCE：`Internal.kotlin.cjs` 里 `installCaIntelliSenseCore/Param/Ui`、
   `iiMatchParamJsonPro`、`iiShowUi`、`iiProcSelector` 命中均为 0；主包
@@ -505,7 +505,7 @@ I/Script: 脚本执行完毕，用了 2871ms
 
 ## 11. library 拆出主包（2026-12-12，manifest 21 → 24 块）
 
-`src/ca/library/CALibrary.kt`（2790 行）此前整文件编在 core：它的 `installCaLibrary(api)`
+`src/jsMain/kotlin/ca/kotlin/ca/library/CALibrary.kt`（2790 行）此前整文件编在 core：它的 `installCaLibrary(api)`
 在 `installCaLazy` 里同步执行，`Icon` / `Features` / `checkFeatures` / `hasFeature` 也就跟着
 一起留在了主包。本轮按 UI 接缝拆出三块，manager 和启动依赖留在 core。
 
@@ -513,11 +513,11 @@ I/Script: 脚本执行完毕，用了 2871ms
 
 启动链路对 Library 的依赖是硬性的：
 
-- `src/core/BuiltinData.kt` 直接读 `CA.Library.inner[...]`，并写 `recommended` /
+- `src/jsMain/kotlin/ca/kotlin/core/BuiltinData.kt` 直接读 `CA.Library.inner[...]`，并写 `recommended` /
   `defaultDisabled`；
-- `src/ca/base/CACore.kt` 的 `G.initialize` 路径调 `api.Library.initLibrary` /
+- `src/jsMain/kotlin/ca/kotlin/ca/base/CACore.kt` 的 `G.initialize` 路径调 `api.Library.initLibrary` /
   `checkPackVer` / `checkFeatures` / `hasFeature`；
-- `src/android/AndroidBridge.kt` 的 `abInitIcon()` 在启动期改写 `js("CA").Icon.default` /
+- `src/jsMain/kotlin/ca/kotlin/android/AndroidBridge.kt` 的 `abInitIcon()` 在启动期改写 `js("CA").Icon.default` /
   `default0`；
 - `LockClasses` 在 `installAll()` 末尾 `lockMethods(CA.Library)` 并锁住 `CA.Library` 属性。
 
@@ -565,12 +565,12 @@ I/Script: 脚本执行完毕，用了 2871ms
 
 | 位置 | 改动 |
 |---|---|
-| `src/ca/library/CALibrary.kt` | 删除，拆为 Common / Core / Man / Menus / Views 五个文件 |
-| `src/ca/library/CALibraryModule.kt` | 未改（manager 留 core） |
-| `src/ca/CA.kt` | `installCaStartup` 里 `api.Library = buildCaLibraryModule()` 后调 `installCaLibraryStub(api)`；`installCaLazy` 改为 `installCaLibraryCore(api)` |
-| `cabuildtools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 在 intellisense 之后插入 `library-menus` / `library-man` / `library-views`，注释写明顺序语义 |
+| `src/jsMain/kotlin/ca/kotlin/ca/library/CALibrary.kt` | 删除，拆为 Common / Core / Man / Menus / Views 五个文件 |
+| `src/jsMain/kotlin/ca/kotlin/ca/library/CALibraryModule.kt` | 未改（manager 留 core） |
+| `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | `installCaStartup` 里 `api.Library = buildCaLibraryModule()` 后调 `installCaLibraryStub(api)`；`installCaLazy` 改为 `installCaLibraryCore(api)` |
+| `tools/lib/lazyAssets.mjs` | `LAZY_CHUNKS` 在 intellisense 之后插入 `library-menus` / `library-man` / `library-views`，注释写明顺序语义 |
 | `scripts/build-lazy-all.mjs` | 新增 `LIBRARY` staging（Common + 本块，逐块 `--jar`）与 `--skip-library`；块数 21 → 24 |
-| `cabuildtools/tasks/build/buildAar.mjs` | 不改逻辑：jar 按 `LAZY_CHUNKS` 动态收集，library 三块自动进 AAR；补注释说明 |
+| `tools/tasks/build/buildAar.mjs` | 不改逻辑：jar 按 `LAZY_CHUNKS` 动态收集，library 三块自动进 AAR；补注释说明 |
 | `docs/integration.md` | 本文 |
 
 ### 11.5 结果
@@ -587,7 +587,7 @@ I/Script: 脚本执行完毕，用了 2871ms
 - `npm test`：3 个套件 6 / 8 / 4 通过，0 失败。
 - `npm run build`：`lazy assets: 24/24`、`AAR rhino jars: 24/24`，
   `build/dist/命令助手(1.2.20)-debug.aar` 生成（3,898,713 B）。
-- `node ./cabuildtools/main.mjs shellBuildDebug`：成功；APK `assets/split/` 24 个 chunk，
+- `node ./tools/main.mjs shellBuildDebug`：成功；APK `assets/split/` 24 个 chunk，
   `script.manifest.json` lazy=24。
 - 主包：`build/outputs/kotlin-js/ca-kotlin.cjs` 1,437,050（§10 记录）→ **1,360,956 B**
   （−76,094，−5.3%）；APK `assets/script.cjs` **2,036,900 B**。DCE 抽查：core 里
@@ -650,11 +650,11 @@ node scripts/build-lazy-all.mjs
 npm test
 
 # 也可以单独跑；CI/发版前加 --require-artifacts 让缺产物直接失败
-node cabuildtools/tests/lazy-integrity.test.mjs [--require-artifacts]
+node tools/tests/lazy-integrity.test.mjs [--require-artifacts]
 ```
 
-- 测试文件：`cabuildtools/tests/lazy-integrity.test.mjs`，只依赖 Node 内置
-  `vm`/`fs`/`assert` 与 `cabuildtools/lib/lazyAssets.mjs` 的 `LAZY_CHUNKS`。
+- 测试文件：`tools/tests/lazy-integrity.test.mjs`，只依赖 Node 内置
+  `vm`/`fs`/`assert` 与 `tools/lib/lazyAssets.mjs` 的 `LAZY_CHUNKS`。
 - 产物依赖：`split/<chunk>/<chunk>.js` 与共享 stdlib
   （`build/ca-kotlin/js/packages/ca-kotlin/kotlin/kotlin-kotlin-stdlib.js`）。
   全部缺失时默认 `SKIP`（exit 0，提示先构建）；只缺一部分直接失败；
@@ -667,9 +667,9 @@ node cabuildtools/tests/lazy-integrity.test.mjs [--require-artifacts]
 测试在 Node `vm` 里复刻 native 的加载链：先用 fake module 载入共享 stdlib，
 再按 `LAZY_CHUNKS` 顺序执行每块 UMD 的 browser 分支（`main()` 即 `installCaXxx`）。
 加载前先摆一份**与主包启动期等价**的 `CA`：占位键从
-`src/ca/CA.kt`（`buildCaAssistStub` / `installCaSettingsStub` / … / `buildCaIntelliSenseStub`）、
-`src/ca/library/CALibraryCore.kt`（`installCaLibraryStub`）和
-`src/ca/library/CALibraryModule.kt`（`buildCaLibraryModule`）的源码抽取，
+`src/jsMain/kotlin/ca/kotlin/ca/CA.kt`（`buildCaAssistStub` / `installCaSettingsStub` / … / `buildCaIntelliSenseStub`）、
+`src/jsMain/kotlin/ca/kotlin/ca/library/CALibraryCore.kt`（`installCaLibraryStub`）和
+`src/jsMain/kotlin/ca/kotlin/ca/library/CALibraryModule.kt`（`buildCaLibraryModule`）的源码抽取，
 源码新增/改名占位键时测试自动跟进，避免测试 stub 与真实启动链漂移。
 
 | 组 | 场景 | 断言 |
