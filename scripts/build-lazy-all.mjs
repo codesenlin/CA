@@ -98,9 +98,21 @@ const LIBRARY = [
   },
 ];
 
+const FAVORITE_SRC = path.join(REPO_ROOT, "src/ca/favorite");
+const FAVORITE = [
+  {
+    name: "favorite-core",
+    files: ["common/FavoriteCommon.kt", "core/FavoriteCore.kt"],
+    install: "ca.kotlin.ca.favorite.core.installCaFavoriteCore",
+  },
+  {
+    name: "favorite-fav",
+    files: ["common/FavoriteCommon.kt", "fav/FavoriteFav.kt"],
+    install: "ca.kotlin.ca.favorite.fav.installCaFavoriteFav",
+  },
+];
+
 const EXTRA = [
-  { name: "favorite-core", source: "src/ca/favorite/core", install: "ca.kotlin.ca.favorite.core.installCaFavoriteCore" },
-  { name: "favorite-fav", source: "src/ca/favorite/fav", install: "ca.kotlin.ca.favorite.fav.installCaFavoriteFav" },
   { name: "agreement", source: "src/ca/base/CAAgreement.kt", install: "installCaAgreement" },
   { name: "idlist", source: "src/ca/CAIdList.kt", install: "installCaIdList" },
 ];
@@ -235,6 +247,18 @@ function stageBatchChunk(chunk) {
     const from = path.join(BATCH_SRC, file);
     if (!fs.existsSync(from)) throw new Error(`batch chunk ${chunk.name} 缺少源文件：${from}`);
     fs.copyFileSync(from, path.join(staging, file));
+  }
+  return staging;
+}
+
+function stageFavoriteChunk(chunk) {
+  const staging = path.join(REPO_ROOT, "build/lazy-umd/favorite-src", chunk.name);
+  fs.rmSync(staging, { recursive: true, force: true });
+  fs.mkdirSync(staging, { recursive: true });
+  for (const rel of chunk.files) {
+    const from = path.join(FAVORITE_SRC, rel);
+    if (!fs.existsSync(from)) throw new Error(`favorite chunk ${chunk.name} 缺少源文件：${from}`);
+    fs.copyFileSync(from, path.join(staging, path.basename(rel)));
   }
   return staging;
 }
@@ -376,6 +400,13 @@ function main() {
         if (opts.jar) eargs.push("--jar");
         if (opts.clean) eargs.push("--clean");
         runNode(eargs, chunk.name);
+      }
+      for (const chunk of FAVORITE) {
+        const staging = stageFavoriteChunk(chunk);
+        const fargs = [LAZY_BUILDER, "--source", staging, "--install", chunk.install, "--name", chunk.name, "--out", "split"];
+        if (opts.jar) fargs.push("--jar");
+        if (opts.clean) fargs.push("--clean");
+        runNode(fargs, chunk.name);
       }
     }
   }

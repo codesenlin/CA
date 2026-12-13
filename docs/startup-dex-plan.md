@@ -1,6 +1,8 @@
 # 冷启动：内置 dex + JS 回退方案
 
-> 状态：设计稿，待 PoC
+> 状态：**P0-2 真机 PoC 未通过（2026-12-12）**——Rhino 1.9.2 的编译模式字节码在
+> Android 上缺 `jdk.dynalink`，jar→dex 不能作为 startup core 的载体。结论与证据见
+> 本文 §十四（见文末）。在 P0 重新论证前，不要按本方案改主构建。
 > 目标：默认冷启动不走 Rhino 解析，热更新仍保留 JS 通道
 > 前提：主引擎仍是 Rhino；QuickJS 侧载不变
 
@@ -159,6 +161,10 @@ bundled.revision >= hotfix.revision
 ```
 
 ## 七、dex 加载
+
+> 2026-12-12 真机实测修正：Rhino 1.9.2 的生成类上**没有**静态 `exec`，入口是
+> `_descriptors` + `JSScript.exec`；且 D8 必须 `--min-api 26`。更关键的是编译模式
+> 产物在 Android 上会因缺 `jdk.dynalink` 失败，详见 §十四。
 
 ```text
 API 26+   InMemoryDexClassLoader
@@ -337,3 +343,192 @@ JS → jar 的最小链路：通过
 CA 整包 → jar：被 64K 阻塞
 需要 chunk 化后才能继续
 ```
+
+## 十四、P0-2 真机 PoC（2026-12-12）
+
+> 结论：**Android 侧 P0 未通过。** 前四步（jar → D8 dex → InMemoryDexClassLoader →
+> Class.forName/描述符初始化）在真机上全部打通，但 Rhino 1.9.2 生成类的 `exec`
+> 死在 `NoClassDefFoundError: jdk.dynalink.DynamicLinkerFactory`。这个依赖不是
+> 本仓能补的：Rhino 1.9.2 的编译模式（`optimizationLevel >= 0`）用 invoke-custom +
+> dynalink 实现属性/变量访问，而 Android 没有 `jdk.dynalink` 模块。
+> 在 Rhino 1.9.2 + Android 的组合下，dex 不能作为 startup core 的载体。
+
+### 14.1 本次落地
+
+- CA 新增 `buildDex` 任务（`cabuildtools/tasks/build/buildDex.mjs`）：
+  `split/<chunk>/<chunk>.jar` → `d8 --min-api 26` → `build/outputs/dex/<chunk>.dex`
+  + `dex.manifest.json`（mainClass、大小、sha256、class 数、入口契约说明）。
+  支持单块/全部；jar 缺失时自动先跑 `scripts/build-lazy-all.mjs`。
+- cadroid 加了一次性 debug 探针（debug Activity + `assets/dex/agreement.dex`）：
+  在**既有脚本线程（Script_Loader）和既有 Rhino scope** 里加载 dex 并反射执行，
+  同时用 JS lazy 路径做对照。证据收集后探针与覆盖层已全部清理，cadroid 工作区无残留。
+- 设备：PERM10 / Android 14（API 34）；D8：build-tools 37.0.0。
+
+### 14.2 产物
+
+| chunk | jar | classes | dex（min-api 26） | dex 版本 | 说明 |
+|---|---:|---:|---:|---|---|
+| agreement | 171,169 B | 213 | 241,260 B（1.41×） | 038 | sha256 `af3007786c8e87567195af6e7e6b1b68a332172c2c846d0dddbd8b9c318c460f` |
+| agreement（min-api 21 对照） | 171,169 B | 214 | 182,628 B | 035 | 169 处 `Instruction is unrepresentable in DEX V35: invoke-dynamic`，运行必抛 |
+
+- 主类：`ca.generated.AgreementMain`（脚本函数/调用点），
+  `ca.generated.AgreementMainMain`（`main` + 静态初始化 211 个 `JSDescriptor`）。
+- min-api 21 的 class 数多 1 个：D8 为无法表示的 invoke-dynamic 生成了
+  `AgreementMain$0` 辅助类，把调用点替换成 `throw new RuntimeException(...)`。
+- 全量 24 块都登记在同一 manifest 顺序里，本次只对 agreement 做了真机 PoC；
+  构建耗时（本机 D8 单块约 30 s）与 APK 体积增量需要全量之后才能定。
+
+### 14.3 入口契约修正（原文档写法不成立）
+
+本文 §三/§七 写的是：
+
+```text
+Class.forName(mainClass).getMethod("exec", Context, Scriptable)
+```
+
+Rhino 1.9.2 的 ClassCompiler 产物**没有静态 `exec`**。实测契约：
+
+```text
+Class.forName("<mainClass>", true, dexLoader)          // 脚本函数类
+Class.forName("<mainClass>Main", true, dexLoader)      // 触发 <clinit>，构建 _descriptors
+<mainClass>._descriptors[0]                            // JSDescriptor<JSScript>
+new JSScript(descriptor, null)
+exec(Context, Scriptable)                              // Script 接口的 default 方法
+```
+
+> `mainClass` 仍由 ClassCompiler 决定，不能手填；`<mainClass>Main` 是它的固定后缀，
+> 由 `buildDex` 写进 `dex.manifest.json`。
+
+### 14.4 真机证据
+
+完整日志：`build/logs/dex-poc-device-20261212-221859.log`（摘录在
+`build/logs/dex-poc-device-summary.log`）。
+
+```text
+I DexProbe: probe start: sdk=34 release=14 pkg=com.xero.ca.debug
+I DexProbe: script thread=Script_Loader cx=org.mozilla.javascript.Context scope=org.mozilla.javascript.NativeObject
+I DexProbe: jdk.dynalink present=false
+I DexProbe: CA.showAgreement before dex: function
+I DexProbe: delete CA.showAgreement -> true, now=NOT_FOUND
+I DexProbe: dex asset: dex/agreement.dex bytes=241260 sha256=af3007…460f
+I DexProbe: loader=dalvik.system.InMemoryDexClassLoader parent=dalvik.system.PathClassLoader
+I DexProbe: Class.forName OK in 340ms: class ca.generated.AgreementMain / class ca.generated.AgreementMainMain
+            loader(main)=dalvik.system.InMemoryDexClassLoader
+I DexProbe: descriptors=211 source=agreement.js isScript=true isTopLevel=true paramCount=0
+E DexProbe: dex exec FAILED
+E DexProbe: java.lang.NoClassDefFoundError: Failed resolution of: Ljdk/dynalink/DynamicLinkerFactory;
+E DexProbe:   at org.mozilla.javascript.optimizer.Bootstrapper.<clinit>(Bootstrapper.java:49)
+E DexProbe:   at ca.generated.AgreementMain._c_anonymous_1(agreement.js:2)
+E DexProbe:   … at org.mozilla.javascript.JSScript.exec(JSScript.java:42)
+I DexProbe: CA.showAgreement after dex: NOT_FOUND changed=true
+I DexProbe: js path OK: bytes=38145 compile=170ms exec=17ms total=187ms
+I DexProbe: CA.showAgreement after js: function
+I DexProbe: DEXPROBE_BLOCKED dexLoaded=true dexExecuted=false jsPath=true jsMs=187
+```
+
+逐条解读：
+
+```text
+dex 读取/校验        通过（size/sha256 与 CA 产物一致）
+InMemoryDexClassLoader 通过（API 34，parent=PathClassLoader）
+Class.forName        通过；loader(main) 是 InMemoryDexClassLoader，类确实来自 dex
+描述符静态初始化     通过（211 个 JSDescriptor，source=agreement.js）——dex 字节码已在真机执行
+JSScript.exec        失败：invoke-custom 的 bootstrap 进 Bootstrapper，Bootstrapper.<clinit>
+                     无条件 new jdk.dynalink.DynamicLinkerFactory；Android 无此模块
+JS 对照路径          通过：38,145 B，compile 170 ms + exec 17 ms
+scope 完整性         通过：删掉的 CA.showAgreement 由 JS 路径恢复为 function
+```
+
+失败隔离：探针先 `delete CA.showAgreement` → 执行 dex → 仍是 `NOT_FOUND`（dex 侧没有
+安装任何成员）→ 再走 JS 路径 → 恢复 `function`。所以失败点确实是 Rhino 编译产物本身，
+不是 scope、不是反射、也不是 dex 加载。
+
+补充证据：
+
+```text
+设备 bootclasspath          /apex/com.android.art/javalib/*.jar 里没有 jdk/dynalink
+dalvikvm 独立探针           Class.forName("jdk.dynalink.DynamicLinker") → ClassNotFoundException
+cadroid 既有配置            app/proguard-rules.pro: -dontwarn jdk.dynalink.**
+                            注释原文：“这些类 Android 上不存在，但只在编译模式里用到；
+                            本项目用 -1 纯解释执行，永远不走那条路径”
+桌面反证                    JDK 25 上 --limit-modules 去掉 dynalink，同一份 class 亦死在
+                            NoClassDefFoundError: jdk/dynalink/Namespace
+```
+
+### 14.5 其它发现
+
+1. **`--min-api` 必须 ≥ 26。** D8 不能 desugar 任意 invoke-custom；`--min-api 21` 会把
+   169 处调用点替换成 `Instruction is unrepresentable in DEX V35: invoke-dynamic` 的
+   运行时 throw，dex 版本 035、体积反而更小（182,628 B），但不能执行。
+   `buildDex` 因此默认 26，低于 26 显式警告。
+2. **CA minSdk = 21**，所以即使将来 Android 侧可执行，dex 路径也只能覆盖 API 26+；
+   21–25 必须走 JS/解释器回退，双产物 resolver 要按 API 分流。
+3. **体积**：agreement dex 是 jar 的 1.41×、JS 的 6.3×（38,145 B）；全量 dex 进 APK 前
+   需要先按 chunk 实测总体积。
+4. Rhino 1.9.2 的 `Bootstrapper` 是**类初始化**级别的硬依赖（`<clinit>` 直接构造
+   `DynamicLinkerFactory`），不是某个调用路径能 try/catch 绕过的；动态链接失败在
+   `exec` 第一次触发属性访问时就发生。
+5. 本仓 `ScriptManager.enterContext()` 固定 `optimizationLevel = -1`，与
+   `proguard-rules.pro` 的放行注释互相印证：项目一直只跑解释模式。
+
+### 14.6 startup core 下一步边界
+
+**不要**继续按“Rhino ClassCompiler → jar → dex”推进 startup core：P0 在 Android 侧未过。
+
+可选的下一步（按代价从低到高）：
+
+```text
+B1  预编译解释器镜像（iCode / script.obj）
+    不经过 dex，不依赖 dynalink；CA 已有 ScriptFileStream 的读写缓存，
+    缺的是构建期生成 + 打进 assets + 启动期按 hash 读取。
+    收益：省掉 parse/编译（当前冷启动 Script Compiled ≈ 5.8 s 的一环）；
+    代价：解释执行成本不变，dex 的“机器码”优势没有。
+
+B2  让 Rhino 编译模式在 Android 可用
+    需要上游提供 non-invoke-custom codegen，或自带/移植 dynalink（含 R8 keep、
+    APK 体积、动态代码加载政策、Android 版本兼容）。这是上游/跨版本级改动，
+    不是 CA/cadroid 局部能解决的；在它落地前，dex 方案停在设计稿。
+
+B3  换启动核心引擎
+    QuickJS/自研 bytecode 承担 startup core，Rhino 只做兼容/热更新层。
+    与现有 "QuickJS 只做纯计算侧载" 的边界不同，属于架构级调整。
+
+可复用件：buildDex 任务与 dex.manifest 已经可用；等 B2 有结论后可直接复用，
+不必重写构建侧。API 21–25 回退、dex 体积、构建耗时是后续任何方案都要保留的检查项。
+```
+
+### 14.7 复现
+
+```bash
+# 1) 构建单块 dex（默认 --min-api 26）
+cd /home/forest/StudioProjects/CA
+node ./cabuildtools/main.mjs buildDex agreement
+# -> build/outputs/dex/agreement.dex + dex.manifest.json
+
+# 2) 对照：min-api 21 会生成运行时 throw 的 dex
+node ./cabuildtools/main.mjs buildDex agreement --min-api 21 --out build/outputs/dex-api21
+~/Android/Sdk/build-tools/37.0.0/dexdump -d build/outputs/dex-api21/agreement.dex \
+  | grep -c 'Instruction is unrepresentable in DEX V35: invoke-dynamic'   # 169
+
+# 3) 真机探针（本次为一次性 debug 覆盖层，已清理；复现时需重新加）
+#    - cadroid app/src/debug/assets/dex/agreement.dex ← 上面的产物
+#    - app/src/debug/AndroidManifest.xml 注册 DexProbeActivity(exported)
+#    - Activity：等 ScriptManager.getHandler()/getContext()/getScope() 就绪，
+#      handler.post 到 Script_Loader 线程，用既有 Context/Scriptable：
+#        InMemoryDexClassLoader(ByteBuffer.allocateDirect(..), classLoader)
+#        → Class.forName(mainClass, true, loader)
+#        → Class.forName(mainClass + "Main", true, loader)
+#        → mainClass._descriptors[0] → new JSScript(descriptor, null)
+#        → getMethod("exec", Context.class, Scriptable.class).invoke(script, cx, scope)
+#    - 启动 MainActivity → 等 24 块 lazy loaded → am start DexProbeActivity
+#    - adb logcat -s DexProbe 收集 DEXPROBE_* 行
+
+# 4) 设备环境自检（可独立跑）
+#    adb shell 'for j in /apex/com.android.art/javalib/*.jar; do
+#      unzip -l "$j" 2>/dev/null | grep -q "jdk/dynalink" && echo FOUND "$j"; done'
+```
+
+相关：
+
+- [startup-performance.md](startup-performance.md)
+- [lazy-build-pipeline.md](lazy-build-pipeline.md)（jar 产物与 64 KiB 约束）
