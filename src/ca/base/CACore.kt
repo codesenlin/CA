@@ -31,10 +31,10 @@ import ca.kotlin.core.*
 // ---------------- JS 语义 helper ----------------
 
 private val caTruthyJs: dynamic = js("function (v) { return !!v; }")
-private fun caTruthy(v: dynamic): Boolean = caTruthyJs(v)
+internal fun caTruthy(v: dynamic): Boolean = caTruthyJs(v)
 
 private val caLengthJs: dynamic = js("function (v) { return v.length | 0; }")
-private fun caLength(v: dynamic): Int = caLengthJs(v)
+internal fun caLength(v: dynamic): Int = caLengthJs(v)
 
 private val caStrJs: dynamic = js("function (v) { return String(v); }")
 private fun caStr(v: dynamic): dynamic = caStrJs(v)
@@ -46,16 +46,16 @@ private val caSubJs: dynamic = js("function (a, b) { return a - b; }")
 private fun caSub(a: dynamic, b: dynamic): dynamic = caSubJs(a, b)
 
 private val caOrJs: dynamic = js("function (a, b) { return a || b; }")
-private fun caOr(a: dynamic, b: dynamic): dynamic = caOrJs(a, b)
+internal fun caOr(a: dynamic, b: dynamic): dynamic = caOrJs(a, b)
 
 private val caLooseEqJs: dynamic = js("function (a, b) { return a == b; }")
-private fun caLooseEq(a: dynamic, b: dynamic): Boolean = caLooseEqJs(a, b)
+internal fun caLooseEq(a: dynamic, b: dynamic): Boolean = caLooseEqJs(a, b)
 
 private val caLooseNeJs: dynamic = js("function (a, b) { return a != b; }")
 private fun caLooseNe(a: dynamic, b: dynamic): Boolean = caLooseNeJs(a, b)
 
 private val caStrictEqJs: dynamic = js("function (a, b) { return a === b; }")
-private fun caStrictEq(a: dynamic, b: dynamic): Boolean = caStrictEqJs(a, b)
+internal fun caStrictEq(a: dynamic, b: dynamic): Boolean = caStrictEqJs(a, b)
 
 private val caLtJs: dynamic = js("function (a, b) { return a < b; }")
 private fun caLt(a: dynamic, b: dynamic): Boolean = caLtJs(a, b)
@@ -74,13 +74,13 @@ private val caLooseUndefinedJs: dynamic = js("function (v) { return v == undefin
 private fun caLooseUndefined(v: dynamic): Boolean = caLooseUndefinedJs(v)
 
 private val caIsNaNJs: dynamic = js("function (v) { return isNaN(v); }")
-private fun caIsNaN(v: dynamic): Boolean = caIsNaNJs(v)
+internal fun caIsNaN(v: dynamic): Boolean = caIsNaNJs(v)
 
 private val caIsArrayJs: dynamic = js("function (v) { return Array.isArray(v); }")
 private fun caIsArray(v: dynamic): Boolean = caIsArrayJs(v)
 
 private val caInstanceOfJs: dynamic = js("function (v, c) { return v instanceof c; }")
-private fun caInstanceOf(v: dynamic, c: dynamic): Boolean = caInstanceOfJs(v, c)
+internal fun caInstanceOf(v: dynamic, c: dynamic): Boolean = caInstanceOfJs(v, c)
 
 private val caObjectKeysJs: dynamic = js("function (o) { return Object.keys(o); }")
 private fun caObjectKeys(o: dynamic): dynamic = caObjectKeysJs(o)

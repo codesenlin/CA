@@ -62,12 +62,12 @@ private val nuDefineErrorMessagesJs: dynamic = js(
     }"""
 )
 
-private fun nuTruthy(v: dynamic): Boolean = nuTruthyJs(v)
-private fun nuLength(v: dynamic): Int = nuLengthJs(v)
+internal fun nuTruthy(v: dynamic): Boolean = nuTruthyJs(v)
+internal fun nuLength(v: dynamic): Int = nuLengthJs(v)
 private fun nuIsObject(v: dynamic): Boolean = nuIsObjectJs(v)
 private fun nuIsInet4(v: dynamic): Boolean = nuIsInet4Js(v)
 private fun nuIsUndefLoose(v: dynamic): Boolean = nuIsUndefLooseJs(v)
-private fun nuLooseEq(a: dynamic, b: dynamic): Boolean = nuLooseEqJs(a, b)
+internal fun nuLooseEq(a: dynamic, b: dynamic): Boolean = nuLooseEqJs(a, b)
 private fun nuHasParam(v: dynamic): Boolean = nuHasParamJs(v)
 
 // ---------------- Java 互操作 helper ----------------

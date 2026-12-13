@@ -2,6 +2,10 @@
 
 package ca.kotlin.ui
 
+import ca.kotlin.network.nuTruthy
+import ca.kotlin.network.nuLength
+import ca.kotlin.network.nuLooseEq
+
 import ca.kotlin.core.*
 
 
@@ -15,21 +19,15 @@ import ca.kotlin.core.*
 private val networkUiApi: dynamic = js("({})")
 
 // ---------------- JS 语义 helper ----------------
-private val nuTruthyJs: dynamic = js("function (v) { return !!v; }")
 private val nuStringJs: dynamic = js("function (v) { return String(v); }")
-private val nuLengthJs: dynamic = js("function (v) { return v.length | 0; }")
 private val nuTypeofJs: dynamic = js("function (v) { return typeof v; }")
-private val nuLooseEqJs: dynamic = js("function (a, b) { return a == b; }")
 private val nuStrictNeJs: dynamic = js("function (a, b) { return a !== b; }")
 private val nuNotUndefinedJs: dynamic = js("function (v) { return v !== undefined; }")
 private val nuBitOrJs: dynamic = js("function (a, b) { return a | b; }")
 private val nuDpJs: dynamic = js("function (n) { return n * G.dp; }")
 
-private fun nuTruthy(v: dynamic): Boolean = nuTruthyJs(v)
 private fun nuString(v: dynamic): dynamic = nuStringJs(v)
-private fun nuLength(v: dynamic): Int = nuLengthJs(v)
 private fun nuTypeof(v: dynamic): dynamic = nuTypeofJs(v)
-private fun nuLooseEq(a: dynamic, b: dynamic): Boolean = nuLooseEqJs(a, b)
 private fun nuNotUndefined(v: dynamic): Boolean = nuNotUndefinedJs(v)
 private fun nuDp(n: Int): dynamic = nuDpJs(n)
 

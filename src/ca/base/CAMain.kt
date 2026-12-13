@@ -23,32 +23,14 @@ import ca.kotlin.core.*
  * 对 this 的引用改为显式 api；跨组字段/方法统一走 api.xxx 动态调用。
  * 原实现已有的 bug（self.nula 未定义等）按原样保留并加注释。
  */
-private val caTruthyJs: dynamic = js("function (v) { return !!v; }")
-private fun caTruthy(v: dynamic): Boolean = caTruthyJs(v)
-
-private val caLengthJs: dynamic = js("function (v) { return v.length | 0; }")
-private fun caLength(v: dynamic): Int = caLengthJs(v)
-
 private val caStringJs: dynamic = js("function (v) { return String(v); }")
 private fun caString(v: dynamic): dynamic = caStringJs(v)
-
-private val caLooseEqJs: dynamic = js("function (a, b) { return a == b; }")
-private fun caLooseEq(a: dynamic, b: dynamic): Boolean = caLooseEqJs(a, b)
-
-private val caStrictEqJs: dynamic = js("function (a, b) { return a === b; }")
-private fun caStrictEq(a: dynamic, b: dynamic): Boolean = caStrictEqJs(a, b)
-
-private val caInstanceOfJs: dynamic = js("function (v, c) { return v instanceof c; }")
-private fun caInstanceOf(v: dynamic, c: dynamic): Boolean = caInstanceOfJs(v, c)
 
 private val caParseIntJs: dynamic = js("function (v) { return parseInt(v); }")
 private fun caParseInt(v: dynamic): dynamic = caParseIntJs(v)
 
 private val caParseFloatJs: dynamic = js("function (v) { return parseFloat(v); }")
 private fun caParseFloat(v: dynamic): dynamic = caParseFloatJs(v)
-
-private val caIsNaNRawJs: dynamic = js("function (v) { return isNaN(v); }")
-private fun caIsNaN(v: dynamic): Boolean = caIsNaNRawJs(v)
 
 private val caDpJs: dynamic = js("function (n) { return n * G.dp; }")
 private fun caDp(n: Int): dynamic = caDpJs(n)
@@ -61,9 +43,6 @@ private fun caAbs(v: dynamic): dynamic = caAbsJs(v)
 
 private val caNegJs: dynamic = js("function (v) { return -v; }")
 private fun caNeg(v: dynamic): dynamic = caNegJs(v)
-
-private val caOrJs: dynamic = js("function (a, b) { return a || b; }")
-private fun caOr(a: dynamic, b: dynamic): dynamic = caOrJs(a, b)
 
 private val caBitOrJs: dynamic = js("function (a, b) { return a | b; }")
 private fun caBitOr(a: dynamic, b: dynamic): dynamic = caBitOrJs(a, b)
