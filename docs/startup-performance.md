@@ -210,11 +210,11 @@ CA core → Kotlin/JVM → classes.dex
 
 ## 方案
 
-- [startup-split-plan.md](startup-split-plan.md)：core/lazy 拆包
-- [startup-dex-plan.md](startup-dex-plan.md)：内置 dex + JS 回退 + 热更新
+- [startup-split-plan.md](archive/startup-split-plan.md)：core/lazy 拆包
+- [startup-dex-plan.md](archive/startup-dex-plan.md)：内置 dex + JS 回退 + 热更新
 
 ## 相关文档
 
-- [kotlin-readme.md](kotlin-readme.md)：Kotlin/JS 工程结构
-- [kotlin-migration.md](kotlin-migration.md)：CA.js → Kotlin/JS 迁移记录
+- [kotlin-readme.md](archive/kotlin-readme.md)：Kotlin/JS 工程结构
+- [kotlin-migration.md](archive/kotlin-migration.md)：CA.js → Kotlin/JS 迁移记录
 - [cadroid native-api](https://github.com/codesenlin/cadroid/blob/dev/docs/native-api.md)：cadroid 原生接口

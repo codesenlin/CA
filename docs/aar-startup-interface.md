@@ -14,8 +14,7 @@
 
 ## 1. 接口契约
 
-AAR 源码在 `src/androidMain/java/com/xero/ca/aar/`，由 `buildAar` 用
-由 `./gradlew -p aar assembleRelease`（AGP）编译进 `classes.jar`。
+AAR 源码在 `src/androidMain/java/com/xero/ca/aar/`，由 `./gradlew -p aar assembleRelease`（AGP）编译进 `classes.jar`。
 
 ```java
 package com.xero.ca.aar;
@@ -257,5 +256,5 @@ node ./tools/main.mjs buildJs --single
    cadroid 负责；接口不依赖 Rhino 类型，也不接管这些。
 6. **64 KiB 是构建侧目标**：core 与共享 stdlib 本身远大于 64 KiB，未来 dex 化只针对
    逐块 lazy；单文件 bundle 允许超过（非启动路径）。
-7. **AAR 里的 `libs/*.jar`**：仍是 dex 路径的输入，不自动注册 Java API；接口类只在
+7. **AAR 里的 `libs/*.jar`**：默认不打包；`--with-dex` 时才是 dex 路径输入，不自动注册 Java API；接口类只在
    `classes.jar` 里。

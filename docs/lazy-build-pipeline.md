@@ -165,7 +165,7 @@ Kotlin/JS 给模块导出编号（`$_.$_$` 的 `a/b/c…`）是按**本程序 DC
 
 ### 5. 体积、自检、jar
 
-- 输出 JS 体积；`> 64 KiB` 打印警告（docs/shared-runtime-plan.md 的 jar/dex 工程上限）。
+- 输出 JS 体积；`> 64 KiB` 打印警告（archive/shared-runtime-plan.md 的 jar/dex 工程上限）。
 - 整批 24 块的大小由 `tools/tasks/build/checkLazySize.mjs` 统一检查：
   `buildAar` / `buildJs`（multi/single）结束时会打印逐块大小、最大块、超限与缺失；
   独立运行 `node ./tools/tasks/build/checkLazySize.mjs` 在超限时返回码 1，
@@ -195,7 +195,7 @@ node ./tools/main.mjs buildDex             # 全部 jar-backed chunk（24 块里
 - 入口不是静态 `exec`：`<mainClass>Main` 的静态初始化会构建 `<mainClass>._descriptors`，
   再 `new JSScript(descriptors[0], null)` 后调 `exec(Context, Scriptable)`。
 - 2026-12-12 真机 PoC 结论：**Rhino 1.9.2 编译模式在 Android 上缺 `jdk.dynalink`，
-  exec 失败**；详见 [startup-dex-plan.md](startup-dex-plan.md) §十四。
+  exec 失败**；详见 [startup-dex-plan.md](archive/startup-dex-plan.md) §十四。
   `buildDex` 仅作为构建侧产物保留。
 
 ## 已验证（2026-12-08）
@@ -258,7 +258,7 @@ node scripts/build-lazy-umd.mjs --source /tmp/lazy-umd-smoke/src \
 
 ## 和现有文档的关系
 
-- `docs/shared-runtime-plan.md` 里记录的「idlist lazy 59.1 KB / 306 class」现在可以用
+- `archive/shared-runtime-plan.md` 里记录的「idlist lazy 59.1 KB / 306 class」现在可以用
   一条命令复现；该文档没有提到共享 stdlib 的导出表编号差异，本流水线补上了重映射。
 - 真机加载链路不变：core 先加载 `script-stdlib.js` → chunk 进
   `script.manifest.json` 的 `lazy` 数组 → `onModulesReady()` 里逐个执行。
