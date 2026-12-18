@@ -37,4 +37,4 @@ desktop.ini
 /aar/src/main/assets/
 /aar/libs/
 /aar/.gradle/
-/aar/.gradle/
+/local.properties
