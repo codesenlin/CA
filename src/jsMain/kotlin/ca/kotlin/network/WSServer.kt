@@ -68,8 +68,7 @@ private fun wssToInt(v: dynamic): Int = wssToIntJs(v)
 private fun wssIntegrationAvailable(): Boolean {
     return try {
         wssTruthy(js("ScriptInterface").isPewsAvailable()) &&
-                !wssLooseEq(js("CA").settings.enablePewsSupport, false) &&
-                wssTruthy(js("BuildConfig").myagentEnabled)
+                !wssLooseEq(js("CA").settings.enablePewsSupport, false)
     } catch (e: dynamic) {
         false
     }
@@ -158,7 +157,7 @@ private fun wssBuild(port: dynamic) {
 
 private fun wssStart(silent: dynamic) {
     if (!wssIntegrationAvailable()) {
-        js("Common").toast("WebSocket服务器需要 PEWS-API 支持")
+        js("Common").toast("WebSocket服务器需要 PEWS 支持")
         return
     }
     if (!wssTruthy(wssApi.port)) wssApi.port = wssApi.startPort

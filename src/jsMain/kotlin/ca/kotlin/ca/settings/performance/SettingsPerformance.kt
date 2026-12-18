@@ -140,7 +140,7 @@ private fun casBuildIntegrationDetail(api: dynamic): dynamic {
     }
     casIntegrationSection(page, "扩展支持")
     casIntegrationText(page, "CHelper 解析内核") { chelperText }
-    casIntegrationText(page, "PEWS-API") {
+    casIntegrationText(page, "PEWSServer") {
         if (casExtensionSupported("isPewsAvailable")) "已装配" else "未装配"
     }
     casIntegrationText(page, "安全粘贴控件") {
@@ -255,10 +255,10 @@ private fun casBuildPerformance(api: dynamic, self: dynamic): dynamic {
 
     val pewsIntegrated = casExtensionSupported("isPewsAvailable")
     page.push(casSupportItem(
-        api, "enablePewsSupport", "启用 PEWS-API 支持",
+        api, "enablePewsSupport", "启用 PEWS 支持",
         pewsIntegrated,
         "状态：可用\n关闭后 WebSocket 服务器不可用",
-        "状态：不可用\n需要 pews-api.jar 及其依赖"
+        "状态：不可用\n需要 PEWSServer.jar 及其依赖"
     ) { enabled: Boolean ->
         if (!enabled) {
             try {

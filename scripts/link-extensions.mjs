@@ -83,7 +83,7 @@ function main() {
 			console.warn("[extensions] 目标不存在：" + key + " -> " + entry.path);
 			continue;
 		}
-		// 链接名就是扩展文件夹名，例如 CAAccel / PEWS-API。
+		// 链接名就是扩展文件夹名，例如 CAAccel / CHelper。
 		const folderName = path.basename(target);
 		const linkPath = path.join(LINKS_ROOT, folderName);
 		wanted.add(folderName);

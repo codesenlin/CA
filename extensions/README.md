@@ -26,12 +26,10 @@ CA 的可选扩展统一放在 `extensions/` 下，由 [extensions.json](extensi
 | --- | --- | --- |
 | `caaccel` | `extensions/CAAccel` | Kotlin/JVM 加速库 |
 | `chelper` | `extensions/CHelper` | CHelper-Core 解析内核与文档 |
-| `myagent` | `extensions/MyAgent` | MyAgent WebSocket 服务端 |
-| `pews-api` | `extensions/PEWS-API` | PEWS-API WebSocket 协议库（jar） |
 
 `status: null` 时调用方应回退到内置实现；`status: false` 时目录可以保留，但构建和运行都不应使用。
 
-PEWS-API 是普通 jar，使用方需要按 [MANUAL-DEPS.md](PEWS-API/MANUAL-DEPS.md) 手动补充 `gson` 和 `Java-WebSocket`。
+PEWS 协议层已改由 CA/PEWSServer 提供；旧 `MyAgent` / `PEWS-API` 扩展已移除。
 
 ## npm install 链接
 
@@ -41,8 +39,6 @@ PEWS-API 是普通 jar，使用方需要按 [MANUAL-DEPS.md](PEWS-API/MANUAL-DEP
 ```text
 build/CAAccel   -> ../extensions/CAAccel
 build/CHelper   -> ../extensions/CHelper
-build/MyAgent   -> ../extensions/MyAgent
-build/PEWS-API  -> ../extensions/PEWS-API
 ```
 
 已有的同名符号链接会被替换；非空的真实构建目录不会被删除，只打印警告。
@@ -62,12 +58,11 @@ npm run extensions:link
 ```text
 build/extensions/
   ├─ CAAccel/caaccel.jar
-  ├─ CHelper/
-  │   ├─ arm64-v8a/libCHelperAndroid.so
-  │   ├─ armeabi-v7a/libCHelperAndroid.so
-  │   ├─ x86/libCHelperAndroid.so
-  │   └─ x86_64/libCHelperAndroid.so
-  └─ PEWS-API/pews-api.jar
+  └─ CHelper/
+      ├─ arm64-v8a/libCHelperAndroid.so
+      ├─ armeabi-v7a/libCHelperAndroid.so
+      ├─ x86/libCHelperAndroid.so
+      └─ x86_64/libCHelperAndroid.so
 ```
 
 这些都和 `build/` 一样不入库，重新构建即可再生。

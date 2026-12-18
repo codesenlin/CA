@@ -42,7 +42,7 @@ App 工程参见 [命令助手Android版](https://gitee.com/projectxero/cadroid)
 - `config/` — 构建配置（版本号、渠道、发布方式等，见下一节）
 - `caclib/` — 作者的 clib 源码（git subtree，**保持原样不要手改**）：在线拓展包源的工程，
   由 `clibspawn` 打包发布，**不参与 App 构建**
-- `extensions/` — 可选扩展：`CAAccel` 加速库、`CHelper` 解析内核、`MyAgent` 服务端、`PEWS-API` 协议库（见 `extensions/README.md`）
+- `extensions/` — 可选扩展：`CAAccel` 加速库、`CHelper` 解析内核、`PEWSServer` 协议服务端（见 `extensions/README.md`）
 - `docs/` — 开发文档：索引见 [`docs/README.md`](docs/README.md)，包含分支约定、构建配置、
   数据外置与加速方案、`data/` 各文件说明、风味构建、去重/LOADER 清理记录、
   跨语言迁移候选、Kotlin/JS 迁移路线、QuickJS 计划等
@@ -439,8 +439,7 @@ npm run unpack -- build/libwork/pack/foo.lib -o build/libwork/unpack
 
 本项目在开发过程中使用或参考了以下开源项目，感谢作者与贡献者：
 
-- [MyAgent](https://github.com/mcpews/MyAgent) — WebSocket Agent 服务端实现，以 git subtree 方式集成
-- [PEWS-API](https://github.com/jocopa3/PEWS-API) — Minecraft WebSocket 协议 SDK，WSServer 协议层参考上游实现
+- [PEWSServer](https://github.com/codesenlin/PEWSServer) — Minecraft WebSocket 协议服务端（ProjectXero 原版 fork）
 - [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) — cadroid 侧的 WebSocket 传输层
 - [Rhino](https://github.com/mozilla/rhino) — Android 脚本引擎
 - [quickjs-kt](https://github.com/dokar3/quickjs-kt) — Android QuickJS 绑定，侧载加速 worker（Apache-2.0）

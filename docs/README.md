@@ -18,7 +18,6 @@
 | [flavor-build.md](flavor-build.md) | 风味构建、主题与产物命名 |
 | [../config/README.md](../config/README.md) | `config/` 字段与用法 |
 | [../extensions/README.md](../extensions/README.md) | 扩展目录、清单状态与产物路径 |
-| [../extensions/PEWS-API/MANUAL-DEPS.md](../extensions/PEWS-API/MANUAL-DEPS.md) | PEWS-API 手动依赖 |
 | [../extensions/CHelper/Compose/README.md](../extensions/CHelper/Compose/README.md) | CHelper Android AAR 独立构建 |
 
 ## 运行与模块

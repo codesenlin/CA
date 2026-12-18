@@ -6,13 +6,5 @@
 	"chelper": {
 		"path": "extensions/CHelper",
 		"status": true
-	},
-	"myagent": {
-		"path": "extensions/MyAgent",
-		"status": false
-	},
-	"pews-api": {
-		"path": "extensions/PEWS-API",
-		"status": true
 	}
 }
