@@ -1,5 +1,3 @@
-@file:Suppress("LocalVariableName")
-
 package ca.kotlin.ui
 
 import ca.kotlin.core.*

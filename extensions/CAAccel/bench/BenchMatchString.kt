@@ -18,7 +18,6 @@ object BenchMatchString {
     private const val WARMUP = 20
 
     @JvmStatic
-    @Suppress("UNUSED_PARAMETER")
     fun main(args: Array<String>) {
         val list = ArrayList<String>()
         val map = LinkedHashMap<String, String>()
