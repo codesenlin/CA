@@ -24,6 +24,7 @@
 #include <chelper/resources/id/ItemId.h>
 #include <chelper/resources/id/NormalId.h>
 #include <chelper/util/CPackMemory.h>
+#include <chelper/util/LifetimeBound.h>
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>
@@ -98,11 +99,21 @@ namespace CHelper {
             std::pmr::vector<NodeWrapped *> nextNodes{CPackMemoryRouter::getAllocationResource()};
             bool hasNextLF = false;
 
-            explicit NodeWrapped(NodeWithType innerNode);
+            explicit NodeWrapped(NodeWithType innerNode CHELPER_LIFETIME_BOUND);
 
             void pushNextNode(NodeWrapped *node);
 
-            [[nodiscard]] NodeSerializable &getNodeSerializable() const;
+            [[nodiscard]] NodeSerializable &getNodeSerializable() const CHELPER_LIFETIME_BOUND;
+        };
+
+        class NodeSingleSymbol;
+
+        class NodeWildcardArgument : public NodeSerializable {
+        public:
+            using NodeSerializable::NodeSerializable;
+
+            std::optional<std::pmr::u16string> wildcardDescription;
+            std::unique_ptr<NodeSingleSymbol> wildcard;
         };
 
         template<bool isJson>
@@ -126,7 +137,10 @@ namespace CHelper {
         using NodeJsonBoolean = NodeTemplateBoolean<true>;
 
         template<class T, bool isJson>
-        class NodeTemplateNumber : public NodeSerializable {
+        class NodeTemplateNumber
+            : public std::conditional_t<std::is_same_v<T, int32_t> && !isJson, NodeWildcardArgument, NodeSerializable> {
+            using Base = std::conditional_t<std::is_same_v<T, int32_t> && !isJson, NodeWildcardArgument, NodeSerializable>;
+
         public:
             static constexpr NodeTypeId::NodeTypeId nodeTypeId = isJson ? (std::is_same<T, int32_t>() ? NodeTypeId::JSON_INTEGER : NodeTypeId::JSON_FLOAT)
                                                                         : (std::is_same<T, int32_t>() ? NodeTypeId::INTEGER : NodeTypeId::FLOAT);
@@ -138,20 +152,24 @@ namespace CHelper {
                                const std::optional<std::u16string> &description,
                                const std::optional<T> &min,
                                const std::optional<T> &max)
-                : NodeSerializable(id, description, false),
+                : Base(id, description, false),
                   min(min),
                   max(max) {}
 
-            static auto str2number(const std::string &str, char *&end) {
+            static auto str2number(const char *str, char *&end) {
                 if constexpr (std::numeric_limits<T>::is_integer) {
-                    return std::strtoimax(str.c_str(), &end, 10);
+                    return std::strtoimax(str, &end, 10);
                 } else if constexpr (std::is_same<T, float>()) {
-                    return std::strtof(str.c_str(), &end);
+                    return std::strtof(str, &end);
                 } else if constexpr (std::is_same<T, double>()) {
-                    return std::strtod(str.c_str(), &end);
+                    return std::strtod(str, &end);
                 } else if constexpr (std::is_same<T, long double>()) {
-                    return std::strtold(str.c_str(), &end);
+                    return std::strtold(str, &end);
                 }
+            }
+
+            static auto str2number(const std::string &str, char *&end) {
+                return str2number(str.c_str(), end);
             }
         };
 
@@ -180,6 +198,8 @@ namespace CHelper {
             std::pmr::vector<std::pmr::string> childNodeIds{CPackMemoryRouter::getAllocationResource()};
             bool isAttachToEnd = false, isUseFirst = false;
             bool noSuggestion = false;
+            // 资源包生成的重复选项可共用一次首词读取。
+            bool wordAlternatives = false;
             const char16_t *defaultErrorReason = nullptr;
             ASTNodeId::ASTNodeId nodeId = ASTNodeId::NONE;
 
@@ -189,14 +209,14 @@ namespace CHelper {
                    bool isAttachToEnd,
                    bool isUseFirst = false,
                    bool noSuggestion = false,
-                   const char16_t *defaultErrorReason = nullptr,
+                   const char16_t *defaultErrorReason CHELPER_LIFETIME_BOUND = nullptr,
                    ASTNodeId::ASTNodeId nodeId = ASTNodeId::NONE);
 
             NodeOr(std::initializer_list<NodeWithType> childNodes,
                    bool isAttachToEnd,
                    bool isUseFirst = false,
                    bool noSuggestion = false,
-                   const char16_t *defaultErrorReason = nullptr,
+                   const char16_t *defaultErrorReason CHELPER_LIFETIME_BOUND = nullptr,
                    ASTNodeId::ASTNodeId nodeId = ASTNodeId::NONE);
         };
 
@@ -209,9 +229,9 @@ namespace CHelper {
 
             NodeEntry() = default;
 
-            NodeEntry(NodeWithType nodeKey,
-                      NodeWithType nodeSeparator,
-                      NodeWithType nodeValue);
+            NodeEntry(NodeWithType nodeKey CHELPER_LIFETIME_BOUND,
+                      NodeWithType nodeSeparator CHELPER_LIFETIME_BOUND,
+                      NodeWithType nodeValue CHELPER_LIFETIME_BOUND);
         };
 
         struct EqualData {
@@ -225,7 +245,7 @@ namespace CHelper {
             EqualData() = default;
         };
 
-        class NodeNormalId : public NodeSerializable {
+        class NodeNormalId : public NodeWildcardArgument {
         public:
             static constexpr NodeTypeId::NodeTypeId nodeTypeId = NodeTypeId::NORMAL_ID;
             std::optional<std::pmr::string> key;
@@ -307,10 +327,10 @@ namespace CHelper {
 
             NodeList() = default;
 
-            NodeList(const NodeWithType &nodeLeft,
-                     const NodeWithType &nodeElement,
-                     const NodeWithType &nodeSeparator,
-                     const NodeWithType &nodeRight);
+            NodeList(NodeWithType nodeLeft CHELPER_LIFETIME_BOUND,
+                     NodeWithType nodeElement CHELPER_LIFETIME_BOUND,
+                     NodeWithType nodeSeparator CHELPER_LIFETIME_BOUND,
+                     NodeWithType nodeRight CHELPER_LIFETIME_BOUND);
         };
 
         class NodeAny : public NodeBase {
@@ -350,7 +370,7 @@ namespace CHelper {
 
             NodeOptional() = default;
 
-            explicit NodeOptional(NodeWithType optionalNode);
+            explicit NodeOptional(NodeWithType optionalNode CHELPER_LIFETIME_BOUND);
         };
 
         class NodeNamespaceId : public NodeSerializable {
@@ -360,6 +380,7 @@ namespace CHelper {
             std::optional<std::shared_ptr<std::pmr::vector<std::shared_ptr<NamespaceId>>>> contents;
             std::optional<bool> ignoreError;
             std::shared_ptr<std::pmr::vector<std::shared_ptr<NamespaceId>>> customContents;
+            std::shared_ptr<std::pmr::vector<std::shared_ptr<NormalId>>> literalContents;
 
             NodeNamespaceId() = default;
 
@@ -367,6 +388,8 @@ namespace CHelper {
                             const std::optional<std::u16string> &description,
                             const std::optional<std::string> &key,
                             bool ignoreError);
+
+            [[nodiscard]] bool containsId(IdMatchCache &matches, XXH64_hash_t hash) const;
         };
 
         namespace NodeBlockType {
@@ -411,7 +434,7 @@ namespace CHelper {
 
             NodeCommand(const std::optional<std::string> &id,
                         const std::optional<std::u16string> &description,
-                        std::pmr::vector<NodePerCommand> *commands);
+                        std::pmr::vector<NodePerCommand> *commands CHELPER_LIFETIME_BOUND);
 
             NodeCommand() = default;
         };
@@ -558,10 +581,10 @@ namespace CHelper {
                        bool ignoreLater);
         };
 
-        class NodeTargetSelector : public NodeSerializable {
+        class NodeTargetSelector : public NodeWildcardArgument {
         public:
             static constexpr NodeTypeId::NodeTypeId nodeTypeId = NodeTypeId::TARGET_SELECTOR;
-            bool isMustPlayer = false, isMustNPC = false, isOnlyOne = false, isWildcard = false;
+            bool isMustPlayer = false, isMustNPC = false, isOnlyOne = false;
             NodeWithType nodeTargetSelector;
 
             NodeTargetSelector() = default;

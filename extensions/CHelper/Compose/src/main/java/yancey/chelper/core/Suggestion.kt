@@ -30,6 +30,12 @@ class Suggestion {
     @Native
     var description: String? = null
 
-    @Native
-    var isAddSpace: Boolean = false
-}
+      @Native
+      var isAddSpace: Boolean = false
+
+      @Native
+      var previewKind: Int = 0
+
+      @Native
+      var previewValue: String? = null
+  }

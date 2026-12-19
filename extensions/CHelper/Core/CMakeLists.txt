@@ -50,6 +50,7 @@ option(CHELPER_ENABLE_SANITIZERS
        "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(CHELPER_BUILD_FUZZERS "Build Clang libFuzzer targets" OFF)
 option(CHELPER_BUILD_JNI "Build the desktop JVM native bridge" OFF)
+option(CHELPER_BUILD_QT "Build the Qt debugging application" OFF)
 if(CHELPER_BUILD_JNI AND NOT ANDROID AND NOT EMSCRIPTEN)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 endif()
@@ -77,6 +78,11 @@ function(chelper_fetch_thirdparty name)
   cmake_parse_arguments(ARG "EXCLUDE_FROM_ALL;SYSTEM"
                         "GIT_REPOSITORY;GIT_TAG;SOURCE_SUBDIR" "" ${ARGN})
 
+  # Host and cross builds can configure concurrently from the same checkout.
+  file(
+    LOCK "${CHELPER_THIRDPARTY_SOURCE_DIR}/${name}.lock"
+    GUARD FUNCTION
+    TIMEOUT 300)
   set(sourceDir "${CHELPER_THIRDPARTY_SOURCE_DIR}/${name}")
   string(TOUPPER "${name}" nameUpper)
   set(contentOptions GIT_REPOSITORY "${ARG_GIT_REPOSITORY}" GIT_TAG
@@ -251,13 +257,10 @@ if(ANDROID)
   chelper_configure_target(CHelperAndroid)
   target_compile_definitions(CHelperAndroid PRIVATE CHelperAndroid)
   target_link_libraries(CHelperAndroid PRIVATE CHelper::Core android log)
-  # 所有 ABI 统一 16 KB 段对齐；32 位 NDK 默认只给 4 KB，
-  # 会和 quickjs / 广告 SDK 的 16 KB .so 不一致。
-  target_link_options(CHelperAndroid PRIVATE
-                      "-Wl,--exclude-libs,ALL"
-                      "-Wl,-z,max-page-size=16384")
+  target_link_options(CHelperAndroid PRIVATE "-Wl,--exclude-libs,ALL")
   set_target_properties(CHelperAndroid PROPERTIES CXX_VISIBILITY_PRESET hidden
                                                   VISIBILITY_INLINES_HIDDEN ON)
+  install(TARGETS CHelperAndroid LIBRARY DESTINATION arm64-v8a COMPONENT jni)
 endif()
 
 if(CHELPER_BUILD_JNI AND NOT ANDROID AND NOT EMSCRIPTEN)
@@ -266,7 +269,15 @@ if(CHELPER_BUILD_JNI AND NOT ANDROID AND NOT EMSCRIPTEN)
   chelper_configure_target(CHelperJvm)
   target_include_directories(CHelperJvm PRIVATE ${JNI_INCLUDE_DIRS})
   target_link_libraries(CHelperJvm PRIVATE CHelper::Core)
-  install(TARGETS CHelperJvm RUNTIME DESTINATION bin LIBRARY DESTINATION lib)
+  install(
+    TARGETS CHelperJvm
+    RUNTIME DESTINATION bin COMPONENT jni
+    LIBRARY DESTINATION lib COMPONENT jni)
+  if(WIN32)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION bin)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT jni)
+    include(InstallRequiredSystemLibraries)
+  endif()
 endif()
 
 if(EMSCRIPTEN)
@@ -275,6 +286,41 @@ if(EMSCRIPTEN)
   target_link_libraries(CHelperWeb PRIVATE CHelper::NoFilesystemCore)
   set_target_properties(CHelperWeb PROPERTIES CXX_VISIBILITY_PRESET hidden
                                               VISIBILITY_INLINES_HIDDEN ON)
+
+  set(webOutput "${CMAKE_CURRENT_BINARY_DIR}/libCHelperWeb")
+  set(webOutputs "${webOutput}.js" "${webOutput}.wasm" "${webOutput}.d.ts")
+  set(webLibraries CHelperWeb CHelperNoFilesystemCore fmt::fmt spdlog::spdlog
+                   xxHash::xxhash)
+  set(webLibraryFiles)
+  foreach(library IN LISTS webLibraries)
+    list(APPEND webLibraryFiles "$<TARGET_FILE:${library}>")
+  endforeach()
+  set(webExports
+    _init _release _createCommandContext _releaseCommandContext
+    _contextGetCommand _contextGetStructure _contextGetParamHint
+    _contextGetErrorReasons _contextGetSuggestionSize _contextGetSuggestion
+    _contextGetAllSuggestions _contextApplySuggestion _contextGetSyntaxTokens
+    _contextGetNodeCount _malloc _free)
+  list(JOIN webExports "','" webExports)
+  add_custom_command(
+    OUTPUT ${webOutputs}
+    COMMAND
+      "${CMAKE_COMMAND}" -E env --modify
+      "PATH=path_list_prepend:${CMAKE_CURRENT_SOURCE_DIR}/../CHelper-Web/node_modules/.bin"
+      -- "${CMAKE_CXX_COMPILER}" ${webLibraryFiles} -Oz -o "${webOutput}.js" -s
+      FILESYSTEM=0 -s DISABLE_EXCEPTION_CATCHING=1 -s ALLOW_MEMORY_GROWTH -s
+      "ENVIRONMENT=[\"web\",\"worker\"]" -s
+      "EXPORTED_FUNCTIONS=['${webExports}']" -s WASM=1 -s
+      "EXPORTED_RUNTIME_METHODS=['HEAPU8','HEAPU32']" -s MODULARIZE=1 -s
+      EXPORT_ES6=1 -s EXPORT_NAME=createCHelperModule --emit-tsd
+      "${webOutput}.d.ts"
+    DEPENDS ${webLibraryFiles} ../pnpm-lock.yaml
+    VERBATIM)
+  add_custom_target(CHelperWebBundle DEPENDS ${webOutputs})
+  install(
+    FILES ${webOutputs}
+    DESTINATION .
+    COMPONENT web)
 endif()
 
 if(NOT ANDROID AND NOT EMSCRIPTEN)
@@ -294,6 +340,17 @@ if(NOT ANDROID AND NOT EMSCRIPTEN)
     target_link_libraries(CHelperTest PRIVATE CHelper::Core GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(CHelperTest DISCOVERY_TIMEOUT 30)
+
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+      # Clang verifies the expected diagnostics at compile time. This fixture is
+      # never linked.
+      add_library(CHelperLifetimeBoundTest OBJECT tests/LifetimeBoundTest.cpp)
+      chelper_configure_target(CHelperLifetimeBoundTest)
+      target_compile_options(CHelperLifetimeBoundTest PRIVATE -Wdangling
+                                                              -Xclang -verify)
+      target_link_libraries(CHelperLifetimeBoundTest PRIVATE CHelper::Core)
+      add_dependencies(CHelperTest CHelperLifetimeBoundTest)
+    endif()
   endif()
   if(CHELPER_BUILD_BENCHMARKS)
     add_executable(CHelperBench tests/BenchTest.cpp
@@ -325,11 +382,30 @@ if(NOT ANDROID AND NOT EMSCRIPTEN)
     target_link_libraries(CHelperFuzz PRIVATE CHelper::Core)
   endif()
 
-  find_package(Qt6 QUIET COMPONENTS Core Gui Widgets)
-  if(Qt6_FOUND)
+  if(CHELPER_BUILD_QT)
+    find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Widgets)
+    file(
+      GLOB qtResourcePack
+      LIST_DIRECTORIES false
+      CONFIGURE_DEPENDS
+      "${CMAKE_CURRENT_SOURCE_DIR}/../build/artifacts/resources/cpack/release-experiment-*.cpack"
+    )
+    list(LENGTH qtResourcePack qtResourcePackCount)
+    if(NOT qtResourcePackCount EQUAL 1)
+      message(
+        FATAL_ERROR
+          "Qt requires one generated release-experiment CPack. Run mise run resources:pack."
+      )
+    endif()
+
     add_executable(
       CHelperQt WIN32 src/apps/qt/CHelperQt.h src/apps/qt/CHelperQt.cpp
                       src/apps/qt/chelper.qrc src/apps/qt/chelper.ui)
+    set_source_files_properties(
+      "${qtResourcePack}" PROPERTIES QT_RESOURCE_ALIAS
+                                     "assets/release-experiment.cpack")
+    qt_add_resources(CHelperQt "chelper_cpack" PREFIX "/" FILES
+                     "${qtResourcePack}")
     chelper_configure_target(CHelperQt)
     set_target_properties(
       CHelperQt
@@ -340,6 +416,6 @@ if(NOT ANDROID AND NOT EMSCRIPTEN)
       CHelperQt PRIVATE QT_NO_KEYWORDS
                         "$<$<CONFIG:Debug>:RESOURCE_DIR=\"${RESOURCE_DIR}\">")
     target_link_libraries(CHelperQt PRIVATE CHelper::Core Qt6::Core Qt6::Gui
-                                            Qt6::Widgets)
+                                            Qt6::Network Qt6::Widgets)
   endif()
 endif()

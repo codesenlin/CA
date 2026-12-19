@@ -18,11 +18,20 @@
 
 #include "CHelperQt.h"
 #include "ui_chelper.h"
+#include <QAbstractListModel>
+#include <QCache>
 #include <QClipboard>
-#include <QDir>
 #include <QFile>
-#include <QListWidget>
-#include <QStringListModel>
+#include <QListView>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPainter>
+#include <QPixmap>
+#include <QRegularExpression>
+#include <QSet>
+#include <QStyle>
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <fmt/xchar.h>
@@ -38,6 +47,123 @@ namespace {
     QString toQString(std::u16string_view string) {
         return QString::fromUtf16(string.data(), static_cast<qsizetype>(string.size()));
     }
+
+    constexpr int wikiIconRole = Qt::UserRole;
+    constexpr int iconSize = 18;
+
+    class SuggestionModel final : public QAbstractListModel {
+    private:
+        // 补全项可能引用命令上下文中的内存，先销毁补全项再释放上下文。
+        std::shared_ptr<const CHelper::CommandContext> context;
+        std::vector<CHelper::AutoSuggestion::Suggestion> suggestions;
+
+    public:
+        using QAbstractListModel::QAbstractListModel;
+
+        int rowCount(const QModelIndex &parent = {}) const override {
+            return parent.isValid() ? 0 : static_cast<int>(suggestions.size());
+        }
+
+        QVariant data(const QModelIndex &index, int role) const override {
+            if (!index.isValid() || index.row() >= rowCount()) return {};
+
+            const auto &content = *suggestions[static_cast<size_t>(index.row())].content;
+            if (role == wikiIconRole) {
+                const auto *preview = content.preview;
+                return preview != nullptr && preview->kind == CHelper::SuggestionPreviewKind::ICON
+                               ? toQString(preview->value)
+                               : QString{};
+            }
+            if (role == Qt::DisplayRole || role == Qt::EditRole) {
+                QString label = toQString(content.name);
+                if (content.description.has_value()) {
+                    label.append(QStringLiteral(" - ")).append(toQString(*content.description));
+                }
+                return label;
+            }
+            return {};
+        }
+
+        void setSuggestions(const std::shared_ptr<const CHelper::CommandContext> &source, size_t cursor) {
+            auto next = source->getSuggestions(cursor);
+            beginResetModel();
+            suggestions = std::move(next);
+            context = source;
+            endResetModel();
+        }
+    };
+
+    class SuggestionIconDelegate final : public QStyledItemDelegate {
+    private:
+        QListView *view;
+        QNetworkAccessManager *network;
+        mutable QSet<QString> pending;
+        mutable QCache<QString, QPixmap> icons{256};
+
+        void requestIcon(const QString &url) const {
+            if (pending.size() >= 8 || pending.contains(url)) return;
+            static const QRegularExpression wikiIconUrl(
+                    QStringLiteral(R"(^https://zh\.minecraft\.wiki/images/[A-Za-z0-9_%.()'!+,~\-]+\.(png|gif|webp)$)"));
+            if (!wikiIconUrl.match(url).hasMatch()) return;
+
+            pending.insert(url);
+            QNetworkRequest request{QUrl(url)};
+            request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+            request.setTransferTimeout(10000);
+            auto *reply = network->get(request);
+            connect(reply, &QNetworkReply::finished, this, [this, reply, url] {
+                QPixmap pixmap;
+                if (reply->error() == QNetworkReply::NoError) {
+                    pixmap.loadFromData(reply->readAll());
+                }
+                if (!pixmap.isNull()) {
+                    const int pixels = qRound(iconSize * view->devicePixelRatioF());
+                    pixmap = pixmap.scaled(pixels, pixels, Qt::KeepAspectRatio, Qt::FastTransformation);
+                }
+                icons.insert(url, new QPixmap(pixmap));
+                pending.remove(url);
+                reply->deleteLater();
+                view->viewport()->update();
+            });
+        }
+
+    public:
+        explicit SuggestionIconDelegate(QListView *view)
+            : QStyledItemDelegate(view), view(view), network(new QNetworkAccessManager(this)) {}
+
+        QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override {
+            auto size = QStyledItemDelegate::sizeHint(option, index);
+            size.setHeight(std::max(size.height(), iconSize + 2));
+            return size;
+        }
+
+        void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override {
+            const auto url = index.data(wikiIconRole).toString();
+            if (url.isEmpty()) {
+                QStyledItemDelegate::paint(painter, option, index);
+                return;
+            }
+            QStyleOptionViewItem row(option);
+            initStyleOption(&row, index);
+            row.features |= QStyleOptionViewItem::HasDecoration;
+            row.decorationSize = QSize(iconSize, iconSize);
+            const auto *icon = icons.object(url);
+            if (icon == nullptr) {
+                requestIcon(url);
+            }
+            const auto *style = view->style();
+            style->drawControl(QStyle::CE_ItemViewItem, &row, painter, view);
+            if (icon != nullptr && !icon->isNull()) {
+                const auto decoration = style->subElementRect(QStyle::SE_ItemViewItemDecoration, &row, view);
+                const auto size = icon->size().scaled(decoration.size(), Qt::KeepAspectRatio);
+                const auto target = QStyle::alignedRect(row.direction, row.decorationAlignment, size, decoration);
+                painter->save();
+                painter->setRenderHint(QPainter::SmoothPixmapTransform, false);
+                painter->drawPixmap(target, *icon);
+                painter->restore();
+            }
+        }
+    };
 }// namespace
 
 CHelperApp::CHelperApp(QWidget *parent)
@@ -49,7 +175,7 @@ CHelperApp::CHelperApp(QWidget *parent)
     std::filesystem::path resourcePath(RESOURCE_DIR);
     core = CHelper::CHelperCore::createByDirectory(resourcePath / "resources" / "beta" / "vanilla");
 #else
-    QFile file = QFile(QDir(":/assets").entryInfoList().first().filePath());
+    QFile file(":/assets/release-experiment.cpack");
     if (file.open(QIODevice::ReadOnly) && file.isReadable()) {
         const QByteArray cpackData = file.readAll();
         core = CHelper::CHelperCore::createByBinary(std::string_view(cpackData.data(), cpackData.size()));
@@ -58,73 +184,63 @@ CHelperApp::CHelperApp(QWidget *parent)
     if (core == nullptr) [[unlikely]] {
         throw std::runtime_error("fail to load cpack");
     }
-    ui->listView->setModel(new QStringListModel(this));
+    ui->listView->setModel(new SuggestionModel(this));
+    ui->listView->setItemDelegate(new SuggestionIconDelegate(ui->listView));
+    ui->listView->setUniformItemSizes(true);
     ui->listView->setMovement(QListView::Static);
     ui->listView->setEditTriggers(QListView::NoEditTriggers);
     ui->listView->setVerticalScrollMode(QListView::ScrollPerPixel);
     ui->listView->setSpacing(2);
-    onTextChanged(nullptr);
+    onSelectionChanged();
     ui->lineEdit->setFocus();
     connect(ui->listView, &QListView::clicked, this, &CHelperApp::onSuggestionClick);
-    connect(ui->lineEdit, &QLineEdit::textChanged, this, [this] { onSelectionChanged(); });
+    connect(ui->lineEdit, &QLineEdit::textChanged, this, &CHelperApp::onSelectionChanged);
     connect(ui->lineEdit, &QLineEdit::cursorPositionChanged, this, &CHelperApp::onSelectionChanged);
     connect(ui->copyButton, &QPushButton::clicked, this, &CHelperApp::copy);
 }
 
 CHelperApp::~CHelperApp() {
     delete ui;
-    CHelper::CHelperCore::deleteContext(context);
     delete core;
-}
-
-void CHelperApp::onTextChanged([[maybe_unused]] const QString &string) {
-    onSelectionChanged();
 }
 
 void CHelperApp::onSelectionChanged() {
     if (core == nullptr) [[unlikely]] {
         return;
     }
-    QString string = ui->lineEdit->text();
-    // lastText初值是null QString，与空文本比较相等，
-    // 首次调用要靠context==nullptr触发创建，否则context保持nullptr导致解引用空指针
-    if (context == nullptr || string != lastText) [[likely]] {
-        // 文本内容改变时重新解析命令，生成新的命令上下文
-        lastText = string;
-        CHelper::CHelperCore::deleteContext(context);
-        context = core->createContext(string.toStdU16String());
+    const QString text = ui->lineEdit->text();
+    const int cursorPosition = ui->lineEdit->cursorPosition();
+    const bool textChanged = context == nullptr || text != lastText;
+    // 一次输入可以同时发出文本和光标信号。有相同的输入状态时保留当前列表。
+    if (!textChanged && cursorPosition == lastCursorPosition) {
+        return;
     }
-    size_t cursorPosition = static_cast<size_t>(ui->lineEdit->cursorPosition());
-    if (string.isEmpty()) [[unlikely]] {
-        ui->structureLabel->setText("欢迎使用CHelper");
-        ui->descriptionLabel->setText("作者：Yancey");
-        ui->errorReasonLabel->setText(nullptr);
-    } else {
-        ui->structureLabel->setText(QString::fromStdU16String(context->getStructure()));
-        ui->descriptionLabel->setText(QString::fromStdU16String(context->getParamHint(cursorPosition)));
-        const auto errorReasons = context->getErrorReasons();
-        if (errorReasons.empty()) [[unlikely]] {
-            ui->errorReasonLabel->setText(nullptr);
-        } else if (errorReasons.size() == 1) [[unlikely]] {
-            ui->errorReasonLabel->setText(toQString(errorReasons[0]->getMessage()));
+    lastCursorPosition = cursorPosition;
+    if (textChanged) {
+        context.reset(core->createContext(text.toStdU16String()), &CHelper::CHelperCore::deleteContext);
+        lastText = text;
+        if (text.isEmpty()) {
+            ui->structureLabel->setText("欢迎使用CHelper");
+            ui->errorReasonLabel->clear();
         } else {
-            std::u16string result = u"可能的错误原因：";
-            for (size_t i = 0; i < errorReasons.size(); ++i) {
-                const auto &errorReason = errorReasons[i];
-                result.append(fmt::format(u"\n{}. {}", i, errorReason->getMessage()));
+            ui->structureLabel->setText(QString::fromStdU16String(context->getStructure()));
+            const auto errorReasons = context->getErrorReasons();
+            if (errorReasons.empty()) [[unlikely]] {
+                ui->errorReasonLabel->clear();
+            } else if (errorReasons.size() == 1) [[unlikely]] {
+                ui->errorReasonLabel->setText(toQString(errorReasons[0]->getMessage()));
+            } else {
+                std::u16string result = u"可能的错误原因：";
+                for (size_t i = 0; i < errorReasons.size(); ++i) {
+                    result.append(fmt::format(u"\n{}. {}", i, errorReasons[i]->getMessage()));
+                }
+                ui->errorReasonLabel->setText(QString::fromStdU16String(result));
             }
-            ui->errorReasonLabel->setText(QString::fromStdU16String(result));
         }
     }
-    std::vector<CHelper::AutoSuggestion::Suggestion> suggestions = context->getSuggestions(cursorPosition);
-    QStringList list;
-    for (const CHelper::AutoSuggestion::Suggestion &suggestion: suggestions) {
-        list.append(toQString(
-                suggestion.content->description.has_value()
-                        ? suggestion.content->name + u" - " + suggestion.content->description.value()
-                        : suggestion.content->name));
-    }
-    reinterpret_cast<QStringListModel *>(ui->listView->model())->setStringList(list);
+    const size_t cursor = static_cast<size_t>(cursorPosition);
+    ui->descriptionLabel->setText(text.isEmpty() ? QStringLiteral("作者：Yancey") : QString::fromStdU16String(context->getParamHint(cursor)));
+    static_cast<SuggestionModel *>(ui->listView->model())->setSuggestions(context, cursor);
     ui->listView->scrollToTop();
 }
 

@@ -2,17 +2,15 @@
 
 如果有不明白的地方，可以直接参考[CHelper 网页版](https://github.com/Yancey2023/CHelper/tree/master/CHelper-Web)的内核对接方式。
 
-## 编译内核（可选）
+## 构建 Web 客户端
 
-在[CHelper 内核文档](./core.md)中已经包含了内核的编译步骤，你甚至可以根据需求定制化内核再进行编译。如果嫌麻烦或者实在不会编译，你也可以直接使用编译好的内核。
+从仓库根目录运行 `mise run web:build`。首次运行时，mise 会安装锁定版本的 emsdk，并由 emsdk 安装和激活对应的 Emscripten 工具链。WASM、配套 JavaScript 和 Emscripten 生成的 TypeScript 声明会放到 `build/web_core`，资源包会放到 `build/artifacts/resources/cpack`。单独生成内核可运行 `mise run core:wasm`，它会先准备生成声明所需的 TypeScript。启动开发服务器可运行 `mise run web:dev`。
 
-## 资源包生成（可选）
+单元测试使用 `mise run web:test`。首次运行浏览器测试前，在仓库根目录执行 `mise exec -- pnpm --filter @chelper/web exec playwright install chromium`，随后执行 `mise run web:e2e`。
 
-通过运行代码可以读取 json 文件生成更加利于程序读写的二进制文件资源包。如果嫌麻烦或者不会生成，你也可以直接使用生成好的资源包。
+## 与 JavaScript 代码交互
 
-## 与 JavaScipt 代码交互
-
-通过观察[CHelper-Web](https://github.com/Yancey2023/CHelper/tree/master/CHelper-Web)这个项目，可以发现：在`src/assets`目录下，有 1 个`wasm`格式的文件是生成好的内核，6 个`cpack`格式的文件是生成好的资源包，你可以直接使用这些文件。在`src/core`目录下，`libCHelperWeb.js`用于加载`wasm`文件，并且提供了 js 的调用方式：
+`src/core/libCHelperWeb.ts` 是内核适配器，包含实现和类型。它加载同次构建的 Emscripten 模块和 WASM，并提供以下接口。
 
 ```js
 export class CHelperCore {
@@ -67,7 +65,7 @@ export class CommandContext {
   }
 
   getSyntaxTokens() {
-    // 获取每个字符的token类型，用于语法高亮
+    // 返回 Uint8Array 快照，每个 UTF-16 码元对应一个语法 token 类型
   }
 
   getNodeCount() {
@@ -76,23 +74,7 @@ export class CommandContext {
 }
 ```
 
-可以观察到这个类的构建函数需要传入资源包。在`src/core`目录下，`CPackManager.js`用于获取资源包并通过资源包初始化内核，其实现如下：
-
-```js
-export async function getCore(branch) {
-  let cpack = cpackCache[branch];
-  if (cpack === undefined) {
-    cpack = await fetch(getRealFileName(branch))
-      .then((response) => response.arrayBuffer())
-      .then(async (cpack) => {
-        return new Uint8Array(cpack);
-      });
-    cpackCache[branch] = cpack;
-  }
-  await createWasmFuture;
-  return new CHelperCore(cpack);
-}
-```
+在 `src/core` 目录下，`CPackManager.ts` 并行获取资源包和初始化 WASM。两者就绪后，`getCore` 使用资源包创建内核。并发调用共享同一次 WASM 初始化，初始化失败后下次调用可以重试。
 
 获取到内核后，即可去调用内核的各种接口了。需要注意的是，在内核要被销毁的时候，记得调用`release()`函数释放内存。
 
@@ -109,3 +91,13 @@ context.release();
 ```
 
 Web 接口在同一个线程上使用。文本改变时调用 `createContext`，光标改变时用新的位置查询。每个上下文在 WASM 内保留最近一个光标位置的补全结果，计数、按索引读取和应用补全共用该结果，上下文释放时一并清理。
+
+`getSyntaxTokens()` 返回的数据由调用方持有，后续 WASM 调用可以继续使用已读取的快照。需要普通数组时，可用 `Array.from()` 转换。
+
+Web 编辑器由 CodeMirror 维护单行文档、选区与撤销历史，组件向内核提供完整文本和 UTF-16 偏移。高亮按已渲染的区间创建，组字阶段保留未修改部分的高亮，输入法提交后再分析新命令。粘贴时将换行转换为空格。
+
+生产页面使用一个经典专用 Worker 加载资源包和调用内核。浏览器无法运行 Worker 或 Worker 在运行中失效时，页面保留编辑内容，在页面线程加载同一套 WASM 内核并恢复分析。兼容模式下，长命令的分析可能占用页面线程；资源包或 WASM 加载失败时仍可点击重试。
+
+切换分支时取消上一次资源包下载，已加载的分支继续工作，直到新分支就绪。分析器保留当前命令上下文，光标移动复用该上下文。页面最多保留一个执行中的分析请求和最新的编辑状态，按资源包、文档和光标查询版本核对返回结果。使用 Worker 时，语法 token 的字节缓冲区转移给页面，补全按虚拟列表读取的区间分批传输。
+
+应用补全时，分析器返回 UTF-16 替换区间、插入文本和新光标位置。编辑器将这次替换记录为一次可撤销的事务。

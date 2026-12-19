@@ -19,17 +19,19 @@
 #include <algorithm>
 #include <array>
 #include <chelper/node/NodeType.h>
+#include <chelper/parser/ASTTraversal.h>
 #include <chelper/syntax_highlight/SyntaxHighlight.h>
 #include <chelper/util/JsonUtil.h>
 #include <cstddef>
+#include <cstring>
 #include <limits>
+#include <span>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace CHelper::SyntaxHighlight {
-
-    void fillSyntaxResult(const ASTNode &astNode, SyntaxResultView &syntaxResult);
 
     template<class NodeType>
     struct SyntaxToken {
@@ -49,33 +51,8 @@ namespace CHelper::SyntaxHighlight {
     template<>
     struct SyntaxToken<Node::NodeJsonString> {
         static bool collectSyntax(const ASTNode &astNode, SyntaxResultView &syntaxResult) {
-            if (astNode.id != ASTNodeId::NODE_STRING_INNER) {
-                syntaxResult.update(astNode.tokens, SyntaxTokenType::STRING);
-                return false;
-            }
-            syntaxResult.update(astNode.tokens.startIndex, SyntaxTokenType::STRING);
-            std::u16string_view str = astNode.tokens.string();
-            auto convertResult = JsonUtil::DecodedStringView(str);
-            if (convertResult.isComplete) {
-                syntaxResult.update(astNode.tokens.endIndex - 1, SyntaxTokenType::STRING);
-            }
-            if (convertResult.hasDirectMapping()) {
-                // 未转义内容的坐标仅差一个引号，直接写入最终结果的对应区间。
-                // 保持原来的内层 UNKNOWN 初始化和独立括号深度。
-                auto target = syntaxResult.tokenTypes.subspan(astNode.tokens.startIndex + 1, convertResult.string().size());
-                std::ranges::fill(target, SyntaxTokenType::UNKNOWN);
-                SyntaxResultView childResult(astNode.childNodes[0].tokens.lexerResult->content, target);
-                fillSyntaxResult(astNode.childNodes[0], childResult);
-                return true;
-            }
-            SyntaxResult syntaxResult1 = getSyntaxResult(astNode.childNodes[0]);
-            size_t start = convertResult.convert(0);
-            for (size_t i = 0; i < convertResult.string().size(); ++i) {
-                size_t end = convertResult.convert(i + 1);
-                syntaxResult.update(astNode.tokens.startIndex + start, astNode.tokens.startIndex + end, syntaxResult1.tokenTypes[i]);
-                start = end;
-            }
-            return true;
+            syntaxResult.update(astNode.tokens, SyntaxTokenType::STRING);
+            return false;
         }
     };
 
@@ -216,38 +193,16 @@ namespace CHelper::SyntaxHighlight {
         }
     };
 
-    void collectSyntaxResult(const ASTNode &astNode, SyntaxResultView &syntaxResult) {
-        const ASTNode *next = &astNode;
-        while (true) {
-            const auto &current = *next;
-            bool isDirty = Node::dispatchNodeType(current.node.nodeTypeId, [&]<class NodeType>() {
-                return SyntaxToken<NodeType>::collectSyntax(current, syntaxResult);
-            });
-            if (isDirty) [[unlikely]]
-                return;
-            switch (current.mode) {
-                case ASTNodeMode::AND:
-                    if (current.childNodes.size() == 1) {
-                        next = &current.childNodes.front();
-                        continue;
-                    }
-                    for (const auto &item: current.childNodes) collectSyntaxResult(item, syntaxResult);
-                    return;
-                case ASTNodeMode::OR:
-                    next = &current.childNodes[current.whichBest];
-                    continue;
-                default:
-                    return;
-            }
-        }
-    }
-
-    void fillSyntaxResult(const ASTNode &astNode, SyntaxResultView &syntaxResult) {
-        collectSyntaxResult(astNode, syntaxResult);
+    void colorBrackets(const TokensView &tokens, SyntaxResultView &syntaxResult) {
+        const auto text = tokens.string();
+        const size_t bytes = text.size() * sizeof(char16_t);
+        // 只有左括号可以开始配色。按字节预查允许误命中，但不会漏掉 ASCII 左括号。
+        if (std::memchr(text.data(), '{', bytes) == nullptr &&
+            std::memchr(text.data(), '[', bytes) == nullptr) return;
         std::array<char16_t, 32> brackets;
         std::vector<char16_t> overflow;
         size_t depth = 0;
-        astNode.tokens.forEach([&](const Token &token) {
+        tokens.forEach([&](const Token &token) {
             if (token.type != TokenType::SYMBOL || token.content.empty()) [[likely]] {
                 return;
             }
@@ -304,10 +259,96 @@ namespace CHelper::SyntaxHighlight {
         });
     }
 
+    namespace {
+
+        struct SyntaxQuery {
+            const ASTNode *root;
+            ASTTraversal traversal;
+            SyntaxResultView view;
+
+            SyntaxQuery(const ASTNode &root, SyntaxResultView view) : root(&root), traversal(root), view(view) {}
+        };
+
+        struct StringColors {
+            JsonUtil::DecodedStringView decoded;
+            size_t offset;
+            std::vector<SyntaxTokenType::SyntaxTokenType> colors;
+        };
+
+        struct InnerSyntax {
+            SyntaxQuery parent;
+            StringColors string;
+        };
+
+        SyntaxResultView startStringColors(const ASTNode &node, SyntaxResultView &outer, StringColors &string) {
+            outer.update(string.offset, SyntaxTokenType::STRING);
+            if (string.decoded.isComplete) outer.update(node.tokens.endIndex - 1, SyntaxTokenType::STRING);
+            const auto text = std::u16string_view(node.childNodes[0].tokens.lexerResult->content);
+            std::span<SyntaxTokenType::SyntaxTokenType> target;
+            if (string.decoded.hasDirectMapping()) {
+                target = outer.tokenTypes.subspan(string.offset + 1, string.decoded.string().size());
+                std::ranges::fill(target, SyntaxTokenType::UNKNOWN);
+            } else {
+                string.colors.resize(text.size(), SyntaxTokenType::UNKNOWN);
+                target = string.colors;
+            }
+            return {text, target};
+        }
+
+        void finishStringColors(SyntaxResultView &outer, const StringColors &string) {
+            if (string.decoded.hasDirectMapping()) return;
+            const auto length = string.decoded.string().size();
+            size_t start = string.decoded.convert(0);
+            for (size_t i = 0; i < length; ++i) {
+                const size_t end = string.decoded.convert(i + 1);
+                outer.update(string.offset + start, string.offset + end, string.colors[i]);
+                start = end;
+            }
+        }
+
+        void fillSyntaxResult(const ASTNode &astNode, SyntaxResultView view, bool allowDirect = true) {
+            SyntaxQuery query(astNode, view);
+            std::vector<InnerSyntax> pending;
+            for (;;) {
+                while (const auto *node = query.traversal.next()) {
+                    const auto &current = *node;
+                    const bool isDirty = Node::dispatchNodeType(current.node.nodeTypeId, [&]<class NodeType>() {
+                        if constexpr (std::is_same_v<NodeType, Node::NodeJsonString>) {
+                            if (current.id == ASTNodeId::NODE_STRING_INNER) {
+                                StringColors string{JsonUtil::DecodedStringView(current.tokens.string()),
+                                                    current.tokens.startIndex,
+                                                    {}};
+                                const auto childView = startStringColors(current, query.view, string);
+                                if (allowDirect) {
+                                    fillSyntaxResult(current.childNodes[0], childView, false);
+                                    finishStringColors(query.view, string);
+                                } else {
+                                    pending.emplace_back(std::move(query), std::move(string));
+                                    query = SyntaxQuery(current.childNodes[0], childView);
+                                }
+                                return true;
+                            }
+                        }
+                        return SyntaxToken<NodeType>::collectSyntax(current, query.view);
+                    });
+                    if (isDirty) continue;
+                    if (current.mode == ASTNodeMode::AND) query.traversal.visit(current.childNodes);
+                    if (current.mode == ASTNodeMode::OR) query.traversal.visit(current.getBestNode());
+                }
+                colorBrackets(query.root->tokens, query.view);
+                if (pending.empty()) return;
+                auto &scope = pending.back();
+                finishStringColors(scope.parent.view, scope.string);
+                query = std::move(scope.parent);
+                pending.pop_back();
+            }
+        }
+
+    }// namespace
+
     SyntaxResult getSyntaxResult(const ASTNode &astNode) {
         SyntaxResult result(astNode.tokens.lexerResult->content);
-        auto view = result.view();
-        fillSyntaxResult(astNode, view);
+        fillSyntaxResult(astNode, result.view());
         return result;
     }
 

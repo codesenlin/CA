@@ -91,7 +91,54 @@ namespace CHelper {
         commands->push_back(std::move(item));
     }
 
-    void CPack::initializeNamespaceIds() {
+    void CPack::initializeIds() {
+        const auto applyPreviews = [this](std::string_view category, const auto &ids, SuggestionPreviewKind kind) {
+            if (!ids) return;
+            const auto media = suggestionMedia.find(category == "music" ? "sound" : category);
+            for (const auto &id: *ids) {
+                const auto setPreview = [&](SuggestionPreviewKind previewKind, std::u16string_view value) {
+                    id->preview = &suggestionPreviews.emplace_back(previewKind, value);
+                    if constexpr (requires { id->getIdWithNamespace(); }) {
+                        id->getIdWithNamespace()->preview = id->preview;
+                    }
+                };
+                if (kind == SuggestionPreviewKind::EASING) {
+                    setPreview(kind, id->name);
+                    continue;
+                }
+                std::u16string_view name = id->name;
+                if constexpr (requires { id->idNamespace; }) {
+                    if (id->idNamespace && *id->idNamespace != u"minecraft") {
+                        name = id->getIdWithNamespace()->name;
+                    }
+                }
+                if (media != suggestionMedia.end()) {
+                    if (const auto url = media->second.find(utf8::utf16to8(name)); url != media->second.end()) {
+                        setPreview(kind, url->second);
+                        continue;
+                    }
+                }
+                if (category == "item" && name == id->name && name.ends_with(u"_dye")) {
+                    setPreview(SuggestionPreviewKind::DYE_COLOR, name);
+                }
+            }
+        };
+        for (const auto &[category, ids]: normalIds) {
+            const std::string_view key = category;
+            if (key == "cameraEasing") applyPreviews(key, ids, SuggestionPreviewKind::EASING);
+            else if (key == "sound" || key == "music")
+                applyPreviews(key, ids, SuggestionPreviewKind::AUDIO);
+            else if (key == "effect")
+                applyPreviews(key, ids, SuggestionPreviewKind::ICON);
+        }
+        for (const auto *key: {"entity", "summonableEntity"}) {
+            if (const auto ids = namespaceIds.find(key); ids != namespaceIds.end()) {
+                applyPreviews("entity", ids->second, SuggestionPreviewKind::ICON);
+            }
+        }
+        if (blockIds) applyPreviews("block", blockIds->blockStateValues, SuggestionPreviewKind::ICON);
+        applyPreviews("item", itemIds, SuggestionPreviewKind::ICON);
+
         const auto asNamespaceIds = [this](const auto &source) {
             auto result = allocateShared<std::pmr::vector<std::shared_ptr<NamespaceId>>>(cpackMemory);
             if (source != nullptr) {
@@ -106,8 +153,12 @@ namespace CHelper {
 
     void CPack::afterApply(LoadTrail &trail) {
         for (const auto &item: jsonNodes) {
-            LoadTrail::Scope jsonScope(trail, fmt::format(R"(json "{}")", item.id.value_or("?")));
-            Node::initNode(item, *this);
+            try {
+                Node::initNode(item, *this);
+            } catch (...) {
+                trail.push(R"(json "{}")", item.id.value_or("?"));
+                throw;
+            }
         }
         size_t cachedNodeCount = 0;
         for (const auto &item: repeatNodeData) {
@@ -147,6 +198,8 @@ namespace CHelper {
             auto unBreakNode = new Node::NodeOr(std::move(content), false);
             auto breakNode = new Node::NodeAnd(std::move(breakChildNodes));
             auto orNode = new Node::NodeOr({*unBreakNode, *breakNode}, false);
+            unBreakNode->wordAlternatives = true;
+            orNode->wordAlternatives = true;
             repeatNodes.emplace(item.id, std::make_pair<const Node::RepeatData *, Node::NodeWithType>(&item, *orNode));
             cacheNodes.nodes.emplace_back(*unBreakNode);
             cacheNodes.nodes.emplace_back(*breakNode);
@@ -164,9 +217,12 @@ namespace CHelper {
             }
         }
         for (const auto &item: *commands) {
-            LoadTrail::Scope commandScope(trail, fmt::format(
-                                                         R"(command "{}")", utf8::utf16to8(fmt::format(u"{}", fmt::join(item.name, u",")))));
-            Node::initNode(item, *this);
+            try {
+                Node::initNode(item, *this);
+            } catch (...) {
+                trail.push(R"(command "{}")", utf8::utf16to8(fmt::format(u"{}", fmt::join(item.name, u","))));
+                throw;
+            }
         }
         // 解析阶段只读共享的 CPack。提前完成所有惰性缓存，避免第一次解析时
         // 把 CPack 内部节点或 ID 缓存分配到调用方的临时内存资源中。

@@ -21,11 +21,13 @@
 #include <chelper/command_structure/CommandStructure.h>
 #include <chelper/linter/Linter.h>
 #include <chelper/parameter_hint/ParameterHint.h>
+#include <chelper/parser/ASTTraversal.h>
 #include <chelper/parser/Parser.h>
 #include <chelper/syntax_highlight/SyntaxHighlight.h>
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -48,63 +50,43 @@ namespace CHelper {
             return false;
         }
 
-        size_t countChildNodes(const ASTNode &astNode) {
-            if (astNode.mode == ASTNodeMode::OR) {
-                if (astNode.whichBest >= astNode.childNodes.size()) [[unlikely]] {
-                    return 0;
-                }
-                return countSemanticNodes(astNode.childNodes[astNode.whichBest]);
-            }
-            if (astNode.mode == ASTNodeMode::AND) {
-                size_t result = 0;
-                for (const auto &childNode: astNode.childNodes) {
-                    result += countSemanticNodes(childNode);
-                }
-                return result;
-            }
-            return 0;
-        }
-
-        size_t countWrappedNode(const ASTNode &astNode) {
-            if (astNode.childNodes.empty()) [[unlikely]] {
-                return 0;
-            }
-            const ASTNode &currentNode = astNode.childNodes[0];
-            size_t result;
-            switch (currentNode.node.nodeTypeId) {
-                case Node::NodeTypeId::COMMAND:
-                case Node::NodeTypeId::REPEAT:
-                    result = countSemanticNodes(currentNode);
-                    break;
-                case Node::NodeTypeId::LF:
-                    result = 0;
-                    break;
-                default:
-                    result = hasSemanticContent(currentNode) ? 1 : 0;
-                    break;
-            }
-            for (size_t i = 1; i < astNode.childNodes.size(); ++i) {
-                result += countSemanticNodes(astNode.childNodes[i]);
-            }
-            return result;
-        }
-
     }// namespace
 
     size_t countSemanticNodes(const ASTNode &astNode) {
-        if (astNode.node.nodeTypeId == Node::NodeTypeId::WRAPPED) {
-            return countWrappedNode(astNode);
-        }
-        if (astNode.node.nodeTypeId == Node::NodeTypeId::COMMAND) {
-            if (astNode.id == ASTNodeId::NODE_COMMAND_COMMAND_NAME) {
-                return hasSemanticContent(astNode) ? 1 : 0;
+        ASTTraversal traversal(astNode);
+        size_t result = 0;
+        while (const auto *current = traversal.next()) {
+            const auto &children = current->childNodes;
+            if (current->node.nodeTypeId == Node::NodeTypeId::WRAPPED) {
+                if (!children.empty()) {
+                    traversal.visit(std::span<const ASTNode>(children).subspan(1));
+                    const auto &inner = children.front();
+                    switch (inner.node.nodeTypeId) {
+                        case Node::NodeTypeId::COMMAND:
+                        case Node::NodeTypeId::REPEAT:
+                            traversal.visit(inner);
+                            break;
+                        case Node::NodeTypeId::LF:
+                            break;
+                        default:
+                            result += hasSemanticContent(inner);
+                            break;
+                    }
+                }
+            } else if (current->node.nodeTypeId == Node::NodeTypeId::COMMAND &&
+                       current->id == ASTNodeId::NODE_COMMAND_COMMAND_NAME) {
+                result += hasSemanticContent(*current);
+            } else if (current->node.nodeTypeId != Node::NodeTypeId::COMMAND ||
+                       current->id != ASTNodeId::NODE_COMMAND_COMMAND || children.size() >= 2) {
+                // 未知命令只有命令名子节点，不计入已匹配节点。
+                if (current->mode == ASTNodeMode::OR && current->whichBest < children.size()) {
+                    traversal.visit(current->getBestNode());
+                } else if (current->mode == ASTNodeMode::AND) {
+                    traversal.visit(children);
+                }
             }
-            // 未知命令只有命令名子节点，不能算作已经匹配的语义节点。
-            if (astNode.id == ASTNodeId::NODE_COMMAND_COMMAND && astNode.childNodes.size() < 2) {
-                return 0;
-            }
         }
-        return countChildNodes(astNode);
+        return result;
     }
 
     CommandContext::CommandContext(std::shared_ptr<const CPack> cpack, std::u16string_view command)
@@ -141,11 +123,12 @@ namespace CHelper {
 
     std::optional<std::pair<std::u16string, size_t>>
     CommandContext::applySuggestion(size_t index, size_t which) const {
-        std::vector<AutoSuggestion::Suggestion> suggestions = getSuggestions(index);
-        if (which >= suggestions.size()) [[unlikely]] {
+        const auto suggestions = AutoSuggestion::getSuggestions(astNode, index);
+        const auto *suggestion = suggestions.get(which);
+        if (suggestion == nullptr) [[unlikely]] {
             return std::nullopt;
         }
-        return applySuggestion(suggestions[which]);
+        return applySuggestion(*suggestion);
     }
 
     std::pair<std::u16string, size_t> CommandContext::applySuggestion(const AutoSuggestion::Suggestion &suggestion) const {

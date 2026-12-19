@@ -17,8 +17,10 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <chelper/linter/Linter.h>
 #include <chelper/node/NodeType.h>
+#include <chelper/parser/ASTTraversal.h>
 #include <chelper/parser/ErrorReasonFactory.h>
 #include <chelper/util/IdMatchCache.h>
 #include <chelper/util/JsonUtil.h>
@@ -26,8 +28,10 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utf8.h>
 #include <utility>
 #include <vector>
@@ -39,36 +43,32 @@ namespace CHelper::Linter {
         struct StringMapping {
             JsonUtil::DecodedStringView decoded;
             size_t offset;
-            const StringMapping *parent;
+
+            void apply(ErrorReason &reason) const {
+                reason.start = decoded.convert(reason.start) + offset;
+                reason.end = decoded.convert(reason.end) + offset;
+            }
         };
-        const StringMapping *mapping = nullptr;
+
+        struct InnerString {
+            ASTTraversal outerTraversal;
+            StringMapping mapping;
+        };
+
+        const StringMapping *outerMapping = nullptr;
+        std::vector<InnerString> innerStrings;
 
         void add(std::vector<std::shared_ptr<const ErrorReason>> &output, std::shared_ptr<ErrorReason> reason) const {
-            for (auto currentMapping = mapping; currentMapping != nullptr; currentMapping = currentMapping->parent) {
-                reason->start = currentMapping->decoded.convert(reason->start) + currentMapping->offset;
-                reason->end = currentMapping->decoded.convert(reason->end) + currentMapping->offset;
+            for (auto it = innerStrings.rbegin(); it != innerStrings.rend(); ++it) {
+                it->mapping.apply(*reason);
             }
+            if (outerMapping != nullptr) outerMapping->apply(*reason);
             output.push_back(std::move(reason));
         }
     };
 
-    void lint(const ASTNode &astNode, std::vector<std::shared_ptr<const ErrorReason>> &errorReasons, QueryState &state);
-
     template<class NodeType>
     struct Linter {};
-
-    template<>
-    struct Linter<Node::NodeJsonString> {
-        static bool lint(const ASTNode &astNode, std::vector<std::shared_ptr<const ErrorReason>> &errorReasons, QueryState &state) {
-            if (astNode.id == ASTNodeId::NODE_STRING_INNER) [[unlikely]] {
-                const QueryState::StringMapping mapping{JsonUtil::DecodedStringView(astNode.tokens.string()), astNode.tokens.startIndex, state.mapping};
-                state.mapping = &mapping;
-                CHelper::Linter::lint(astNode.childNodes[0], errorReasons, state);
-                state.mapping = mapping.parent;
-            }
-            return true;
-        }
-    };
 
     template<>
     struct Linter<Node::NodeCommandName> {
@@ -99,7 +99,7 @@ namespace CHelper::Linter {
             const auto &node = *reinterpret_cast<const Node::NodeNamespaceId *>(astNode.node.data);
             std::u16string_view str = astNode.tokens.string();
             XXH64_hash_t strHash = XXH3_64bits(str.data(), str.size() * sizeof(decltype(str)::value_type));
-            if (!state.containsId(node.customContents, strHash)) [[unlikely]] {
+            if (!node.containsId(state, strHash)) [[unlikely]] {
                 state.add(errorReasons, ErrorReasons::unknownId(ErrorReasonLevel::ID_ERROR, astNode.tokens, str));
             }
             return true;
@@ -189,10 +189,27 @@ namespace CHelper::Linter {
                 return true;
             }
             auto &node = *static_cast<const Node::NodeTemplateNumber<T, isJson> *>(astNode.node.data);
-            std::string str = utf8::utf16to8(astNode.tokens.string());
+            const auto text = astNode.tokens.string();
+            std::array<char, 32> buffer;
+            std::string utf8;
+            const char *str;
+            size_t asciiLength = 0;
+            if (text.size() < buffer.size()) {
+                for (const auto ch: text) {
+                    if (ch > 0x7f) break;
+                    buffer[asciiLength++] = static_cast<char>(ch);
+                }
+            }
+            if (asciiLength == text.size()) {
+                buffer[asciiLength] = '\0';
+                str = buffer.data();
+            } else {
+                utf8 = utf8::utf16to8(text);
+                str = utf8.c_str();
+            }
             char *end;
             auto value = Node::NodeTemplateNumber<T, isJson>::str2number(str, end);
-            if (end == str.c_str() || *end != '\0' ||
+            if (end == str || *end != '\0' ||
                 (std::numeric_limits<T>::has_infinity &&
                  (value == std::numeric_limits<T>::infinity() ||
                   value == -std::numeric_limits<T>::infinity())) ||
@@ -204,35 +221,42 @@ namespace CHelper::Linter {
         }
     };
 
-    void lint(const ASTNode &astNode, std::vector<std::shared_ptr<const ErrorReason>> &errorReasons, QueryState &state) {
-        const ASTNode *next = &astNode;
-        while (true) {
-            const auto &current = *next;
-            bool isDirty = Node::dispatchNodeType(current.node.nodeTypeId, [&]<class NodeType>() {
-                if constexpr (requires { Linter<NodeType>::lint(current, errorReasons, state); }) {
-                    // 容器、分支和符号等节点没有语义检查，不读取其结构诊断列表。
-                    return !current.isAllSpaceError() && Linter<NodeType>::lint(current, errorReasons, state);
-                } else {
-                    return false;
-                }
-            });
-            if (isDirty) [[unlikely]]
-                return;
-            // 单子节点和 OR 最佳分支继续在本层检查；多子节点仍按原顺序递归。
-            switch (current.mode) {
-                case ASTNodeMode::AND:
-                    if (current.childNodes.size() == 1) {
-                        next = &current.childNodes.front();
-                        continue;
+    void lint(const ASTNode &astNode, std::vector<std::shared_ptr<const ErrorReason>> &errorReasons, QueryState &state,
+              bool allowDirect = true) {
+        ASTTraversal traversal(astNode);
+        for (;;) {
+            while (const auto *node = traversal.next()) {
+                const auto &current = *node;
+                const bool isDirty = Node::dispatchNodeType(current.node.nodeTypeId, [&]<class NodeType>() {
+                    if constexpr (std::is_same_v<NodeType, Node::NodeJsonString>) {
+                        if (current.isAllSpaceError()) return false;
+                        if (current.id == ASTNodeId::NODE_STRING_INNER) {
+                            QueryState::StringMapping mapping{JsonUtil::DecodedStringView(current.tokens.string()),
+                                                              current.tokens.startIndex};
+                            if (allowDirect) {
+                                state.outerMapping = &mapping;
+                                lint(current.childNodes[0], errorReasons, state, false);
+                                state.outerMapping = nullptr;
+                            } else {
+                                state.innerStrings.emplace_back(std::move(traversal), std::move(mapping));
+                                traversal = ASTTraversal(current.childNodes[0]);
+                            }
+                        }
+                        return true;
+                    } else if constexpr (requires { Linter<NodeType>::lint(current, errorReasons, state); }) {
+                        return !current.isAllSpaceError() && Linter<NodeType>::lint(current, errorReasons, state);
+                    } else {
+                        // 容器、分支和符号等节点没有语义检查。
+                        return false;
                     }
-                    for (const auto &item: current.childNodes) lint(item, errorReasons, state);
-                    return;
-                case ASTNodeMode::OR:
-                    next = &current.getBestNode();
-                    continue;
-                default:
-                    return;
+                });
+                if (isDirty) continue;
+                if (current.mode == ASTNodeMode::AND) traversal.visit(current.childNodes);
+                if (current.mode == ASTNodeMode::OR) traversal.visit(current.getBestNode());
             }
+            if (state.innerStrings.empty()) return;
+            traversal = std::move(state.innerStrings.back().outerTraversal);
+            state.innerStrings.pop_back();
         }
     }
 
@@ -243,20 +267,25 @@ namespace CHelper::Linter {
             })) {
             return std::move(input);
         }
-        // 错误等级是固定的7个桶；按桶扫描保持同等级错误的原有顺序，时间复杂度为O(7n)=O(n)。
-        std::vector<std::shared_ptr<const ErrorReason>> output;
-        output.reserve(input.size());
-        uint8_t level = ErrorReasonLevel::maxLevel;
-        while (true) {
-            for (auto &item: input) {
-                if (item->level == level) [[unlikely]] {
-                    output.push_back(item);
-                }
-            }
-            if (level == 0) [[unlikely]] {
-                break;
-            }
-            --level;
+        // 从高到低分配每个等级的区间，再按原顺序移入同一等级的错误。
+        std::array<size_t, ErrorReasonLevel::ID_ERROR + 1> standardOffsets{};
+        std::vector<size_t> extraOffsets;
+        const size_t levelCount = static_cast<size_t>(ErrorReasonLevel::maxLevel) + 1;
+        std::span<size_t> offsets = standardOffsets;
+        if (levelCount > offsets.size()) [[unlikely]] {
+            extraOffsets.resize(levelCount);
+            offsets = extraOffsets;
+        }
+        for (const auto &item: input) {
+            if (item->level <= ErrorReasonLevel::maxLevel) ++offsets[item->level];
+        }
+        size_t count = 0;
+        for (auto it = offsets.rbegin(); it != offsets.rend(); ++it) {
+            count += std::exchange(*it, count);
+        }
+        std::vector<std::shared_ptr<const ErrorReason>> output(count);
+        for (auto &item: input) {
+            if (item->level <= ErrorReasonLevel::maxLevel) output[offsets[item->level]++] = std::move(item);
         }
         return output;
     }

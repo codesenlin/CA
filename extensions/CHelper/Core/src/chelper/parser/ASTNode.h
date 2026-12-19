@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <chelper/node/NodeWithType.h>
 #include <chelper/parser/ErrorReasonList.h>
+#include <chelper/util/LifetimeBound.h>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -66,6 +67,13 @@ namespace CHelper {
     }
 
     class ASTNode {
+        // Populated only while the owning subtree is being destroyed.
+        ASTNode *destructionParent = nullptr;
+
+        ASTNode(const ASTNode &other, std::pmr::memory_resource *resource);
+        void copyChildren(const ASTNode &other);
+        void clearChildren() noexcept;
+
     public:
         ASTNodeMode::ASTNodeMode mode;
         //AST节点ID；与 mode 相邻，避免两个字节字段分别产生对齐填充。
@@ -81,7 +89,7 @@ namespace CHelper {
         size_t whichBest;
 
         ASTNode(ASTNodeMode::ASTNodeMode mode,
-                const Node::NodeWithType &node,
+                Node::NodeWithType node CHELPER_LIFETIME_BOUND,
                 std::pmr::vector<ASTNode> &&childNodes,
                 TokensView tokens,
                 ErrorReasonList errorReasons,
@@ -97,8 +105,11 @@ namespace CHelper {
 
         ASTNode(const ASTNode &other);
         ASTNode(ASTNode &&) noexcept = default;
-        ASTNode &operator=(const ASTNode &) = default;
-        ASTNode &operator=(ASTNode &&) = default;
+        ASTNode &operator=(const ASTNode &other);
+        ASTNode &operator=(ASTNode &&other);
+        ~ASTNode() {
+            if (!childNodes.empty()) clearChildren();
+        }
 
         // initializer_list 的元素是 const，{std::move(node)} 仍会深拷贝 AST。
         // 显式构造子节点数组，保证调用方交出子树的所有权。
@@ -111,24 +122,24 @@ namespace CHelper {
             return result;
         }
 
-        static ASTNode simpleNode(const Node::NodeWithType &node,
+        static ASTNode simpleNode(Node::NodeWithType node CHELPER_LIFETIME_BOUND,
                                   TokensView tokens,
                                   std::shared_ptr<ErrorReason> errorReason = nullptr,
                                   const ASTNodeId::ASTNodeId &id = ASTNodeId::NONE);
 
-        static ASTNode andNode(const Node::NodeWithType &node,
+        static ASTNode andNode(Node::NodeWithType node CHELPER_LIFETIME_BOUND,
                                std::pmr::vector<ASTNode> &&childNodes,
                                TokensView tokens,
                                std::shared_ptr<ErrorReason> errorReason = nullptr,
                                const ASTNodeId::ASTNodeId &id = ASTNodeId::NONE);
 
-        static ASTNode orNode(const Node::NodeWithType &node,
+        static ASTNode orNode(Node::NodeWithType node CHELPER_LIFETIME_BOUND,
                               std::pmr::vector<ASTNode> &&childNodes,
                               const TokensView *tokens,
                               const char16_t *errorReason = nullptr,
                               const ASTNodeId::ASTNodeId &id = ASTNodeId::NONE);
 
-        static ASTNode orNode(const Node::NodeWithType &node,
+        static ASTNode orNode(Node::NodeWithType node CHELPER_LIFETIME_BOUND,
                               std::pmr::vector<ASTNode> &&childNodes,
                               const TokensView &tokens,
                               const char16_t *errorReason = nullptr,
@@ -149,7 +160,7 @@ namespace CHelper {
                    });
         }
 
-        [[nodiscard]] const ASTNode &getBestNode() const {
+        [[nodiscard]] const ASTNode &getBestNode() const CHELPER_LIFETIME_BOUND {
 #if CHelperDebug
             if (mode != ASTNodeMode::OR) {
                 throw std::runtime_error("invalid mode");

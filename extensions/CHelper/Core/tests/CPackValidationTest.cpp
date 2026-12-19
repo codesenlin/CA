@@ -35,6 +35,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utf8.h>
 #include <utility>
 #include <vector>
 
@@ -276,6 +277,53 @@ namespace CHelper::Test {
         expectCpackRejected(cpackJson);
     }
 
+    TEST(CPackValidationTest, BundledEntityBlockAndItemIdsHaveWikiIcons) {
+        const std::filesystem::path resourceDir(RESOURCE_DIR);
+        for (const auto *edition: {"release", "beta", "netease"}) {
+            for (const auto *branch: {"vanilla", "experiment"}) {
+                SCOPED_TRACE(std::string(edition) + "/" + branch);
+                const auto pack = serialization::createCPackByDirectory(resourceDir / "resources" / edition / branch);
+                ASSERT_NE(pack, nullptr);
+                for (const auto *category: {"entity", "summonableEntity", "block", "item"}) {
+                    SCOPED_TRACE(category);
+                    const auto ids = pack->getNamespaceId(category);
+                    ASSERT_NE(ids, nullptr);
+                    ASSERT_FALSE(ids->empty());
+                    for (const auto &id: *ids) {
+                        SCOPED_TRACE(utf8::utf16to8(id->name));
+                        ASSERT_NE(id->preview, nullptr);
+                        EXPECT_EQ(id->preview->kind, SuggestionPreviewKind::ICON);
+                        EXPECT_TRUE(id->preview->value.starts_with(u"https://zh.minecraft.wiki/images/"));
+                        EXPECT_EQ(id->getIdWithNamespace()->preview, id->preview);
+                    }
+                }
+            }
+        }
+    }
+
+    TEST(CPackValidationTest, SummonSuggestionsUseTheSummonableEntityCatalog) {
+        const std::filesystem::path resourceDir(RESOURCE_DIR);
+        const std::shared_ptr<const CPack> pack =
+                serialization::createCPackByDirectory(resourceDir / "resources" / "release" / "vanilla");
+        ASSERT_NE(pack, nullptr);
+        const auto hasSuggestion = [&pack](std::u16string_view command, std::u16string_view name) {
+            const CommandContext context(pack, command);
+            const auto suggestions = context.getSuggestions(command.size());
+            return std::ranges::any_of(suggestions, [name](const auto &suggestion) {
+                return suggestion.content->name == name;
+            });
+        };
+        EXPECT_TRUE(hasSuggestion(u"/summon minecraft:p", u"minecraft:pig"));
+        EXPECT_FALSE(hasSuggestion(u"/summon minecraft:area_", u"minecraft:area_effect_cloud"));
+        EXPECT_TRUE(hasSuggestion(u"/kill @e[type=minecraft:area_", u"minecraft:area_effect_cloud"));
+        EXPECT_TRUE(CommandContext(pack, u"/summon minecraft:pig").getErrorReasons().empty());
+        EXPECT_TRUE(CommandContext(pack, u"/kill @e[type=minecraft:area_effect_cloud]").getErrorReasons().empty());
+        const CommandContext invalidSummon(pack, u"/summon minecraft:area_effect_cloud");
+        const auto &errors = invalidSummon.getErrorReasons();
+        ASSERT_EQ(errors.size(), 1);
+        EXPECT_EQ(errors.front()->getCode(), ErrorReasonCode::UnknownId);
+    }
+
     TEST(CPackValidationTest, GrammarGraphBinaryRoundTrip) {
         const std::filesystem::path resourceDir(RESOURCE_DIR);
         auto source = CHelper::serialization::createCPackByDirectory(resourceDir / "resources" / "beta" / "experiment");
@@ -294,6 +342,22 @@ namespace CHelper::Test {
         ASSERT_NE(root, nullptr);
         EXPECT_TRUE(Parser::parse(u"@e[type=minecraft:zombie]", *root).errorReasons.empty());
         std::filesystem::remove(binaryPath, error);
+
+        const std::shared_ptr<const CPack> pack(std::move(restored));
+        const std::u16string_view recipe = u"/recipe give @s ";
+        const CommandContext incomplete(pack, recipe);
+        const auto suggestions = incomplete.getSuggestions(recipe.size());
+        const auto wildcard = std::ranges::find_if(suggestions, [](const auto &item) {
+            return item.content->name == u"*";
+        });
+        ASSERT_NE(wildcard, suggestions.end());
+        EXPECT_EQ(wildcard->content->description, u"表示所有配方");
+        EXPECT_TRUE(CommandContext(pack, u"/scoreboard players test @s points * *").getErrorReasons().empty());
+        EXPECT_TRUE(CommandContext(pack, uR"(/tellraw @s {"rawtext":[{"score":{"name":"*","objective":"points"}}]})")
+                            .getErrorReasons()
+                            .empty());
+        EXPECT_FALSE(CommandContext(pack, u"/kill *").getErrorReasons().empty());
+        EXPECT_FALSE(CommandContext(pack, u"/scoreboard players random @s points * 1").getErrorReasons().empty());
     }
 
     TEST(CPackValidationTest, PeekNodeTypeName) {

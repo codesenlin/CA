@@ -53,6 +53,18 @@ namespace CHelper::Node {
     };
 
     template<>
+    struct NodeInitialization<NodeWildcardArgument> {
+        static void init(NodeWildcardArgument &node, const CPack &) {
+            if (!node.wildcard && node.wildcardDescription.has_value() && !node.wildcardDescription->empty()) {
+                node.wildcard = std::make_unique<NodeSingleSymbol>(u'*', std::u16string(*node.wildcardDescription));
+            }
+        }
+    };
+
+    template<>
+    struct NodeInitialization<NodeInteger> : NodeInitialization<NodeWildcardArgument> {};
+
+    template<>
     struct NodeInitialization<NodeBlock> {
         static void init(NodeBlock &node, const CPack &cpack) {
             node.blockIds = cpack.blockIds;
@@ -113,11 +125,8 @@ namespace CHelper::Node {
     template<>
     struct NodeInitialization<NodeNamespaceId> {
         static void init(NodeNamespaceId &node, const CPack &cpack) {
-            if (node.contents.has_value()) [[likely]] {
-                node.customContents = node.contents.value();
-            } else if (node.key.has_value()) [[likely]] {
-                node.customContents = cpack.getNamespaceId(node.key.value());
-            }
+            const auto localContents = node.contents.value_or(nullptr);
+            node.customContents = node.key.has_value() ? cpack.getNamespaceId(node.key.value()) : localContents;
             if (node.customContents == nullptr) [[unlikely]] {
                 if (node.key.has_value()) [[unlikely]] {
                     throw std::runtime_error(fmt::format("failed to find namespace id in the cpack -> {}", node.key.value()));
@@ -125,22 +134,41 @@ namespace CHelper::Node {
                     throw std::runtime_error("missing content");
                 }
             }
-            // 顶层表由 CPack 统一预热，避免每个引用节点都重新遍历整张表。
-            if (node.contents.has_value())
-                for (const auto &id: *node.customContents) {
-                    id->buildHash();
-                    id->getIdWithNamespace()->buildHash();
+            node.literalContents.reset();
+            if (!localContents) return;
+
+            decltype(node.customContents) combined;
+            for (const auto &id: *localContents) {
+                id->buildHash();
+                if (node.key.has_value() && (!id->idNamespace.has_value() || id->idNamespace->empty())) {
+                    if (!node.literalContents) {
+                        node.literalContents = allocateSharedPmrVectorFromDefault<std::shared_ptr<NormalId>>();
+                    }
+                    node.literalContents->push_back(id);
+                    continue;
                 }
+                id->getIdWithNamespace()->buildHash();
+                if (node.key.has_value()) {
+                    if (!combined) {
+                        combined = allocateSharedPmrVectorFromDefault<std::shared_ptr<NamespaceId>>();
+                        combined->reserve(localContents->size() + node.customContents->size());
+                    }
+                    combined->push_back(id);
+                }
+            }
+            if (combined) {
+                combined->insert(combined->end(), node.customContents->begin(), node.customContents->end());
+                node.customContents = std::move(combined);
+            }
         }
     };
 
     template<>
     struct NodeInitialization<NodeNormalId> {
         static void init(NodeNormalId &node, const CPack &cpack) {
+            NodeInitialization<NodeWildcardArgument>::init(node, cpack);
             if (node.getNormalIdASTNode == nullptr) [[unlikely]] {
-                node.getNormalIdASTNode = [](const NodeWithType &node, TokenReader &tokenReader) -> ASTNode {
-                    return tokenReader.readUntilSpace(node);
-                };
+                node.getNormalIdASTNode = TokenReader::readWordASTNode;
             }
             if (node.contents.has_value()) [[likely]] {
                 node.customContents = node.contents.value();
@@ -204,6 +232,7 @@ namespace CHelper::Node {
     template<>
     struct NodeInitialization<NodeTargetSelector> {
         static void init(NodeTargetSelector &node, const CPack &cpack) {
+            NodeInitialization<NodeWildcardArgument>::init(node, cpack);
             const auto *grammar = cpack.getGrammar("target_selector");
             if (grammar == nullptr || grammar->data == nullptr) [[unlikely]] {
                 throw std::runtime_error("target selector grammar is not loaded");
@@ -271,9 +300,7 @@ namespace CHelper::Node {
     template<>
     struct NodeInitialization<NodeText> {
         static void init(NodeText &node, const CPack &cpack) {
-            node.getTextASTNode = [](const NodeWithType &node, TokenReader &tokenReader) -> ASTNode {
-                return tokenReader.readUntilSpace(node);
-            };
+            node.getTextASTNode = TokenReader::readWordASTNode;
         }
     };
 
@@ -534,7 +561,7 @@ namespace CHelper::Node {
     };
 
     void initNode(Node::NodeWithType node, const CPack &cpack) {
-        Node::dispatchNodeType(node.nodeTypeId, [&]<class NodeType>() {
+        Node::dispatchRecursiveNodeType(node.nodeTypeId, [&]<class NodeType>() {
             auto *typedNode = reinterpret_cast<NodeType *>(node.data);
             applyTypeDefault(*typedNode);
             NodeInitialization<NodeType>::init(*typedNode, cpack);
