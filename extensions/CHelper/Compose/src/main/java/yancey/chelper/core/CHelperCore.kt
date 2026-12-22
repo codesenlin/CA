@@ -26,11 +26,13 @@ import java.io.Closeable
  * 软件的内核，与c++代码交互，负责持有资源包
  * 支持为不同的资源包同时创建多个内核实例
  *
- * 所有和命令相关的功能都在[CommandContext]上执行：
- * 通过[createContext]把命令文本解析成AST生成命令上下文，
- * 然后在CommandContext上获取命令结构、参数注释、补全提示、语法高亮等
- * 内核本身没有可变状态，可以被多个线程同时使用
- */
+   * 所有和命令相关的功能都在[CommandContext]上执行：
+   * 通过[createContext]把命令文本解析成AST生成命令上下文，
+   * 然后在CommandContext上获取命令结构、参数注释、补全提示、语法高亮等
+   * 内核本身没有可变状态，可以被多个线程同时使用
+   * @param assetManager 软件内置资源管理器
+   * @param path 资源包路径
+   */
 class CHelperCore private constructor(
     assetManager: AssetManager?,
     path: String
@@ -45,11 +47,7 @@ class CHelperCore private constructor(
      */
     private var pointer: Long = 0
 
-    /**
-     * @param assetManager 软件内置资源管理器
-     * @param path         资源包路径
-     */
-    init {
+      init {
         var loadError: String? = null
         pointer = try {
             create0(assetManager, path)
