@@ -4,17 +4,9 @@ import java.util.zip.ZipOutputStream
 
 import com.android.build.api.dsl.LibraryExtension
 
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath("com.android.tools.build:gradle:9.5.3")
-    }
+plugins {
+    id("com.android.library")
 }
-
-apply(plugin = "com.android.library")
 
 configure<LibraryExtension> {
     namespace = "com.xero.ca.aar"
@@ -30,12 +22,14 @@ configure<LibraryExtension> {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    sourceSets {
-        getByName("main") {
-            java.setSrcDirs(listOf(file("../src/androidMain/java")))
-            assets.setSrcDirs(listOf(file("src/main/assets")))
-        }
-    }
+      sourceSets {
+          getByName("main") {
+              java.directories.clear()
+              java.directories.add("../src/androidMain/java")
+              assets.directories.clear()
+              assets.directories.add("src/main/assets")
+          }
+      }
 }
 
 val aarOutput = layout.buildDirectory.file("outputs/aar/ca-aar-release.aar")

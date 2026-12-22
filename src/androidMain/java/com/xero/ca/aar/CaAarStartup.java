@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 /**
  * CA AAR 的可选 Java 启动调度入口。
@@ -140,8 +141,7 @@ public final class CaAarStartup {
         if (lazyLoaded) return 0;
         lazyLoaded = true;
         int loaded = 0;
-        for (int i = 0; i < lazyAssets.length; i++) {
-            String asset = lazyAssets[i];
+        for (String asset : lazyAssets) {
             try {
                 host.loadLazy(asset);
                 loaded++;
@@ -188,7 +188,7 @@ public final class CaAarStartup {
         try {
             AssetManager assets = context.getAssets();
             input = assets.open(MANIFEST_ASSET);
-            reader = new BufferedReader(new InputStreamReader(input, "UTF-8"));
+            reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
             StringBuilder builder = new StringBuilder();
             char[] buffer = new char[4096];
             int read;
@@ -196,10 +196,10 @@ public final class CaAarStartup {
             JSONObject json = new JSONObject(builder.toString());
 
             String manifestCore = json.optString("core", "");
-            if (manifestCore.length() > 0) core = manifestCore;
+            if (!manifestCore.isEmpty()) core = manifestCore;
 
             String manifestStdlib = json.optString("stdlib", "");
-            if (manifestStdlib.length() > 0) stdlib = manifestStdlib;
+            if (!manifestStdlib.isEmpty()) stdlib = manifestStdlib;
 
             JSONArray array = json.optJSONArray("lazy");
             if (array != null && array.length() > 0) {
