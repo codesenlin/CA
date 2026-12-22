@@ -74,7 +74,7 @@ function formatError(error) {
  * hooks.finally 在设置 process.exitCode 之前调用（probe 用它在任何失败后清理覆盖层）。
  */
 export function runCli(main, hooks = {}) {
-	let exitCode = 0;
+	let exitCode;
 	try {
 		const code = main();
 		exitCode = typeof code === "number" ? code : 0;

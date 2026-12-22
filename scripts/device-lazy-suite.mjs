@@ -48,7 +48,7 @@ import {
 	parseAdbDeviceSerials,
 	readTextOrEmpty,
 	readZipTextEntry,
-	refreshLogcatSinceStart, startLogcatStream,
+	startLogcatStream,
 	resolveAdbLenient,
 	runCli,
 	runShellBuildDebug,

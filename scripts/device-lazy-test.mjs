@@ -78,7 +78,7 @@ import {
 	readTextOrEmpty,
 	readZipTextEntry,
 	realpathOrNull,
-	refreshLogcatSinceStart, startLogcatStream,
+	startLogcatStream,
 	resolveAdbStrict,
 	runCli,
 	runShellBuildDebug,

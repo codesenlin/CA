@@ -9,14 +9,14 @@ stub，11 个 chunk 由 `script.manifest.json` 的 `lazy` 顺序加载；真机�
 
 > **2026-12-12 更新**：manifest 已扩到 **24 块**（`intellisense` 拆成 core/param/ui，见第 10 节；`library` 的 UI 拆成 menus/man/views 三块，manager 与 Icon/Features 留在主包，见第 11 节）。`favorite` 拆成 `favorite-core`（51.5 KiB）与 `favorite-fav`（34.6 KiB），均带 jar；`idlist` 59.4 KiB + jar；`agreement` 37.3 KiB + jar；`batch`（105.5 KiB，原先只能 JS lazy）已拆成 `batch-core`（31.6 KiB）/ `batch-pattern`（44.2 KiB）/ `batch-builder`（58.5 KiB），三块均带 jar，详见第 8 节。
 > 以下 11 块段落是上一轮记录，块数以 `tools/lib/lazyAssets.mjs` 为准。
-|---|---|
-| `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | Assist / Settings 改为稳定 stub；启动装配不再引用 `buildCaAssistModule` / `installCaSettings` |
-| 主包 DCE | `ca-kotlin.cjs` 1,815,368 → **1,667,942 B（−147,426 B，−8.1%）**；`script.cjs` 3,850,930 → **3,636,731 B（−214,199 B，−5.6%）** |
-| 11 个 lazy asset | 全部重建，UMD 24,360–42,543 B（合计 347,527 B），jar 全部通过（1.63 MB，127–241 class） |
-| manifest | 主资源 `assets/script.manifest.json` 的 `lazy` 固定 11 项，顺序 assist-core → … → settings-paste |
-| 真机 | PERM10 / Android 14 冷启动：`Script Compiled in 6030ms`，11/11 `lazy chunk loaded`，0 failed；设置根页 + 关于页打开正常 |
-| 缺块降级 | 真机去掉 `settings-about`：设置仍可打开、关于页空、日志 `settings page chunk not loaded: about`，不崩 |
-| APK | 21,445,797 → **20,757,542 B（−688,255 B，−3.2%）**（clean package 后测量） |
+> |---|---|
+> | `src/jsMain/kotlin/ca/kotlin/ca/CA.kt` | Assist / Settings 改为稳定 stub；启动装配不再引用 `buildCaAssistModule` / `installCaSettings` |
+> | 主包 DCE | `ca-kotlin.cjs` 1,815,368 → **1,667,942 B（−147,426 B，−8.1%）**；`script.cjs` 3,850,930 → **3,636,731 B（−214,199 B，−5.6%）** |
+> | 11 个 lazy asset | 全部重建，UMD 24,360–42,543 B（合计 347,527 B），jar 全部通过（1.63 MB，127–241 class） |
+> | manifest | 主资源 `assets/script.manifest.json` 的 `lazy` 固定 11 项，顺序 assist-core → … → settings-paste |
+> | 真机 | PERM10 / Android 14 冷启动：`Script Compiled in 6030ms`，11/11 `lazy chunk loaded`，0 failed；设置根页 + 关于页打开正常 |
+> | 缺块降级 | 真机去掉 `settings-about`：设置仍可打开、关于页空、日志 `settings page chunk not loaded: about`，不崩 |
+> | APK | 21,445,797 → **20,757,542 B（−688,255 B，−3.2%）**（clean package 后测量） |
 
 > **2026-12-13 更新**：三支真机脚本已从 POSIX sh 迁到 Node ESM（`scripts/device-lazy-test.mjs`、
 > `scripts/device-lazy-suite.mjs`、`scripts/device-lazy-probe.mjs`）。adb 走 `spawnSync` 参数数组，

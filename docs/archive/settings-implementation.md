@@ -334,7 +334,7 @@ ls -la split/settings-*/
 |---|---|---|
 | R1 | 64 KB 经验线 | 已实测：最大块 41.5 KiB / 241 class，七块全部 jar 成功 |
 | R2 | helper 层 7 份重复，总 lazy 214.5 KiB（原块 148 KB 的 ≈1.48 倍） | 方案已接受；P2 可再省；真正生效后主包同时减重 |
-| R3 | 加载顺序：`installCaSettings` 必须先于打开设置 | core 放 manifest 第一位；注册表 `||` 取或建；缺块有 toast + 空页降级 |
+| R3 | 加载顺序：`installCaSettings` 必须先于打开设置 | core 放 manifest 第一位；注册表 `\|\|` 取或建；缺块有 toast + 空页降级 |
 | R4 | 覆盖 `showFCS/showPaste/showCustomExpEdit` 时 `self`/arity 写错 | 只搬原 wrapper；冒烟已断言 `.name === "self"` 与 `showFCS.length === 1` |
 | R5 | 页面在 chunk 加载前打开（未来按需加载） | 当前 manifest 全量加载；按需加载时需把页面构建挪到导航点击（方案 §4.5） |
 | R6 | 搬代码时误改 | 整函数原样搬移；唯一业务改动是 D3 一行（已在 §3 说明） |

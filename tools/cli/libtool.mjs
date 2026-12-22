@@ -377,7 +377,7 @@ function guessMeta(content) {
 	try {
 		json = JSON.parse(content);
 	} catch (e) { }
-	let meta = {};
+	let meta;
 	if (json) {
 		meta = {
 			name: json.name,

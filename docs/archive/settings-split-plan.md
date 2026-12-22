@@ -648,7 +648,7 @@ lazy chunk loaded: split/settings-about.js
 |---|---|---|---|
 | R1 | 64 KB 是经验线；148 KB 现状的 ClassCompiler 失败尚未实测（按 78 KB 起失败的历史经验预期失败） | 中 | 每块 ≤ 43 KB（最大实测 42.6）；每块 `--jar` 跑 ClassCompiler 并记录 class 数；若失败先上 P2 压缩 |
 | R2 | helper 层 7 份重复，总 lazy ≈ 240 KB（比现状 148 KB 大 62%） | 中 | 主包同时减少 ≈ 71 KB；后续按需加载（只解析打开的页）；P2 可再省 |
-| R3 | 页面注册表依赖加载顺序；A 缺载时 `showSettings` 不存在 | 中 | A 放 manifest 第一位；`casSettingsRegistry` 用 `||` 取或建；可选 CA.kt stub |
+| R3 | 页面注册表依赖加载顺序；A 缺载时 `showSettings` 不存在 | 中 | A 放 manifest 第一位；`casSettingsRegistry` 用 `\|\|` 取或建；可选 CA.kt stub |
 | R4 | 覆盖 `api.showFCS/showPaste/showCustomExpEdit` 时 `self`/arity 写错 | 中 | 只搬原 wrapper，保留 `casSelf1Js`/`casSelf0Js` 与 `js("undefined")` 尾巴；smoke 覆盖打开→关闭→再打开 |
 | R5 | 根页首次打开在 chunk 加载前发生（未来按需加载） | 低（当前 manifest 全量加载） | 届时把页面构建从首次打开改为导航点击；或加载后清 `self.root` 重建 |
 | R6 | 搬代码时误改闭包/缩进（源文件里有异常缩进段 L1511–1580） | 中 | 整函数原样搬移；不做格式化；diff 只允许边界行与 §4 的 5 处赋值 |
