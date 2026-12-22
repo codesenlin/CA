@@ -23,15 +23,15 @@
     "node": "^22.18.0 || >=24.11.0"
   },
   "dependencies": {
-    "@babel/core": "^8.0.9",
-    "@babel/generator": "^8.0.6",
-    "@babel/parser": "^8.0.8",
-    "@babel/plugin-transform-async-to-generator": "^8.0.1",
-    "@babel/traverse": "^8.0.7",
-    "@babel/types": "^8.0.8",
+    "@babel/core": "^8.1.9",
+    "@babel/generator": "^8.1.9",
+    "@babel/parser": "^8.1.9",
+    "@babel/plugin-transform-async-to-generator": "^8.1.5",
+    "@babel/traverse": "^8.1.8",
+    "@babel/types": "^8.1.8",
     "jszip": "^3.10.2",
-    "ssh2": "^1.17.0",
-    "strip-json-comments": "^5.0.3",
+    "ssh2": "^2.0.0",
+    "strip-json-comments": "^5.1.0",
     "terser": "^5.51.4"
   }
 }

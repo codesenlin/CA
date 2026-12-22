@@ -37,7 +37,7 @@ sourceSets {
 
 dependencies {
     "benchImplementation"(kotlin("stdlib"))
-    "benchImplementation"("org.mozilla:rhino:1.9.2")
+    "benchImplementation"("org.mozilla:rhino:1.9.3")
 }
 
 sourceSets["bench"].apply {
