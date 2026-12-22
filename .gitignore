@@ -6,7 +6,7 @@
 /aar/build/
 
 # ===== Kotlin/Gradle =====
-/.gradle/
+.gradle/
 /.kotlin/
 
 # ===== 日志 =====
@@ -36,5 +36,5 @@ desktop.ini
 # AGP AAR 生成物
 /aar/src/main/assets/
 /aar/libs/
-/aar/.gradle/
+/aar.gradle/
 local.properties

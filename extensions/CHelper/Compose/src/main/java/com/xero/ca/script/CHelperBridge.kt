@@ -39,7 +39,7 @@ object CHelperBridge {
 
     fun isAvailable(assets: AssetManager): Boolean = try {
         val list = assets.list("cpack")
-        list != null && list.isNotEmpty() &&
+        !list.isNullOrEmpty() &&
             Class.forName("yancey.chelper.core.CHelperCore") != null &&
             nativeAvailable()
     } catch (t: Throwable) {
@@ -62,7 +62,7 @@ object CHelperBridge {
         try {
             ensureCore(assets, pack)
             val context = core!!.createContext(command)
-            try {
+            context.use { context ->
                 val structure = context.structure ?: ""
                 val hint = context.getParamHint(cursor) ?: ""
                 val reasons = context.errorReasons
@@ -89,8 +89,6 @@ object CHelperBridge {
                     sb.append(r.start).append(',').append(r.end)
                 }
                 return sb.toString()
-            } finally {
-                context.close()
             }
         } catch (t: Throwable) {
             throw fail("query", t)
@@ -102,10 +100,8 @@ object CHelperBridge {
         try {
             ensureCore(assets, pack)
             val context = core!!.createContext(command)
-            return try {
+            return context.use { context ->
                 context.command ?: ""
-            } finally {
-                context.close()
             }
         } catch (t: Throwable) {
             throw fail("probe", t)
@@ -117,10 +113,8 @@ object CHelperBridge {
         try {
             ensureCore(assets, pack)
             val context = core!!.createContext(command)
-            return try {
+            return context.use { context ->
                 context.structure ?: ""
-            } finally {
-                context.close()
             }
         } catch (t: Throwable) {
             throw fail("structure", t)
@@ -138,13 +132,11 @@ object CHelperBridge {
         try {
             ensureCore(assets, pack)
             val context = core!!.createContext(command)
-            return try {
+            return context.use { context ->
                 val addSpace = context.getSuggestion(cursor, which)?.isAddSpace ?: false
                 val result = context.applySuggestion(cursor, which)
                     ?: return arrayOf("", "0", if (addSpace) "1" else "0")
                 arrayOf(result.text, result.selection.toString(), if (addSpace) "1" else "0")
-            } finally {
-                context.close()
             }
         } catch (t: Throwable) {
             throw fail("applySuggestion", t)

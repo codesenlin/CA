@@ -33,7 +33,7 @@ import java.io.Closeable
  */
 class CHelperCore private constructor(
     assetManager: AssetManager?,
-    val path: String
+    path: String
 ) : Closeable {
     /**
      * 读取的资源包是否是软件内置的资源包
