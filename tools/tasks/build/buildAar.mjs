@@ -100,7 +100,7 @@ async function compileAarClasses(context, withDex) {
 		ANDROID_HOME: context.shellConfig.androidSdk,
 		JAVA_HOME: context.shellConfig.javaHome,
 	});
-	const res = spawnSync(gradlew, ["-p", "aar", "clean", "assembleCaAar", "--offline"].concat(withDex ? ["-PwithDex=true"] : []), {
+	const res = spawnSync(gradlew, ["-p", "aar", "clean", "assembleCaAar"].concat(withDex ? ["-PwithDex=true"] : []), {
 		cwd: process.cwd(),
 		stdio: "inherit",
 		env,

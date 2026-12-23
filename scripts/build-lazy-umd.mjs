@@ -29,7 +29,12 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GRADLEW = path.join(REPO_ROOT, 'gradlew');
-const KOTLIN_VERSION = '2.4.21';
+const KOTLIN_VERSION = (() => {
+  const rootBuild = fs.readFileSync(path.join(REPO_ROOT, 'build.gradle.kts'), 'utf8');
+  const match = rootBuild.match(/kotlin\("multiplatform"\)\s+version\s+"([^"]+)"/);
+  if (!match) throw new Error('无法从 build.gradle.kts 解析 Kotlin 版本');
+  return match[1];
+})();
 const DEFAULT_NODE_MODULES = path.join(REPO_ROOT, 'build/ca-kotlin/js/node_modules');
 const DEFAULT_SHARED_STDLIB = path.join(
   REPO_ROOT,
